@@ -1,74 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Square } from '../board/types';
-import {
-  applyCommand,
-  availableSteps,
-  remainingSteps,
-  startGame,
-  type AvailableStep,
-  type Command,
-  type GameEvent,
-  type GameState,
-} from './engine';
-import type { RandomSource } from './random';
+import { availableSteps, remainingSteps, type AvailableStep, type GameState } from './engine';
+import { board, confirm, diceSequence, newGame, play, roll, step } from './testing';
 
-/**
- * テスト用の盤面。
- *
- *   A - B - C - D        D は行き止まり
- *       B - E - F - B    B・E・F は環状
- */
-const station = (id: string): Square => ({
-  id,
-  kind: 'station',
-  lat: 0,
-  lon: 0,
-  nameKana: id,
-  nameEn: id,
-});
-const board: Board = {
-  startStationId: 'A',
-  squares: ['A', 'B', 'C', 'D', 'E', 'F'].map(station),
-  links: [
-    { a: 'A', b: 'B' },
-    { a: 'B', b: 'C' },
-    { a: 'C', b: 'D' },
-    { a: 'B', b: 'E' },
-    { a: 'E', b: 'F' },
-    { a: 'F', b: 'B' },
-  ],
-};
-
-/** 決まった出目を順に出す乱数源。状態は「次に出す出目の番号」。 */
-function diceSequence(...faces: number[]): RandomSource {
-  return {
-    next(state) {
-      const face = faces[state % faces.length]!;
-      return { value: (face - 0.5) / 6, state: state + 1 };
-    },
-  };
-}
-
-/** コマンドを順に渡し、最後の状態と、出来事の列をすべてつないだものを返す。 */
-function play(random: RandomSource, commands: Command[], from?: GameState) {
-  let state = from ?? startGame(board, 0);
-  const events: GameEvent[] = [];
-  for (const command of commands) {
-    const result = applyCommand(board, state, command, random);
-    state = result.state;
-    events.push(...result.events);
-  }
-  return { state, events };
-}
-
-const roll: Command = { type: 'rollDice' };
-const step = (to: string): Command => ({ type: 'step', to });
+/** もう1人の社長が、出目1で開始駅 A から B へ進んで止まる。 */
+const otherPresidentsTurn = [roll, step('B'), confirm];
 
 describe('サイコロ', () => {
-  it('社長は開始駅から始まる', () => {
-    expect(startGame(board, 0).president.position).toBe('A');
-  });
-
   it('サイコロを振ると出目が出来事として返り、出目の数だけ歩数が残る', () => {
     const { state, events } = play(diceSequence(4), [roll]);
     expect(events).toEqual([{ type: 'diceRolled', value: 4 }]);
@@ -158,8 +95,6 @@ describe('環状の路線', () => {
 
 describe('行き止まり', () => {
   const toDeadEnd = [roll, step('B'), step('C'), step('D')];
-  const confirm: Command = { type: 'confirmMove' };
-
   it('歩数が残っていても、行き止まりから戻る操作はやり直しになる', () => {
     const { events } = play(diceSequence(5), [...toDeadEnd, step('C')]);
     expect(events.at(-1)).toEqual({ type: 'stepUndone', from: 'D', to: 'C', remaining: 3 });
@@ -176,37 +111,36 @@ describe('行き止まり', () => {
   });
 
   it('行き止まりにぴったり止まった次の番は、折り返して進める', () => {
-    const { state, events } = play(diceSequence(3, 2), [
+    const { state, events } = play(diceSequence(3, 1, 2), [
       ...toDeadEnd,
       confirm,
+      ...otherPresidentsTurn,
       roll,
       step('C'),
       step('B'),
       confirm,
     ]);
     expect(events.at(-2)).toEqual({ type: 'stepped', from: 'C', to: 'B', remaining: 0 });
-    expect(state.president.position).toBe('B');
+    expect(state.presidents[0]!.position).toBe('B');
   });
 });
 
 describe('移動の確定', () => {
-  const confirm: Command = { type: 'confirmMove' };
-
   it('歩数を使い切って確定すると、社長の位置がそのマスに更新される', () => {
     const { state, events } = play(diceSequence(2), [roll, step('B'), step('C'), confirm]);
-    expect(events.at(-1)).toEqual({ type: 'moveConfirmed', from: 'A', to: 'C' });
-    expect(state.president.position).toBe('C');
+    expect(events.at(-1)).toEqual({ type: 'moveConfirmed', president: 0, from: 'A', to: 'C' });
+    expect(state.presidents[0]!.position).toBe('C');
   });
 
   it('確定するまでは、社長の位置は変わらない', () => {
     const { state } = play(diceSequence(2), [roll, step('B'), step('C')]);
-    expect(state.president.position).toBe('A');
+    expect(state.presidents[0]!.position).toBe('A');
   });
 
   it('歩数が残っている間は確定できない', () => {
     const { state, events } = play(diceSequence(2), [roll, step('B'), confirm]);
     expect(events.at(-1)).toEqual({ type: 'commandRejected', reason: 'stepsRemaining' });
-    expect(state.president.position).toBe('A');
+    expect(state.presidents[0]!.position).toBe('A');
   });
 
   it('サイコロを振る前は確定できない', () => {
@@ -214,11 +148,12 @@ describe('移動の確定', () => {
     expect(events).toEqual([{ type: 'commandRejected', reason: 'notRolled' }]);
   });
 
-  it('確定したあとは、止まったマスから次のサイコロを振って進める', () => {
-    const { state, events } = play(diceSequence(1, 2), [
+  it('確定したあとの次の自分の番は、止まったマスからサイコロを振って進める', () => {
+    const { state, events } = play(diceSequence(1, 1, 2), [
       roll,
       step('B'),
       confirm,
+      ...otherPresidentsTurn,
       roll,
       step('E'),
       step('F'),
@@ -226,13 +161,21 @@ describe('移動の確定', () => {
     ]);
     expect(events.filter((e) => e.type === 'diceRolled')).toEqual([
       { type: 'diceRolled', value: 1 },
+      { type: 'diceRolled', value: 1 },
       { type: 'diceRolled', value: 2 },
     ]);
-    expect(state.president.position).toBe('F');
+    expect(state.presidents[0]!.position).toBe('F');
   });
 
   it('次の番の最初の1歩は、来た方向へも進める', () => {
-    const { events } = play(diceSequence(1, 1), [roll, step('B'), confirm, roll, step('A')]);
+    const { events } = play(diceSequence(1), [
+      roll,
+      step('B'),
+      confirm,
+      ...otherPresidentsTurn,
+      roll,
+      step('A'),
+    ]);
     expect(events.at(-1)).toEqual({ type: 'stepped', from: 'B', to: 'A', remaining: 0 });
   });
 
@@ -240,7 +183,7 @@ describe('移動の確定', () => {
     const random = diceSequence(1, 5, 3);
     const midway = play(random, [roll, step('B'), confirm]).state;
     const restored = JSON.parse(JSON.stringify(midway)) as GameState;
-    const rest = [roll, step('C'), step('D')];
+    const rest = [roll, step('B'), step('C'), step('D'), confirm, roll];
     expect(play(random, rest, restored)).toEqual(play(random, rest, midway));
   });
 });
@@ -249,7 +192,7 @@ describe('動けるマスの問い合わせ', () => {
   const sorted = (steps: AvailableStep[]) => [...steps].sort((x, y) => x.to.localeCompare(y.to));
 
   it('サイコロを振る前は、動けるマスがない', () => {
-    expect(availableSteps(board, startGame(board, 0))).toEqual([]);
+    expect(availableSteps(board, newGame())).toEqual([]);
   });
 
   it('分岐では、進める方向と、やり直しになる直前のマスが分かる', () => {

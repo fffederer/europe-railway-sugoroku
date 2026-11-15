@@ -4,17 +4,24 @@ import type { Board, Square, SquareId } from '../board/types';
 import {
   applyCommand,
   availableSteps,
+  calendar,
+  currentPresident,
   currentSquare,
+  isOver,
   remainingSteps,
   startGame,
   type Command,
   type GameEvent,
+  type GameSetup,
   type GameState,
+  type President,
   type RejectionReason,
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
+import { colorCode } from './colors';
 import { drawTrainIcon } from './icons';
-import { createBoardMap,svgElement, type BoardMap, type Point } from './map';
+import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
+import { createSetupScreen, defaultSetup } from './setup';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   alreadyRolled: 'サイコロはもう振っています。',
@@ -22,6 +29,7 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   notAdjacent: 'そのマスへは路線がつながっていません。',
   noStepsRemaining: '歩数を使い切りました。確定するか、来た道を戻ってやり直せます。',
   stepsRemaining: '歩数が残っています。出目の数だけ進んでください。',
+  gameOver: 'ゲームは終わっています。',
 };
 
 const KIND_NAMES: Record<Square['kind'], string> = {
@@ -51,34 +59,76 @@ function start(root: HTMLElement): void {
       : KIND_NAMES[square.kind];
   };
 
-  const map = createBoardMap(board);
-  const panel = document.createElement('aside');
-  panel.className = 'panel';
-  const mapArea = document.createElement('main');
-  mapArea.className = 'map-area';
-  mapArea.append(map.svg);
-  root.append(mapArea, panel);
+  // 地図は最初のゲームで作り、以後のゲームでも使い回す。
+  let map: BoardMap | null = null;
+  let lastSetup = defaultSetup();
 
-  let state = startGame(board, Date.now() >>> 0);
-  let message = 'サイコロを振ってください。';
+  const showSetup = (): void => {
+    root.replaceChildren(createSetupScreen(lastSetup, showGame));
+  };
 
-  const dispatch = (command: Command): void => {
-    const result = applyCommand(board, state, command, mulberry32);
-    state = result.state;
-    for (const event of result.events) {
-      message = describe(event, squareName) ?? message;
-    }
+  const showGame = (setup: GameSetup): void => {
+    lastSetup = setup;
+    map ??= createBoardMap(board);
+    const gameMap = map;
+    const panel = document.createElement('aside');
+    panel.className = 'panel';
+    const mapArea = document.createElement('main');
+    mapArea.className = 'map-area';
+    mapArea.append(gameMap.svg);
+    root.replaceChildren(mapArea, panel);
+
+    let state = startGame(board, setup, mulberry32, Date.now() >>> 0);
+    let message = `行動順が決まりました。${nextTurnMessage(state)}`;
+
+    const dispatch = (command: Command): void => {
+      const result = applyCommand(board, state, command, mulberry32);
+      state = result.state;
+      if (result.events.length > 0) {
+        message = result.events.map((event) => describe(event, state, squareName)).join(' ');
+      }
+      render();
+    };
+
+    const render = (): void => {
+      renderOverlay(gameMap, state, board, dispatch);
+      renderPanel(panel, state, board, message, squareName, gameMap, dispatch, showSetup);
+      root.querySelector('.ending')?.remove();
+      if (isOver(state)) root.append(createEnding(state, squareName, showSetup));
+    };
     render();
   };
 
-  const render = (): void => {
-    renderOverlay(map, state, board, dispatch);
-    renderPanel(panel, state, board, message, squareName, map, dispatch);
-  };
-  render();
+  showSetup();
 }
 
-function describe(event: GameEvent, squareName: (id: SquareId) => string): string | null {
+const MAN = 10_000;
+const OKU = 100_000_000;
+
+/** 金額を「1億1250万円」の形で表す。 */
+function formatMoney(yen: number): string {
+  const sign = yen < 0 ? '-' : '';
+  const amount = Math.abs(yen);
+  const oku = Math.floor(amount / OKU);
+  const man = Math.floor((amount % OKU) / MAN);
+  if (oku > 0) return `${sign}${oku}億${man > 0 ? `${man}万` : ''}円`;
+  return `${sign}${man}万円`;
+}
+
+function calendarLabel(state: GameState): string {
+  const { year, month } = calendar(state);
+  return `${year}年目 ${month}月`;
+}
+
+function nextTurnMessage(state: GameState): string {
+  return `${currentPresident(state).name}社長の番です。サイコロを振ってください。`;
+}
+
+function describe(
+  event: GameEvent,
+  state: GameState,
+  squareName: (id: SquareId) => string,
+): string {
   switch (event.type) {
     case 'diceRolled':
       return `${event.value} が出ました。進む方向を選んでください。`;
@@ -88,8 +138,17 @@ function describe(event: GameEvent, squareName: (id: SquareId) => string): strin
         : `「${squareName(event.to)}」に止まれます。確定してください。`;
     case 'stepUndone':
       return `1歩戻しました。あと ${event.remaining} 歩。`;
-    case 'moveConfirmed':
-      return `「${squareName(event.to)}」に止まりました。サイコロを振ってください。`;
+    case 'moveConfirmed': {
+      const name = state.presidents[event.president]!.name;
+      const stopped = `${name}社長が「${squareName(event.to)}」に止まりました。`;
+      // 月が替わるときとゲームが終わるときは、続く出来事が次の案内をする。
+      const lastOfMonth = event.president === state.presidents.length - 1;
+      return lastOfMonth ? stopped : `${stopped} ${nextTurnMessage(state)}`;
+    }
+    case 'monthStarted':
+      return `${event.year}年目 ${event.month}月になりました。${nextTurnMessage(state)}`;
+    case 'gameEnded':
+      return `${state.years}年目の3月が終わりました。ゲーム終了です。`;
     case 'commandRejected':
       return REJECTION_MESSAGES[event.reason];
   }
@@ -127,15 +186,29 @@ function renderOverlay(
     overlay.append(target);
   }
 
+  const over = isOver(state);
   const here = pointOf(currentSquare(state));
-  const token = svgElement('g', {
-    class: 'president',
-    transform: `translate(${here.x},${here.y})`,
+
+  // 番でない社長は小さく描く。同じマスにいる社長は横に並べ、番の社長がいるマスでは上へずらす。
+  const waiting = new Map<SquareId, President[]>();
+  state.presidents.forEach((president, index) => {
+    if (!over && index === state.currentIndex) return;
+    const group = waiting.get(president.position) ?? [];
+    group.push(president);
+    waiting.set(president.position, group);
   });
-  token.append(svgElement('circle', { class: 'president-pulse', r: 17 }));
-  token.append(svgElement('circle', { class: 'president-body', r: 17 }));
-  token.append(drawTrainIcon());
-  overlay.append(token);
+  for (const [squareId, group] of waiting) {
+    const at = pointOf(squareId);
+    const lifted = !over && squareId === currentSquare(state);
+    group.forEach((president, i) => {
+      const x = at.x + (i - (group.length - 1) / 2) * WAITING_TOKEN_SPACING;
+      const y = at.y - (lifted ? WAITING_TOKEN_LIFT : 0);
+      overlay.append(presidentToken(president, { x, y }, 'waiting'));
+    });
+  }
+  if (over) return;
+
+  overlay.append(presidentToken(currentPresident(state), here, 'current'));
 
   // 社長のいるマスに札を出す。振る前は「サイコロを振る」、移動中は残り歩数、
   // 使い切ったら「ここに止まる」。振ると止まるは、札か輪を押して実行できる。
@@ -151,6 +224,26 @@ function renderOverlay(
   } else {
     overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
   }
+}
+
+const WAITING_TOKEN_SPACING = 22;
+const WAITING_TOKEN_LIFT = 26;
+
+/** 社長の印。番の社長(current)は大きく、広がる輪を付ける。 */
+function presidentToken(president: President, at: Point, role: 'current' | 'waiting'): SVGGElement {
+  const scale = role === 'current' ? 1 : 0.6;
+  const token = svgElement('g', {
+    class: `president president-${role}`,
+    transform: `translate(${at.x},${at.y}) scale(${scale})`,
+  });
+  token.style.setProperty('--president-color', colorCode(president.color));
+  const label = svgElement('title');
+  label.textContent = `${president.name}社長`;
+  token.append(label);
+  if (role === 'current') token.append(svgElement('circle', { class: 'president-pulse', r: 17 }));
+  token.append(svgElement('circle', { class: 'president-body', r: 17 }));
+  token.append(drawTrainIcon());
+  return token;
 }
 
 /**
@@ -227,13 +320,31 @@ function renderPanel(
   squareName: (id: SquareId) => string,
   map: BoardMap,
   dispatch: (command: Command) => void,
+  quit: () => void,
 ): void {
   const moving = state.turn.phase === 'moving';
+  const over = isOver(state);
   const remaining = remainingSteps(state);
   const here = currentSquare(state);
 
   const title = document.createElement('h1');
   title.textContent = 'ヨーロッパ鉄道すごろく';
+
+  // いまが何年目の何月で、誰の番か。
+  const turn = document.createElement('p');
+  turn.className = 'turn';
+  const date = document.createElement('span');
+  date.className = 'turn-date';
+  date.textContent = calendarLabel(state);
+  const who = document.createElement('span');
+  who.className = 'turn-who';
+  if (over) {
+    who.textContent = 'ゲーム終了';
+  } else {
+    const president = currentPresident(state);
+    who.append(colorChip(president), `${president.name}社長の番`);
+  }
+  turn.append(date, who);
 
   const status = document.createElement('dl');
   status.className = 'status';
@@ -262,7 +373,7 @@ function renderPanel(
   const actions = document.createElement('div');
   actions.className = 'actions';
   actions.append(
-    button('🎲 サイコロを振る', !moving, () => dispatch({ type: 'rollDice' })),
+    button('🎲 サイコロを振る', !moving && !over, () => dispatch({ type: 'rollDice' })),
     button('このマスに止まる(確定)', moving && remaining === 0, () =>
       dispatch({ type: 'confirmMove' }),
     ),
@@ -297,7 +408,80 @@ function renderPanel(
     legend.append(item);
   }
 
-  panel.replaceChildren(title, status, note, actions, directions, legend);
+  const restart = button('新しいゲームを始める', true, () => {
+    if (over || window.confirm('いまのゲームをやめて、設定画面に戻りますか?')) quit();
+  });
+  restart.classList.add('restart');
+
+  panel.replaceChildren(
+    title,
+    turn,
+    presidentList(state, squareName),
+    status,
+    note,
+    actions,
+    directions,
+    legend,
+    restart,
+  );
+}
+
+function colorChip(president: President): HTMLSpanElement {
+  const chip = document.createElement('span');
+  chip.className = 'color-chip';
+  chip.style.setProperty('--president-color', colorCode(president.color));
+  return chip;
+}
+
+/** 全社長を行動順に並べた一覧。番の社長に印を付ける。 */
+function presidentList(state: GameState, squareName: (id: SquareId) => string): HTMLOListElement {
+  const list = document.createElement('ol');
+  list.className = 'presidents';
+  state.presidents.forEach((president, index) => {
+    const item = document.createElement('li');
+    if (!isOver(state) && index === state.currentIndex) {
+      item.className = 'is-current';
+      item.setAttribute('aria-current', 'true');
+    }
+    const name = document.createElement('span');
+    name.className = 'president-name';
+    name.append(colorChip(president), `${president.name}社長`);
+    const money = document.createElement('span');
+    money.className = 'president-money';
+    money.textContent = formatMoney(president.money);
+    const place = document.createElement('span');
+    place.className = 'president-place';
+    place.textContent = squareName(president.position);
+    item.append(name, money, place);
+    list.append(item);
+  });
+  return list;
+}
+
+/** ゲーム終了画面。地図の上に重ねて出す。 */
+function createEnding(
+  state: GameState,
+  squareName: (id: SquareId) => string,
+  restart: () => void,
+): HTMLElement {
+  const ending = document.createElement('div');
+  ending.className = 'ending';
+  const card = document.createElement('section');
+  card.className = 'ending-card';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', 'ゲーム終了');
+
+  const title = document.createElement('h2');
+  title.textContent = 'ゲーム終了';
+  const lead = document.createElement('p');
+  lead.textContent = `${state.years}年目の3月が終わりました。おつかれさまでした。`;
+
+  const again = button('新しいゲームを始める', true, restart);
+  again.classList.add('primary');
+
+  card.append(title, lead, presidentList(state, squareName), again);
+  ending.append(card);
+  return ending;
 }
 
 const root = document.getElementById('app');

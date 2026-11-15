@@ -136,7 +136,7 @@ body {
 }
 
 .president-body {
-  fill: #e63946;
+  fill: var(--president-color);
   stroke: #ffffff;
   stroke-width: 3.5;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
@@ -145,7 +145,7 @@ body {
 /* 社長の位置を見つけやすくする、広がって消える輪。 */
 .president-pulse {
   fill: none;
-  stroke: #e63946;
+  stroke: var(--president-color);
   stroke-width: 4;
   transform-box: fill-box;
   transform-origin: center;
@@ -176,7 +176,7 @@ body {
 }
 
 .train-icon-cutout {
-  fill: #e63946;
+  fill: var(--president-color);
 }
 
 .train-icon-line {
@@ -251,6 +251,77 @@ body {
 .panel h2 {
   margin: 16px 0 6px;
   font-size: 13px;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  background: #1f2933;
+  border-radius: 6px;
+  color: #ffffff;
+}
+
+.turn-date {
+  font-size: 13px;
+}
+
+.turn-who {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.color-chip {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--president-color);
+  box-shadow: 0 0 0 1px #52606d;
+  vertical-align: -1px;
+}
+
+.presidents {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.presidents li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  padding: 5px 8px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: #f0f4f8;
+  font-size: 14px;
+}
+
+.presidents li.is-current {
+  border-color: var(--ink);
+  background: #ffffff;
+}
+
+.president-name {
+  font-weight: 700;
+}
+
+.president-money {
+  font-variant-numeric: tabular-nums;
+}
+
+.president-place {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: #52606d;
 }
 
 .status {
@@ -348,4 +419,179 @@ button.step-undo {
 
 .swatch-card {
   background: var(--card);
+}
+
+button.primary {
+  border-color: #15803d;
+  background: #15803d;
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+}
+
+button.restart {
+  margin-top: 20px;
+  border-width: 1px;
+  font-size: 12px;
+}
+
+.setup {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 32px 16px;
+  overflow-y: auto;
+}
+
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 520px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #cbd2d9;
+  border-radius: 12px;
+}
+
+.setup-card h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.setup-lead {
+  margin: 0;
+  font-size: 14px;
+  color: #52606d;
+}
+
+.setup-card fieldset {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid #cbd2d9;
+  border-radius: 8px;
+}
+
+.setup-card legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 18px;
+  font-size: 15px;
+}
+
+.setup-card input[type='text'],
+.setup-card input[type='number'] {
+  padding: 8px 10px;
+  border: 2px solid #9aa5b1;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 15px;
+}
+
+.setup-card input[type='text'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.setup-card input[type='number'] {
+  width: 5em;
+}
+
+.setup-president {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setup-president + .setup-president {
+  margin-top: 8px;
+}
+
+.setup-colors {
+  display: flex;
+  gap: 6px;
+}
+
+.color-choice {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.color-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--president-color);
+  box-shadow: 0 0 0 1px #cbd2d9;
+}
+
+.color-choice input:checked + .color-swatch {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.color-choice input:focus-visible + .color-swatch {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 4px;
+}
+
+.setup-problems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #b42318;
+  font-size: 14px;
+}
+
+.setup-problems:empty {
+  display: none;
+}
+
+.ending {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: rgba(31, 41, 51, 0.55);
+}
+
+.ending-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+.ending-card h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.ending-card p {
+  margin: 0;
+  font-size: 14px;
 }

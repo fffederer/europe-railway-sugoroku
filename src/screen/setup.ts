@@ -1,0 +1,202 @@
+import {
+  DEFAULT_YEARS,
+  MAX_PRESIDENTS,
+  MAX_YEARS,
+  MIN_PRESIDENTS,
+  MIN_YEARS,
+  PRESIDENT_COLORS,
+  checkSetup,
+  type GameSetup,
+  type PresidentColor,
+  type SetupProblem,
+} from '../engine/engine';
+import { COLOR_NAMES, colorCode } from './colors';
+
+const DEFAULT_NAMES = ['たろう', 'はなこ', 'じろう', 'さくら'];
+
+const PROBLEM_MESSAGES: Record<SetupProblem, string> = {
+  presidentCount: `社長は${MIN_PRESIDENTS}〜${MAX_PRESIDENTS}人にしてください。`,
+  years: `年数は${MIN_YEARS}〜${MAX_YEARS}の整数にしてください。`,
+  nameMissing: '名前が空の社長がいます。',
+  colorDuplicated: '同じ色の社長がいます。色を変えてください。',
+};
+
+/** 最初に設定画面へ出す内容。 */
+export function defaultSetup(): GameSetup {
+  return {
+    presidents: [0, 1].map((i) => ({ name: DEFAULT_NAMES[i]!, color: PRESIDENT_COLORS[i]! })),
+    years: DEFAULT_YEARS,
+  };
+}
+
+/**
+ * 設定画面。社長の人数・名前・色と年数を決めて、ゲームを始める。
+ * initial は最初に出す内容。問題のない設定で開始が押されたら onStart を呼ぶ。
+ */
+export function createSetupScreen(
+  initial: GameSetup,
+  onStart: (setup: GameSetup) => void,
+): HTMLElement {
+  // 人数を減らしても、入力した名前と色を覚えておく。
+  const rows = Array.from({ length: MAX_PRESIDENTS }, (_, i) => ({
+    name: initial.presidents[i]?.name ?? DEFAULT_NAMES[i]!,
+    color: initial.presidents[i]?.color ?? null,
+  }));
+  let count = initial.presidents.length;
+  let years = initial.years;
+
+  /** 色をまだ決めていない社長には、ほかの社長が使っていない色を割り当てる。 */
+  const colorOf = (index: number): PresidentColor => {
+    const row = rows[index]!;
+    if (row.color === null) {
+      const used = new Set(rows.map((r) => r.color));
+      row.color = PRESIDENT_COLORS.find((c) => !used.has(c)) ?? PRESIDENT_COLORS[0];
+    }
+    return row.color;
+  };
+  const currentSetup = (): GameSetup => ({
+    presidents: rows.slice(0, count).map((row, i) => ({ name: row.name, color: colorOf(i) })),
+    years,
+  });
+
+  const screen = document.createElement('main');
+  screen.className = 'setup';
+  const form = document.createElement('form');
+  form.className = 'setup-card';
+  form.noValidate = true;
+  screen.append(form);
+
+  const title = document.createElement('h1');
+  title.textContent = 'ヨーロッパ鉄道すごろく';
+  const lead = document.createElement('p');
+  lead.className = 'setup-lead';
+  lead.textContent = '全員がパリから所持金1000万円で始めます。行動順は開始時に抽選します。';
+
+  const countField = document.createElement('fieldset');
+  const countLegend = document.createElement('legend');
+  countLegend.textContent = '社長の人数';
+  countField.append(countLegend);
+  for (let n = MIN_PRESIDENTS; n <= MAX_PRESIDENTS; n++) {
+    const label = document.createElement('label');
+    label.className = 'choice';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'count';
+    radio.value = String(n);
+    radio.checked = n === count;
+    radio.addEventListener('change', () => {
+      count = n;
+      renderPresidents();
+      renderProblems();
+    });
+    label.append(radio, `${n}人`);
+    countField.append(label);
+  }
+
+  const presidentsField = document.createElement('fieldset');
+  const problems = document.createElement('ul');
+  problems.className = 'setup-problems';
+  problems.setAttribute('aria-live', 'polite');
+
+  const renderProblems = (): void => {
+    problems.replaceChildren(
+      ...checkSetup(currentSetup()).map((problem) => {
+        const item = document.createElement('li');
+        item.textContent = PROBLEM_MESSAGES[problem];
+        return item;
+      }),
+    );
+  };
+
+  const renderPresidents = (): void => {
+    const legend = document.createElement('legend');
+    legend.textContent = '社長の名前と色';
+    presidentsField.replaceChildren(legend);
+    for (let i = 0; i < count; i++) {
+      const row = rows[i]!;
+      const line = document.createElement('div');
+      line.className = 'setup-president';
+
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.value = row.name;
+      name.maxLength = 8;
+      name.setAttribute('aria-label', `社長${i + 1}の名前`);
+      name.addEventListener('input', () => {
+        row.name = name.value;
+        renderProblems();
+      });
+
+      const colors = document.createElement('div');
+      colors.className = 'setup-colors';
+      colors.setAttribute('role', 'radiogroup');
+      colors.setAttribute('aria-label', `社長${i + 1}の色`);
+      const chosen = colorOf(i);
+      for (const color of PRESIDENT_COLORS) {
+        const label = document.createElement('label');
+        label.className = 'color-choice';
+        label.title = COLOR_NAMES[color];
+        label.style.setProperty('--president-color', colorCode(color));
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = `color-${i}`;
+        radio.value = color;
+        radio.checked = color === chosen;
+        radio.setAttribute('aria-label', COLOR_NAMES[color]);
+        radio.addEventListener('change', () => {
+          row.color = color;
+          renderProblems();
+        });
+        const swatch = document.createElement('span');
+        swatch.className = 'color-swatch';
+        label.append(radio, swatch);
+        colors.append(label);
+      }
+
+      line.append(name, colors);
+      presidentsField.append(line);
+    }
+  };
+
+  const yearsField = document.createElement('fieldset');
+  const yearsLegend = document.createElement('legend');
+  yearsLegend.textContent = '遊ぶ年数';
+  const yearsLabel = document.createElement('label');
+  yearsLabel.className = 'choice';
+  const yearsInput = document.createElement('input');
+  yearsInput.type = 'number';
+  yearsInput.min = String(MIN_YEARS);
+  yearsInput.max = String(MAX_YEARS);
+  yearsInput.step = '1';
+  yearsInput.value = String(years);
+  yearsInput.setAttribute('aria-label', '遊ぶ年数');
+  yearsInput.addEventListener('input', () => {
+    years = yearsInput.value.trim() === '' ? Number.NaN : Number(yearsInput.value);
+    renderProblems();
+  });
+  yearsLabel.append(
+    yearsInput,
+    `年(${MIN_YEARS}〜${MAX_YEARS}年。4月に始まり、最後の年の3月で終わります)`,
+  );
+  yearsField.append(yearsLegend, yearsLabel);
+
+  const startButton = document.createElement('button');
+  startButton.type = 'submit';
+  startButton.className = 'primary';
+  startButton.textContent = 'ゲームを始める';
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const setup = currentSetup();
+    if (checkSetup(setup).length > 0) {
+      renderProblems();
+      return;
+    }
+    onStart(setup);
+  });
+
+  renderPresidents();
+  renderProblems();
+  form.append(title, lead, countField, presidentsField, yearsField, problems, startButton);
+  return screen;
+}
