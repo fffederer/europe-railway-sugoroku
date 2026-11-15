@@ -7,7 +7,6 @@ const COLOR_CODES: Record<PresidentColor, string> = {
   green: '#23894b',
   orange: '#d96c00',
   purple: '#7c3aed',
-  teal: '#0e7f8c',
 };
 
 export const COLOR_NAMES: Record<PresidentColor, string> = {
@@ -16,7 +15,6 @@ export const COLOR_NAMES: Record<PresidentColor, string> = {
   green: 'みどり',
   orange: 'オレンジ',
   purple: 'むらさき',
-  teal: 'あおみどり',
 };
 
 export function colorCode(color: PresidentColor): string {

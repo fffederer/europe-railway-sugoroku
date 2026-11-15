@@ -19,6 +19,7 @@ import {
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
 import { colorCode } from './colors';
+import { createHud, renderHud } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
 import { formatMoney } from './money';
@@ -78,11 +79,14 @@ function start(root: HTMLElement): void {
     panel.className = 'panel';
     const mapArea = document.createElement('main');
     mapArea.className = 'map-area';
-    mapArea.append(gameMap.svg);
+    const hud = createHud();
+    mapArea.append(gameMap.svg, hud);
     root.replaceChildren(mapArea, panel);
 
     let state = startGame(board, setup, mulberry32, Date.now() >>> 0);
     let message = `行動順が決まりました。${turnMessage(currentPresident(state))}`;
+    // 地図の上のメッセージ欄は、メッセージが変わってから次の操作(1歩進むなど)が始まるまで出す。
+    let messageOnMap = true;
 
     const dispatch = (command: Command): void => {
       const result = applyCommand(board, state, command, mulberry32);
@@ -90,11 +94,13 @@ function start(root: HTMLElement): void {
       if (result.events.length > 0) {
         message = result.events.map((event) => describe(event, state, squareName)).join(' ');
       }
+      messageOnMap = !result.events.every(isMidMoveStep);
       render();
     };
 
     const render = (): void => {
       renderOverlay(gameMap, state, board, dispatch);
+      renderHud(hud, state, messageOnMap ? message : null, dispatch);
       renderPanel(panel, state, board, message, squareName, gameMap, dispatch, showSetup);
       root.querySelector('.ending')?.remove();
       if (isOver(state)) root.append(createEnding(state, squareName, showSetup));
@@ -103,6 +109,11 @@ function start(root: HTMLElement): void {
   };
 
   showSetup();
+}
+
+/** 移動の途中の1歩(まだ歩数が残っている)。地図の札が残り歩数を出すので、メッセージ欄は出さない。 */
+function isMidMoveStep(event: GameEvent): boolean {
+  return (event.type === 'stepped' || event.type === 'stepUndone') && event.remaining > 0;
 }
 
 function calendarLabel({ year, month }: { year: number; month: number }): string {
@@ -181,7 +192,7 @@ function renderOverlay(
   const over = isOver(state);
   const here = pointOf(currentSquare(state));
 
-  // 番でない社長は小さく描く。同じマスにいる社長は横に並べ、番の社長がいるマスでは上へずらす。
+  // 番でない社長は小さく描く。止まっているマスが見えるように上へずらし、同じマスにいる社長は横に並べる。
   const waiting = new Map<SquareId, President[]>();
   state.presidents.forEach((president, index) => {
     if (!over && index === state.currentIndex) return;
@@ -191,10 +202,9 @@ function renderOverlay(
   });
   for (const [squareId, group] of waiting) {
     const at = pointOf(squareId);
-    const lifted = !over && squareId === currentSquare(state);
     group.forEach((president, i) => {
       const x = at.x + (i - (group.length - 1) / 2) * WAITING_TOKEN_SPACING;
-      const y = at.y - (lifted ? WAITING_TOKEN_LIFT : 0);
+      const y = at.y - WAITING_TOKEN_LIFT;
       overlay.append(presidentToken(president, { x, y }, 'waiting'));
     });
   }
@@ -219,7 +229,7 @@ function renderOverlay(
 }
 
 const WAITING_TOKEN_SPACING = 22;
-const WAITING_TOKEN_LIFT = 26;
+const WAITING_TOKEN_LIFT = 24;
 
 /** 社長の印。番の社長(current)は大きく、広がる輪を付ける。 */
 function presidentToken(president: President, at: Point, role: 'current' | 'waiting'): SVGGElement {

@@ -2,7 +2,7 @@ import { neighborsOf, type Board, type SquareId } from '../board/types';
 import type { RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
-export const PRESIDENT_COLORS = ['red', 'blue', 'green', 'orange', 'purple', 'teal'] as const;
+export const PRESIDENT_COLORS = ['red', 'blue', 'green', 'orange', 'purple'] as const;
 export type PresidentColor = (typeof PRESIDENT_COLORS)[number];
 
 export const MIN_PRESIDENTS = 2;

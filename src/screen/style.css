@@ -595,3 +595,136 @@ button.restart {
   margin: 0;
   font-size: 14px;
 }
+
+/* 地図の上に重ねる表示。地図の操作を妨げないよう、窓の部分だけが押せる。 */
+.map-area {
+  position: relative;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.hud-status {
+  display: flex;
+  align-self: center;
+  align-items: stretch;
+  max-width: 100%;
+  border: 3px solid #14213d;
+  border-radius: 14px;
+  background: #fffdf5;
+  box-shadow: 0 3px 0 rgba(20, 33, 61, 0.35);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.hud-name {
+  display: flex;
+  align-items: center;
+  padding: 6px 18px;
+  background: var(--president-color);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hud-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 16px;
+  border-left: 2px solid #d9d2bd;
+  white-space: nowrap;
+}
+
+.hud-term {
+  font-size: 12px;
+  color: #52606d;
+}
+
+.hud-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-date {
+  display: flex;
+  align-items: center;
+  padding: 6px 18px;
+  background: #14213d;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: 3px solid #14213d;
+  border-radius: 14px;
+  background: #fffdf5;
+  box-shadow: 0 3px 0 rgba(20, 33, 61, 0.35);
+  pointer-events: auto;
+}
+
+button.hud-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 92px;
+  padding: 8px 6px;
+  border-color: #14213d;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+button.hud-choice:not(:disabled):hover {
+  background: #fff1c2;
+}
+
+button.hud-choice:disabled {
+  border-color: #cbd2d9;
+  background: #f0f0ea;
+}
+
+.hud-choice-icon {
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+button.hud-choice:disabled .hud-choice-icon {
+  opacity: 0.4;
+}
+
+.hud-message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 18px;
+  border: 3px solid #14213d;
+  border-radius: 14px;
+  background: #fffdf5;
+  box-shadow: 0 3px 0 rgba(20, 33, 61, 0.35);
+  font-size: 16px;
+  font-weight: 700;
+  pointer-events: auto;
+}
