@@ -210,6 +210,26 @@ function startSky(canvas: HTMLCanvasElement): () => void {
   return () => window.cancelAnimationFrame(frame);
 }
 
+/**
+ * 見せたいものを地図に出している間、操作を止めて待つ。押すと先へ進める。
+ * 地図は隠さず、押せる透明な幕だけを重ねる。
+ */
+export function holdSpotlight(host: HTMLElement, milliseconds: number, onDone: () => void): void {
+  const layer = document.createElement('div');
+  layer.className = 'spotlight';
+  host.append(layer);
+  let finished = false;
+  const finish = (): void => {
+    if (finished) return;
+    finished = true;
+    window.clearTimeout(timer);
+    layer.remove();
+    onDone();
+  };
+  const timer = window.setTimeout(finish, milliseconds);
+  layer.addEventListener('click', finish);
+}
+
 const REEL_FIRST_MILLISECONDS = 50;
 /** 1つ進むごとに、次が入ってくるまでの時間をこの倍率で延ばす(だんだん遅くなる)。 */
 const REEL_SLOWDOWN = 1.1;

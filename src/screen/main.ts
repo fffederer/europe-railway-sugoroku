@@ -30,7 +30,7 @@ import {
   createSettlementDialog,
 } from './assets';
 import { colorCode } from './colors';
-import { playCelebration, playRoulette } from './effects';
+import { holdSpotlight, playCelebration, playRoulette } from './effects';
 import { createHud, renderHud, tumbleDie } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
@@ -125,6 +125,19 @@ function start(root: HTMLElement): void {
     let busy = false;
     // 到着の演出の間は、物件を買う窓を出さずに、メッセージ欄を出す。
     let celebrating = false;
+    // 決まった目的地を見せている間は、その駅を地図の中心にし、決算などの窓を出さない。
+    let spotlight: SquareId | null = null;
+
+    /** ルーレットで決まった目的地まで地図を動かし、旗を立てて見せる。 */
+    const showDestination = (done: () => void): void => {
+      spotlight = state.destination;
+      render();
+      gameMap.overlay.querySelector('.destination-marker')?.classList.add('is-planting');
+      holdSpotlight(mapArea, DESTINATION_SPOTLIGHT_MILLISECONDS, () => {
+        spotlight = null;
+        done();
+      });
+    };
     // 決算の結果は、閉じるまで窓で出す。
     let settlement: Extract<GameEvent, { type: 'settlementHeld' }> | null = null;
     let assetsOpen = false;
@@ -226,7 +239,7 @@ function start(root: HTMLElement): void {
               chosen: squareName(chosen.destination),
               result: 'に決定！',
             },
-            done,
+            () => showDestination(done),
           );
         });
       }
@@ -248,7 +261,7 @@ function start(root: HTMLElement): void {
       if (!mapArea.isConnected) return;
       renderOverlay(gameMap, state, board, dispatch);
       // 番の社長がいるマスが、いつも地図の中心に来るようにする。
-      gameMap.centerOn(currentSquare(state));
+      gameMap.centerOn(spotlight ?? currentSquare(state));
       const destination = {
         name: squareName(state.destination),
         distance: distanceToDestination(board, state, currentSquare(state)),
@@ -269,7 +282,9 @@ function start(root: HTMLElement): void {
       }
       for (const layer of root.querySelectorAll('.ending, .dialog')) layer.remove();
       // 最後の決算の窓を閉じてから、最終結果を出す。
-      if (settlement) {
+      if (spotlight) {
+        // 決まった目的地を見せ終わってから、窓を出す。
+      } else if (settlement) {
         const { year, results } = settlement;
         root.append(
           createSettlementDialog(state, year, results, () => {
@@ -302,10 +317,11 @@ function start(root: HTMLElement): void {
         chosen: squareName(state.destination),
         result: 'に決定！',
       },
-      () => {
-        busy = false;
-        render();
-      },
+      () =>
+        showDestination(() => {
+          busy = false;
+          render();
+        }),
     );
   };
 
@@ -554,6 +570,9 @@ function destinationPointer(center: Point, destination: Point): SVGGElement | nu
   );
   return pointer;
 }
+
+/** 決まった目的地を見せておく時間(地図が動いて、旗が立つまでを含む)。 */
+const DESTINATION_SPOTLIGHT_MILLISECONDS = 2600;
 
 const WAITING_TOKEN_SPACING = 22;
 const WAITING_TOKEN_LIFT = 24;

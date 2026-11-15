@@ -1466,3 +1466,102 @@ button.buy:disabled {
   font-size: 30px;
   font-variant-numeric: tabular-nums;
 }
+
+/* 物件を買う前の確認。 */
+.property-table tr.is-selected {
+  background: #fff1c2;
+  box-shadow: inset 4px 0 0 #15803d;
+}
+
+.buying-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 3px solid #15803d;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.buying-confirm[hidden],
+.buying > button[hidden] {
+  display: none;
+}
+
+.buying-confirm p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.buying-confirm-rest {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.buying-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.buying-confirm-actions button {
+  min-width: 6em;
+  text-align: center;
+}
+
+/* 決まった目的地を見せている間の、押せる透明な幕。 */
+.spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  cursor: pointer;
+}
+
+/* 旗を立てる: 竿と旗が上から降りてきて刺さり、輪が広がる。 */
+.destination-marker.is-planting .destination-pole,
+.destination-marker.is-planting .destination-flag {
+  animation: destination-plant 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.45s both;
+}
+
+.destination-marker.is-planting .destination-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: destination-ring-in 0.5s ease-out 0.95s both;
+}
+
+@keyframes destination-plant {
+  from {
+    transform: translateY(-90px);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes destination-ring-in {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .destination-marker.is-planting .destination-pole,
+  .destination-marker.is-planting .destination-flag,
+  .destination-marker.is-planting .destination-ring {
+    animation: none;
+  }
+}

@@ -1,4 +1,4 @@
-import type { Board, Industry, StationSquare } from '../board/types';
+import type { Board, Industry, Property, StationSquare } from '../board/types';
 import {
   currentPresident,
   monopolistOf,
@@ -61,11 +61,12 @@ function stationsOf(board: Board): StationSquare[] {
 /**
  * 駅の物件の一覧。名称・業種・価格・収益率・所有者・解説を出す。
  * 持ち主のいない物件には「買う」のボタンを付け、番の社長の所持金で足りないものは押せなくする。
+ * 「買う」が押されたら、その物件と行を onSelect に渡す(買うのは、確認のあと)。
  */
 function propertyTable(
   state: GameState,
   station: StationSquare,
-  onBuy: (propertyId: string) => void,
+  onSelect: (property: Property, row: HTMLTableRowElement) => void,
 ): HTMLTableElement {
   const head = element('tr', '');
   for (const title of ['物件', '業種', '価格', '収益率', '所有者']) {
@@ -100,7 +101,7 @@ function propertyTable(
     const cell = element('td', '');
     if (owner === null) {
       const affordable = property.price <= currentPresident(state).money;
-      const buy = actionButton('買う', 'buy', () => onBuy(property.id));
+      const buy = actionButton('買う', 'buy', () => onSelect(property, row));
       buy.disabled = !affordable;
       if (!affordable) buy.title = '所持金が足りません';
       buy.setAttribute('aria-label', `${property.name}を買う`);
@@ -137,13 +138,47 @@ export function createBuyingWindow(
   );
   const finish = actionButton('購入を終える', 'primary', () => dispatch({ type: 'finishBuying' }));
 
+  // 「買う」を押すと、買う前に確認を出す。「やめる」で取り消せる。
+  const confirmation = element('div', 'buying-confirm');
+  confirmation.setAttribute('role', 'alertdialog');
+  confirmation.hidden = true;
+  const table = propertyTable(state, station, (property, row) => {
+    const cancel = (): void => {
+      row.classList.remove('is-selected');
+      confirmation.hidden = true;
+      finish.hidden = false;
+    };
+    for (const selected of table.querySelectorAll('.is-selected')) {
+      selected.classList.remove('is-selected');
+    }
+    row.classList.add('is-selected');
+    const confirm = actionButton('買う', 'primary', () =>
+      dispatch({ type: 'buyProperty', property: property.id }),
+    );
+    confirmation.replaceChildren(
+      element(
+        'p',
+        '',
+        `「${property.name}」を ${formatMoney(property.price)} で買いますか？`,
+        element(
+          'span',
+          'buying-confirm-rest',
+          `買ったあとの所持金は ${formatMoney(president.money - property.price)}`,
+        ),
+      ),
+      element('div', 'buying-confirm-actions', actionButton('やめる', 'cancel', cancel), confirm),
+    );
+    confirmation.setAttribute('aria-label', `${property.name}を買う確認`);
+    confirmation.hidden = false;
+    // 確認が出ている間は、購入を終えるボタンを隠す(押し間違いを防ぐ)。
+    finish.hidden = true;
+    confirm.focus();
+  });
+
   box.append(
     element('header', 'buying-header', heading, wallet),
-    element(
-      'div',
-      'buying-list',
-      propertyTable(state, station, (property) => dispatch({ type: 'buyProperty', property })),
-    ),
+    element('div', 'buying-list', table),
+    confirmation,
     finish,
   );
   return box;
