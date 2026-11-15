@@ -124,26 +124,40 @@ describe('目的地の駅での購入', () => {
   /** 目的地が T のゲーム。 */
   const heading = (): GameState => ({ ...start(), destination: 'T' });
 
-  it('到着の判定は購入を終えたあとで、援助金もそのとき受け取る', () => {
-    const offered = run(stopAt('T'), heading());
-    expect(offered.events.some((e) => e.type === 'destinationReached')).toBe(false);
-    expect(offered.state.presidents[0]!.money).toBe(1000 * MAN);
-
-    const finished = run([finish], offered.state);
-    expect(finished.events.map((e) => e.type)).toEqual([
+  it('止まった時点で到着になり、援助金を受け取ってから物件を買う段階になる', () => {
+    const { state, events } = run(stopAt('T'), heading());
+    expect(events.slice(-3).map((e) => e.type)).toEqual([
       'destinationReached',
       'moneyChanged',
-      'destinationChosen',
-      'turnStarted',
+      'propertiesOffered',
     ]);
+    expect(state.presidents[0]!.money).toBe(12250 * MAN);
+    expect(state.turn).toEqual({ phase: 'buying' });
+  });
+
+  it('受け取った援助金で、その駅の物件を買える', () => {
+    // 初期所持金の 1000万円では t1(1000万円)と t2(500万円)の両方は買えない。
+    const { state } = run([...stopAt('T'), buy('t1'), buy('t2')], heading());
+    expect(propertiesOf(board, state, 0).map((p) => p.id)).toEqual(['t1', 't2']);
+    expect(state.presidents[0]!.money).toBe(10750 * MAN);
+  });
+
+  it('次の目的地は、購入を終えたときに抽選される', () => {
+    const offered = run(stopAt('T'), heading());
+    expect(offered.events.some((e) => e.type === 'destinationChosen')).toBe(false);
+    expect(offered.state.destination).toBe('T');
+
+    const finished = run([finish], offered.state);
+    expect(finished.events.map((e) => e.type)).toEqual(['destinationChosen', 'turnStarted']);
+    expect(finished.state.destination).not.toBe('T');
+    // 援助金を受け取るのは1回だけ。
     expect(finished.state.presidents[0]!.money).toBe(12250 * MAN);
   });
 
-  it('これから受け取る援助金で、その駅の物件を買うことはできない', () => {
-    // t1(1000万円)を買うと所持金は 0。援助金 1億1250万円はまだ受け取っていない。
-    const { state, events } = run([...stopAt('T'), buy('t1'), buy('t2')], heading());
-    expect(events.at(-1)).toEqual({ type: 'commandRejected', reason: 'cannotAfford' });
-    expect(ownerOf(state, 't2')).toBeNull();
+  it('目的地でない駅では、購入を終えても目的地は変わらない', () => {
+    const { state, events } = run([...stopAt('U'), finish], heading());
+    expect(events.some((e) => e.type === 'destinationChosen')).toBe(false);
+    expect(state.destination).toBe('T');
   });
 });
 

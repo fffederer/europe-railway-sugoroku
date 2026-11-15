@@ -120,7 +120,10 @@ export type GameEvent =
   | { type: 'propertyBought'; president: number; property: PropertyId; price: number; money: number }
   /** 社長が、駅の物件をすべて所有して独占した。 */
   | { type: 'monopolyAchieved'; president: number; station: SquareId }
-  /** 社長が目的地に出目ぴったりで止まり、到着した。続けて援助金の moneyChanged と destinationChosen が返る。 */
+  /**
+   * 社長が目的地に出目ぴったりで止まり、到着した。続けて援助金の moneyChanged が返る。
+   * 次の目的地の destinationChosen は、その駅での物件の購入を終えたときに返る。
+   */
   | { type: 'destinationReached'; president: number; destination: SquareId }
   /** 次の目的地が決まった。 */
   | { type: 'destinationChosen'; destination: SquareId }
@@ -472,23 +475,32 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
   const landed = landOnSquare(board, { ...state, presidents }, random);
-  const confirmed: GameEvent = { type: 'moveConfirmed', president, from, to };
-  // 物件のある駅では、購入を終えてから到着の判定へ進む。
+  // 目的地に着いたら、先に援助金を受け取る。受け取った援助金で、その駅の物件を買える。
+  const arrived = arriveAtDestination(board, landed.state);
+  const events: GameEvent[] = [
+    { type: 'moveConfirmed', president, from, to },
+    ...landed.events,
+    ...arrived.events,
+  ];
+  // 物件のある駅では、購入を終えてから番を終える。
   if (stationAt(board, to)?.properties.length) {
     return {
-      state: { ...landed.state, turn: { phase: 'buying' } },
-      events: [confirmed, ...landed.events, { type: 'propertiesOffered', president, station: to }],
+      state: { ...arrived.state, turn: { phase: 'buying' } },
+      events: [...events, { type: 'propertiesOffered', president, station: to }],
     };
   }
-  const finished = finishStop(board, landed.state, random);
-  return { state: finished.state, events: [confirmed, ...landed.events, ...finished.events] };
+  const finished = finishStop(board, arrived.state, random);
+  return { state: finished.state, events: [...events, ...finished.events] };
 }
 
-/** マスの効果が済んだあとの処理: 目的地の到着判定をして、番を次へ移す。 */
+/**
+ * 止まったマスでの処理が済んだあとの処理。
+ * 目的地に着いていたら次の目的地を抽選し、番を次へ移す。
+ */
 function finishStop(board: Board, state: GameState, random: RandomSource): Result {
-  const arrived = arriveAtDestination(board, state, random);
-  const next = endTurn(board, arrived.state);
-  return { state: next.state, events: [...arrived.events, ...next.events] };
+  const chosen = chooseNextDestination(board, state, random);
+  const next = endTurn(board, chosen.state);
+  return { state: next.state, events: [...chosen.events, ...next.events] };
 }
 
 /** いまの番の社長が、止まった駅の持ち主のいない物件を、所持金の範囲で買う。 */
@@ -572,27 +584,38 @@ function landOnSquare(board: Board, state: GameState, random: RandomSource): Res
     : changeMoney(drawnState, 'minusSquare', -size);
 }
 
+/** いまの番の社長が、目的地に止まっているか。次の目的地を抽選するまでは、到着した社長だけが当てはまる。 */
+function isAtDestination(state: GameState): boolean {
+  return currentPresident(state).position === state.destination;
+}
+
 /**
- * いまの番の社長が止まったマスが目的地なら、到着になる。
- * 援助金(基準額に年数の補正値を掛けた額)を受け取り、
- * 到着した目的地を除く全駅から次の目的地を抽選する。
+ * いまの番の社長が止まったマスが目的地なら、到着になり、
+ * 援助金(基準額に年数の補正値を掛けた額)を受け取る。
  */
-function arriveAtDestination(board: Board, state: GameState, random: RandomSource): Result {
-  const { destination } = state;
-  if (currentPresident(state).position !== destination) return { state, events: [] };
+function arriveAtDestination(board: Board, state: GameState): Result {
+  if (!isAtDestination(state)) return { state, events: [] };
   const rewarded = changeMoney(
     state,
     'destinationReward',
     adjustForYear(board, state, DESTINATION_REWARD_BASE),
   );
-  const next = drawDestination(board, destination, random, rewarded.state.rngState);
   return {
-    state: { ...rewarded.state, rngState: next.rngState, destination: next.id },
+    state: rewarded.state,
     events: [
-      { type: 'destinationReached', president: state.currentIndex, destination },
+      { type: 'destinationReached', president: state.currentIndex, destination: state.destination },
       ...rewarded.events,
-      { type: 'destinationChosen', destination: next.id },
     ],
+  };
+}
+
+/** いまの番の社長が目的地に着いていたら、到着した目的地を除く全駅から次の目的地を抽選する。 */
+function chooseNextDestination(board: Board, state: GameState, random: RandomSource): Result {
+  if (!isAtDestination(state)) return { state, events: [] };
+  const next = drawDestination(board, state.destination, random, state.rngState);
+  return {
+    state: { ...state, rngState: next.rngState, destination: next.id },
+    events: [{ type: 'destinationChosen', destination: next.id }],
   };
 }
 

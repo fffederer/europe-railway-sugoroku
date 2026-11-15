@@ -29,6 +29,7 @@ import {
   createSettlementDialog,
 } from './assets';
 import { colorCode } from './colors';
+import { playCelebration, playRoulette } from './effects';
 import { createHud, renderHud, tumbleDie } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
@@ -113,22 +114,31 @@ function start(root: HTMLElement): void {
       `行動順が決まりました。最初の目的地は「${squareName(state.destination)}」です。\n` +
         turnMessage(currentPresident(state)),
     ];
+    /** 目的地の候補の駅名。excluded(いまの目的地か、開始駅)は候補にならない。 */
+    const candidateNames = (excluded: SquareId): string[] =>
+      board.squares.filter((s) => s.kind === 'station' && s.id !== excluded).map((s) => squareName(s.id));
     // 地図の上のメッセージ欄は、メッセージが変わってから次の操作(1歩進むなど)が始まるまで出す。
     let messageOnMap = true;
 
-    // サイコロを振る演出の間は、操作を受け付けない。
-    let rolling = false;
+    // サイコロ・到着・ルーレットの演出の間は、操作を受け付けない。
+    let busy = false;
+    // 到着の演出の間は、物件を買う窓を出さずに、メッセージ欄を出す。
+    let celebrating = false;
     // 決算の結果は、閉じるまで窓で出す。
     let settlement: Extract<GameEvent, { type: 'settlementHeld' }> | null = null;
     let assetsOpen = false;
 
     const dispatch = (command: Command): void => {
-      if (rolling) return;
+      if (busy) return;
+      const previousDestination = state.destination;
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
+      const reached = result.events.find((event) => event.type === 'destinationReached');
       const described: Message = [];
       for (const event of result.events) {
         if (event.type === 'settlementHeld') settlement = event;
+        // 到着したときは、お祝いと援助金の文章だけにする(物件の窓は、演出のあとに開く)。
+        if (reached && event.type === 'propertiesOffered') continue;
         const description = describe(event, state, names);
         if (description === null) continue;
         // 番の案内・援助金・次の目的地・月の変わり目は、前に文章があれば行を改めて出す。
@@ -147,17 +157,68 @@ function start(root: HTMLElement): void {
       // 物件を買う窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない。
       messageOnMap = !result.events.every(isMidMoveStep) && state.turn.phase !== 'buying';
       if (result.events.some((event) => event.type === 'diceRolled')) {
-        rolling = true;
+        busy = true;
         tumbleDie(hud, () => {
-          rolling = false;
+          busy = false;
           render();
         });
         return;
       }
-      render();
+
+      // 演出を順に出してから、新しい状態を描く。
+      const effects: ((done: () => void) => void)[] = [];
+      if (reached) {
+        const reward = result.events.find(
+          (event) => event.type === 'moneyChanged' && event.cause === 'destinationReward',
+        );
+        effects.push((done) => {
+          // 到着した社長と増えた所持金を先に描き、その上で花火を上げる。
+          celebrating = true;
+          render();
+          playCelebration(
+            mapArea,
+            {
+              president: `${state.presidents[reached.president]!.name}社長`,
+              station: squareName(reached.destination),
+              reward: formatMoney(reward?.type === 'moneyChanged' ? reward.amount : 0),
+            },
+            () => {
+              celebrating = false;
+              done();
+            },
+          );
+        });
+      }
+      const chosen = result.events.find((event) => event.type === 'destinationChosen');
+      if (chosen) {
+        effects.push((done) => {
+          // 止まるまで次の目的地が分からないよう、新しい状態はルーレットのあとで描く。
+          mapArea.querySelector('.buying')?.remove();
+          playRoulette(
+            mapArea,
+            '次の目的地は…',
+            candidateNames(previousDestination),
+            squareName(chosen.destination),
+            done,
+          );
+        });
+      }
+      busy = effects.length > 0;
+      const runNext = (): void => {
+        const effect = effects.shift();
+        if (effect) {
+          effect(runNext);
+          return;
+        }
+        busy = false;
+        render();
+      };
+      runNext();
     };
 
     const render = (): void => {
+      // 演出の途中で設定画面へ戻ったあとは、何も描かない。
+      if (!mapArea.isConnected) return;
       renderOverlay(gameMap, state, board, dispatch);
       // 番の社長がいるマスが、いつも地図の中心に来るようにする。
       gameMap.centerOn(currentSquare(state));
@@ -165,7 +226,7 @@ function start(root: HTMLElement): void {
         name: squareName(state.destination),
         distance: distanceToDestination(board, state, currentSquare(state)),
       };
-      renderHud(hud, state, destination, messageOnMap ? message : null, dispatch);
+      renderHud(hud, state, destination, messageOnMap || celebrating ? message : null, dispatch);
       renderPanel(panel, state, board, message, squareName, gameMap, dispatch, showSetup, () => {
         assetsOpen = true;
         render();
@@ -173,7 +234,7 @@ function start(root: HTMLElement): void {
       // 物件を買う窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
       mapArea.querySelector('.buying')?.remove();
-      if (state.turn.phase === 'buying') {
+      if (state.turn.phase === 'buying' && !celebrating) {
         const buying = createBuyingWindow(board, state, dispatch);
         mapArea.append(buying);
         const list = buying.querySelector('.buying-list');
@@ -201,7 +262,20 @@ function start(root: HTMLElement): void {
       }
       root.querySelector<HTMLElement>('.dialog button.primary, .ending button.primary')?.focus();
     };
-    render();
+
+    // 最初の目的地もルーレットで発表してから、最初の番を始める。
+    busy = true;
+    gameMap.centerOn(board.startStationId);
+    playRoulette(
+      mapArea,
+      '最初の目的地は…',
+      candidateNames(board.startStationId),
+      squareName(state.destination),
+      () => {
+        busy = false;
+        render();
+      },
+    );
   };
 
   showSetup();
@@ -272,7 +346,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
       return [`${event.year}年目の決算！ 物件の収益を受け取りました。`];
     case 'destinationReached': {
       const name = `${state.presidents[event.president]!.name}社長`;
-      return [`${name}が目的地「${squareName(event.destination)}」に到着！`];
+      return [`${name}、${squareName(event.destination)}一番乗りおめでとうございま～～～～す！`];
     }
     case 'destinationChosen':
       return [`次の目的地は「${squareName(event.destination)}」です。`];

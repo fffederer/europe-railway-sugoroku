@@ -1184,3 +1184,203 @@ button.buy:disabled {
   color: #52606d;
   font-size: 13px;
 }
+
+/* 演出(到着の花火、目的地のルーレット)。地図の上の全体に重ね、押すと先へ進む。 */
+.celebration,
+.roulette {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.celebration {
+  background: rgba(12, 18, 48, 0.62);
+}
+
+.roulette {
+  background: rgba(12, 18, 48, 0.4);
+}
+
+.celebration-fireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.celebration-banner {
+  position: relative;
+  padding: 18px 36px 22px;
+  border: 6px solid #ffd54a;
+  border-radius: 24px;
+  background: rgba(255, 253, 245, 0.96);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+  color: #14213d;
+  text-align: center;
+  animation: celebration-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.celebration-banner p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.celebration-title {
+  color: #d62839;
+  font-size: 64px;
+  line-height: 1.2;
+  animation: celebration-bounce 0.9s ease-in-out 0.55s infinite;
+}
+
+.celebration-who {
+  font-size: 30px;
+}
+
+.celebration-reward {
+  color: #1d5fd6;
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes celebration-pop {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes celebration-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.06);
+  }
+}
+
+.effect-skip {
+  position: relative;
+  margin: 0;
+  color: #ffffff;
+  font-size: 13px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.roulette-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, 100%);
+  padding: 18px 28px 20px;
+  border: 6px solid var(--destination);
+  border-radius: 24px;
+  background: rgba(255, 253, 245, 0.97);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+  color: #14213d;
+}
+
+.roulette-box p {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* リール: 駅名が上から流れ込む。上下を暗くして、筒が回っているように見せる。 */
+.roulette-reel {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 96px;
+  border: 4px solid #14213d;
+  border-radius: 14px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.roulette-reel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgba(20, 33, 61, 0.38),
+    rgba(20, 33, 61, 0) 32%,
+    rgba(20, 33, 61, 0) 68%,
+    rgba(20, 33, 61, 0.38)
+  );
+  pointer-events: none;
+}
+
+.roulette-name {
+  font-size: 46px;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: roulette-roll 0.09s linear both;
+}
+
+@keyframes roulette-roll {
+  from {
+    transform: translateY(-70%);
+    opacity: 0.3;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.roulette-result {
+  visibility: hidden;
+}
+
+.roulette.is-decided .roulette-result {
+  visibility: visible;
+}
+
+.roulette.is-decided .roulette-reel {
+  border-color: var(--destination);
+  box-shadow: 0 0 0 5px #ffd54a;
+}
+
+.roulette.is-decided .roulette-name {
+  color: var(--destination);
+  animation: roulette-decided 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+@keyframes roulette-decided {
+  from {
+    transform: scale(1.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration-banner,
+  .celebration-title,
+  .roulette-name,
+  .roulette.is-decided .roulette-name {
+    animation: none;
+  }
+}
+
+/* 上部の窓とメッセージ欄は、演出の暗い幕の上に出す(到着のお祝いの文章を読めるようにする)。 */
+.hud {
+  z-index: 6;
+}
