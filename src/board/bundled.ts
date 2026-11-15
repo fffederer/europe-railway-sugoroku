@@ -1,3 +1,4 @@
+import { bundledPropertiesOf } from './properties';
 import {
   MONEY_UNIT,
   type Board,
@@ -11,10 +12,10 @@ import { validateBoard } from './validate';
 
 /**
  * 同梱の盤面データ(10駅の小さな版)。
- * 駅と、駅どうしをつなぐ区間を書く。区間の途中のマスは、両端の駅の間に等間隔で置く。
+ * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に書く。区間の途中のマスは、両端の駅の間に等間隔で置く。
  */
 
-type StationDef = Omit<StationSquare, 'kind'>;
+type StationDef = Omit<StationSquare, 'kind' | 'properties'>;
 
 /** 駅どうしをつなぐ区間。between は途中に置く駅以外のマスの種類(from 側から順)。 */
 type SegmentDef = { from: string; to: string; between: PlainSquare['kind'][] };
@@ -97,7 +98,11 @@ function buildBoard(
   segments: SegmentDef[],
   squareAmounts: SquareAmounts,
 ): Board {
-  const squares: Square[] = stations.map((s) => ({ ...s, kind: 'station' }));
+  const squares: Square[] = stations.map((s) => ({
+    ...s,
+    kind: 'station',
+    properties: bundledPropertiesOf(s.id),
+  }));
   const links: Link[] = [];
   const byId = new Map(stations.map((s) => [s.id, s]));
 

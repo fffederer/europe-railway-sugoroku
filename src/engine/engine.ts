@@ -1,4 +1,13 @@
-import { MONEY_UNIT, neighborsOf, type Board, type Month, type SquareId } from '../board/types';
+import {
+  MONEY_UNIT,
+  neighborsOf,
+  type Board,
+  type Month,
+  type Property,
+  type PropertyId,
+  type SquareId,
+  type StationSquare,
+} from '../board/types';
 import type { RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
@@ -17,7 +26,12 @@ export const INITIAL_MONEY = 10_000_000;
 /** 援助金の基準額(円)。受け取る額は、これに年数の補正値を掛けたもの。 */
 export const DESTINATION_REWARD_BASE = 112_500_000;
 
+/** 独占している駅の、決算の収益の倍率。 */
+const MONOPOLY_FACTOR = 2;
+
 const MONTHS_PER_YEAR = 12;
+/** 決算を行う月。 */
+const SETTLEMENT_MONTH = 3;
 /** 1年は4月に始まり、3月に終わる。 */
 const FIRST_MONTH = 4;
 
@@ -51,19 +65,30 @@ export type GameState = {
   turn: Turn;
   /** いまの目的地の駅。全社長に共通。 */
   destination: SquareId;
+  /** 物件の所有者(presidents の添字)。持ち主のいない物件は載らない。 */
+  owners: Record<PropertyId, number>;
 };
 
 /** path は今回の移動で通ったマスの列。先頭は移動を始めたマス、末尾が今いるマス。 */
 export type MovingTurn = { phase: 'moving'; roll: number; path: SquareId[] };
 
-export type Turn = { phase: 'awaitingRoll' } | MovingTurn | { phase: 'gameOver' };
+/** buying は、番の社長が止まった駅で物件を買う段階。 */
+export type Turn =
+  | { phase: 'awaitingRoll' }
+  | MovingTurn
+  | { phase: 'buying' }
+  | { phase: 'gameOver' };
 
 export type Command =
   | { type: 'rollDice' }
   /** 隣のマスへ動く。直前のマスへ戻る場合は、1歩の取り消しになる。 */
   | { type: 'step'; to: SquareId }
   /** 歩数を使い切ったマスに止まる。 */
-  | { type: 'confirmMove' };
+  | { type: 'confirmMove' }
+  /** 止まった駅の、持ち主のいない物件を買う。 */
+  | { type: 'buyProperty'; property: PropertyId }
+  /** 物件の購入を終えて、番を終える。 */
+  | { type: 'finishBuying' };
 
 /** 所持金が増減した理由。 */
 export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward';
@@ -74,6 +99,11 @@ export type RejectionReason =
   | 'notAdjacent'
   | 'noStepsRemaining'
   | 'stepsRemaining'
+  | 'buying'
+  | 'notBuying'
+  | 'notSoldHere'
+  | 'alreadyOwned'
+  | 'cannotAfford'
   | 'gameOver';
 
 export type GameEvent =
@@ -84,6 +114,12 @@ export type GameEvent =
   | { type: 'moveConfirmed'; president: number; from: SquareId; to: SquareId }
   /** 所持金が増減した。amount は増減した金額(減ったときは負)、money は増減後の所持金。 */
   | { type: 'moneyChanged'; president: number; cause: MoneyCause; amount: number; money: number }
+  /** 社長が物件のある駅に止まり、その駅の物件を買える段階になった。 */
+  | { type: 'propertiesOffered'; president: number; station: SquareId }
+  /** 社長が物件を買った。price は払った金額、money は払ったあとの所持金。 */
+  | { type: 'propertyBought'; president: number; property: PropertyId; price: number; money: number }
+  /** 社長が、駅の物件をすべて所有して独占した。 */
+  | { type: 'monopolyAchieved'; president: number; station: SquareId }
   /** 社長が目的地に出目ぴったりで止まり、到着した。続けて援助金の moneyChanged と destinationChosen が返る。 */
   | { type: 'destinationReached'; president: number; destination: SquareId }
   /** 次の目的地が決まった。 */
@@ -92,9 +128,17 @@ export type GameEvent =
   | { type: 'turnStarted'; president: number }
   /** 全社長が1回ずつ行動して、新しい月が始まった。続けて turnStarted が返る。 */
   | { type: 'monthStarted'; year: number; month: number }
-  /** 設定した年数の3月が終わった。 */
+  /** year 年目の決算が行われ、収益が所持金に加わった。results は行動順に並ぶ。 */
+  | { type: 'settlementHeld'; year: number; results: SettlementResult[] }
+  /** 設定した年数の3月が終わった。最後の決算の settlementHeld に続けて返る。 */
   | { type: 'gameEnded' }
   | { type: 'commandRejected'; reason: RejectionReason };
+
+/** 社長の資産の状況。president は行動順での番号(0始まり)、rank は総資産の多い順の順位(1始まり)。 */
+export type Standing = { president: number; money: number; totalAssets: number; rank: number };
+
+/** 決算の結果。income は受け取った収益で、money・totalAssets・rank は受け取ったあとのもの。 */
+export type SettlementResult = Standing & { income: number };
 
 export type Result = { state: GameState; events: GameEvent[] };
 
@@ -141,6 +185,7 @@ export function startGame(
     currentIndex: 0,
     turn: { phase: 'awaitingRoll' },
     destination: destination.id,
+    owners: {},
   };
 }
 
@@ -240,6 +285,66 @@ export function distanceToDestination(board: Board, state: GameState, from: Squa
   return Infinity;
 }
 
+/** 物件の所有者(行動順での番号)。持ち主がいなければ null。 */
+export function ownerOf(state: GameState, property: PropertyId): number | null {
+  return state.owners[property] ?? null;
+}
+
+/** 社長が所有している物件。盤面の駅の順、駅の中の物件の順に並ぶ。 */
+export function propertiesOf(board: Board, state: GameState, president: number): Property[] {
+  return board.squares.flatMap((square) =>
+    square.kind === 'station'
+      ? square.properties.filter((p) => ownerOf(state, p.id) === president)
+      : [],
+  );
+}
+
+/** 駅を独占している社長(行動順での番号)。独占されていない駅や、物件のない駅、駅でないマスは null。 */
+export function monopolistOf(board: Board, state: GameState, station: SquareId): number | null {
+  const properties = stationAt(board, station)?.properties ?? [];
+  const first = properties[0];
+  if (!first) return null;
+  const owner = ownerOf(state, first.id);
+  return properties.every((p) => ownerOf(state, p.id) === owner) ? owner : null;
+}
+
+/** 総資産: 所持金と、所有物件の定価の合計。借金はマイナスとして数える。 */
+export function totalAssets(board: Board, state: GameState, president: number): number {
+  const prices = propertiesOf(board, state, president).reduce((sum, p) => sum + p.price, 0);
+  return state.presidents[president]!.money + prices;
+}
+
+/**
+ * 全社長の所持金・総資産・順位。行動順に並ぶ。
+ * 順位は総資産の多い順で、総資産が同じ社長は同じ順位になる。
+ */
+export function standings(board: Board, state: GameState): Standing[] {
+  const assets = state.presidents.map((_, president) => totalAssets(board, state, president));
+  return state.presidents.map(({ money }, president) => ({
+    president,
+    money,
+    totalAssets: assets[president]!,
+    rank: 1 + assets.filter((other) => other > assets[president]!).length,
+  }));
+}
+
+/**
+ * 社長が決算で受け取る収益。物件ごとの価格×収益率の合計で、独占している駅の分は2倍になる。
+ * 万円未満は四捨五入する。
+ */
+function settlementIncome(board: Board, state: GameState, president: number): number {
+  let income = 0;
+  for (const square of board.squares) {
+    if (square.kind !== 'station') continue;
+    const factor = monopolistOf(board, state, square.id) === president ? MONOPOLY_FACTOR : 1;
+    for (const property of square.properties) {
+      if (ownerOf(state, property.id) !== president) continue;
+      income += ((property.price * property.ratePercent) / 100) * factor;
+    }
+  }
+  return Math.round(income / MONEY_UNIT) * MONEY_UNIT;
+}
+
 function remainingIn(turn: MovingTurn): number {
   return turn.roll - (turn.path.length - 1);
 }
@@ -274,6 +379,16 @@ export function applyCommand(
   random: RandomSource,
 ): Result {
   if (isOver(state)) return rejected(state, 'gameOver');
+  if (state.turn.phase === 'buying') {
+    switch (command.type) {
+      case 'buyProperty':
+        return buyProperty(board, state, command.property);
+      case 'finishBuying':
+        return finishStop(board, state, random);
+      default:
+        return rejected(state, 'buying');
+    }
+  }
   switch (command.type) {
     case 'rollDice':
       return rollDice(state, random);
@@ -281,6 +396,9 @@ export function applyCommand(
       return step(board, state, command.to);
     case 'confirmMove':
       return confirmMove(board, state, random);
+    case 'buyProperty':
+    case 'finishBuying':
+      return rejected(state, 'notBuying');
   }
 }
 
@@ -354,17 +472,69 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
   const landed = landOnSquare(board, { ...state, presidents }, random);
-  const arrived = arriveAtDestination(board, landed.state, random);
-  const next = endTurn(arrived.state);
-  return {
-    state: next.state,
-    events: [
-      { type: 'moveConfirmed', president, from, to },
-      ...landed.events,
-      ...arrived.events,
-      ...next.events,
-    ],
+  const confirmed: GameEvent = { type: 'moveConfirmed', president, from, to };
+  // 物件のある駅では、購入を終えてから到着の判定へ進む。
+  if (stationAt(board, to)?.properties.length) {
+    return {
+      state: { ...landed.state, turn: { phase: 'buying' } },
+      events: [confirmed, ...landed.events, { type: 'propertiesOffered', president, station: to }],
+    };
+  }
+  const finished = finishStop(board, landed.state, random);
+  return { state: finished.state, events: [confirmed, ...landed.events, ...finished.events] };
+}
+
+/** マスの効果が済んだあとの処理: 目的地の到着判定をして、番を次へ移す。 */
+function finishStop(board: Board, state: GameState, random: RandomSource): Result {
+  const arrived = arriveAtDestination(board, state, random);
+  const next = endTurn(board, arrived.state);
+  return { state: next.state, events: [...arrived.events, ...next.events] };
+}
+
+/** いまの番の社長が、止まった駅の持ち主のいない物件を、所持金の範囲で買う。 */
+function buyProperty(board: Board, state: GameState, id: PropertyId): Result {
+  const president = state.currentIndex;
+  const station = stationAt(board, currentPresident(state).position);
+  const property = station?.properties.find((p) => p.id === id);
+  if (!property) return rejected(state, 'notSoldHere');
+  if (ownerOf(state, id) !== null) return rejected(state, 'alreadyOwned');
+  const money = currentPresident(state).money - property.price;
+  if (money < 0) return rejected(state, 'cannotAfford');
+  const next: GameState = {
+    ...state,
+    presidents: state.presidents.map((p, i) => (i === president ? { ...p, money } : p)),
+    owners: { ...state.owners, [id]: president },
   };
+  const events: GameEvent[] = [
+    { type: 'propertyBought', president, property: id, price: property.price, money },
+  ];
+  if (monopolistOf(board, next, station!.id) === president) {
+    events.push({ type: 'monopolyAchieved', president, station: station!.id });
+  }
+  return { state: next, events };
+}
+
+/** 決算: 全社長が、所有物件の収益を受け取る。 */
+function holdSettlement(board: Board, state: GameState): Result {
+  const incomes = state.presidents.map((_, president) => settlementIncome(board, state, president));
+  const settled: GameState = {
+    ...state,
+    presidents: state.presidents.map((p, i) => ({ ...p, money: p.money + incomes[i]! })),
+  };
+  const results = standings(board, settled).map((standing) => ({
+    ...standing,
+    income: incomes[standing.president]!,
+  }));
+  return {
+    state: settled,
+    events: [{ type: 'settlementHeld', year: calendar(state).year, results }],
+  };
+}
+
+/** マスが駅なら、その駅。 */
+function stationAt(board: Board, id: SquareId): StationSquare | undefined {
+  const square = board.squares.find((s) => s.id === id);
+  return square?.kind === 'station' ? square : undefined;
 }
 
 /** 金額に年数の補正値を掛け、万円未満を四捨五入する。 */
@@ -427,10 +597,10 @@ function arriveAtDestination(board: Board, state: GameState, random: RandomSourc
 }
 
 /**
- * 番を次の社長へ移す。全社長が行動し終えていたら月を進め、
- * 設定した年数の3月が終わっていたらゲームを終える。
+ * 番を次の社長へ移す。全社長が行動し終えていたら月を進める。
+ * 3月の終わりには決算を行い、設定した年数の3月が終わっていたらゲームを終える。
  */
-function endTurn(state: GameState): Result {
+function endTurn(board: Board, state: GameState): Result {
   const awaitingRoll: Turn = { phase: 'awaitingRoll' };
   if (state.currentIndex + 1 < state.presidents.length) {
     const currentIndex = state.currentIndex + 1;
@@ -439,11 +609,18 @@ function endTurn(state: GameState): Result {
       events: [{ type: 'turnStarted', president: currentIndex }],
     };
   }
+  const settled =
+    calendar(state).month === SETTLEMENT_MONTH
+      ? holdSettlement(board, state)
+      : { state, events: [] };
   if (state.elapsedMonths + 1 >= state.years * MONTHS_PER_YEAR) {
-    return { state: { ...state, turn: { phase: 'gameOver' } }, events: [{ type: 'gameEnded' }] };
+    return {
+      state: { ...settled.state, turn: { phase: 'gameOver' } },
+      events: [...settled.events, { type: 'gameEnded' }],
+    };
   }
   const next: GameState = {
-    ...state,
+    ...settled.state,
     elapsedMonths: state.elapsedMonths + 1,
     currentIndex: 0,
     turn: awaitingRoll,
@@ -451,6 +628,7 @@ function endTurn(state: GameState): Result {
   return {
     state: next,
     events: [
+      ...settled.events,
       { type: 'monthStarted', ...calendar(next) },
       { type: 'turnStarted', president: next.currentIndex },
     ],

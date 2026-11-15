@@ -1,4 +1,24 @@
 export type SquareId = string;
+export type PropertyId = string;
+
+/** 物件の業種(5区分)。 */
+export const INDUSTRIES = ['food', 'manufacturing', 'commerce', 'tourism', 'culture'] as const;
+export type Industry = (typeof INDUSTRIES)[number];
+
+/** 物件: 駅に属し、社長が購入して所有できるもの。実在の特産品・産業・名所を題材にする。 */
+export type Property = {
+  /** 盤面の中で重複しない ID。 */
+  id: PropertyId;
+  name: string;
+  industry: Industry;
+  /** 定価(円)。万円単位。 */
+  price: number;
+  /** 収益率(%、0 以上の整数)。決算の収益は、価格にこれを掛けた額。 */
+  ratePercent: number;
+  description: string;
+  /** 解説の出典。 */
+  source: string;
+};
 
 /** 駅: 実在の都市に対応するマス。 */
 export type StationSquare = {
@@ -9,6 +29,7 @@ export type StationSquare = {
   /** 地名表記はカタカナと英語名を併記する。 */
   nameKana: string;
   nameEn: string;
+  properties: Property[];
 };
 
 /** プラスマス / マイナスマス / カードマス。 */

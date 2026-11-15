@@ -22,9 +22,9 @@ const twoStations: Board = {
   startStationId: 'S',
   squares: [
     { id: 'P', kind: 'plus', lat: 0, lon: 0 },
-    { id: 'S', kind: 'station', lat: 0, lon: 0, nameKana: 'S', nameEn: 'S' },
+    { id: 'S', kind: 'station', lat: 0, lon: 0, nameKana: 'S', nameEn: 'S', properties: [] },
     { id: 'M', kind: 'minus', lat: 0, lon: 0 },
-    { id: 'T', kind: 'station', lat: 0, lon: 0, nameKana: 'T', nameEn: 'T' },
+    { id: 'T', kind: 'station', lat: 0, lon: 0, nameKana: 'T', nameEn: 'T', properties: [] },
   ],
   links: [
     { a: 'S', b: 'P' },

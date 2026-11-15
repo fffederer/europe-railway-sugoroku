@@ -1,6 +1,6 @@
 import './style.css';
 import { loadBundledBoard } from '../board/bundled';
-import type { Board, Square, SquareId } from '../board/types';
+import type { Board, PropertyId, Square, SquareId } from '../board/types';
 import {
   applyCommand,
   availableSteps,
@@ -9,7 +9,9 @@ import {
   currentSquare,
   distanceToDestination,
   isOver,
+  monopolistOf,
   remainingSteps,
+  standings,
   startGame,
   type Command,
   type GameEvent,
@@ -17,14 +19,21 @@ import {
   type GameState,
   type President,
   type RejectionReason,
+  type Standing,
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
+import {
+  assetsOverview,
+  createAssetsDialog,
+  createBuyingWindow,
+  createSettlementDialog,
+} from './assets';
 import { colorCode } from './colors';
 import { createHud, renderHud, tumbleDie } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
 import { balancePart, changePart, renderMessage, type Message } from './message';
-import { moneyElement } from './money';
+import { formatMoney, moneyElement } from './money';
 import { createSetupScreen, defaultSetup } from './setup';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
@@ -33,6 +42,11 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   notAdjacent: 'そのマスへは路線がつながっていません。',
   noStepsRemaining: '歩数を使い切りました。確定するか、来た道を戻ってやり直せます。',
   stepsRemaining: '歩数が残っています。出目の数だけ進んでください。',
+  buying: '先に物件の購入を終えてください。',
+  notBuying: 'いまは物件を買えません。',
+  notSoldHere: 'その物件は、この駅のものではありません。',
+  alreadyOwned: 'その物件には、もう持ち主がいます。',
+  cannotAfford: '所持金が足りません。',
   gameOver: 'ゲームは終わっています。',
 };
 
@@ -60,6 +74,16 @@ function start(root: HTMLElement): void {
     if (!square) return id;
     // 英語名を併記するのは地図の上の駅名だけで、ほかはカタカナ名だけを出す。
     return square.kind === 'station' ? square.nameKana : KIND_NAMES[square.kind];
+  };
+
+  const propertyNames = new Map(
+    board.squares.flatMap((s) =>
+      s.kind === 'station' ? s.properties.map((p) => [p.id, p.name] as const) : [],
+    ),
+  );
+  const names: Names = {
+    square: squareName,
+    property: (id) => propertyNames.get(id) ?? id,
   };
 
   // 地図は最初のゲームで作り、以後のゲームでも使い回す。
@@ -94,6 +118,9 @@ function start(root: HTMLElement): void {
 
     // サイコロを振る演出の間は、操作を受け付けない。
     let rolling = false;
+    // 決算の結果は、閉じるまで窓で出す。
+    let settlement: Extract<GameEvent, { type: 'settlementHeld' }> | null = null;
+    let assetsOpen = false;
 
     const dispatch = (command: Command): void => {
       if (rolling) return;
@@ -101,19 +128,24 @@ function start(root: HTMLElement): void {
       state = result.state;
       const described: Message = [];
       for (const event of result.events) {
-        const description = describe(event, state, squareName);
+        if (event.type === 'settlementHeld') settlement = event;
+        const description = describe(event, state, names);
         if (description === null) continue;
         // 番の案内・援助金・次の目的地・月の変わり目は、前に文章があれば行を改めて出す。
         const ownLine =
           event.type === 'turnStarted' ||
           (event.type === 'moneyChanged' && event.cause === 'destinationReward') ||
           event.type === 'destinationChosen' ||
+          event.type === 'monopolyAchieved' ||
+          event.type === 'settlementHeld' ||
+          event.type === 'gameEnded' ||
           event.type === 'monthStarted';
         if (described.length > 0) described.push(ownLine ? '\n' : ' ');
         described.push(...description);
       }
       if (described.length > 0) message = described;
-      messageOnMap = !result.events.every(isMidMoveStep);
+      // 物件を買う窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない。
+      messageOnMap = !result.events.every(isMidMoveStep) && state.turn.phase !== 'buying';
       if (result.events.some((event) => event.type === 'diceRolled')) {
         rolling = true;
         tumbleDie(hud, () => {
@@ -134,9 +166,40 @@ function start(root: HTMLElement): void {
         distance: distanceToDestination(board, state, currentSquare(state)),
       };
       renderHud(hud, state, destination, messageOnMap ? message : null, dispatch);
-      renderPanel(panel, state, board, message, squareName, gameMap, dispatch, showSetup);
-      root.querySelector('.ending')?.remove();
-      if (isOver(state)) root.append(createEnding(state, squareName, showSetup));
+      renderPanel(panel, state, board, message, squareName, gameMap, dispatch, showSetup, () => {
+        assetsOpen = true;
+        render();
+      });
+      // 物件を買う窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
+      const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
+      mapArea.querySelector('.buying')?.remove();
+      if (state.turn.phase === 'buying') {
+        const buying = createBuyingWindow(board, state, dispatch);
+        mapArea.append(buying);
+        const list = buying.querySelector('.buying-list');
+        if (list) list.scrollTop = scrolled;
+      }
+      for (const layer of root.querySelectorAll('.ending, .dialog')) layer.remove();
+      // 最後の決算の窓を閉じてから、最終結果を出す。
+      if (settlement) {
+        const { year, results } = settlement;
+        root.append(
+          createSettlementDialog(state, year, results, () => {
+            settlement = null;
+            render();
+          }),
+        );
+      } else if (isOver(state)) {
+        root.append(createEnding(state, board, showSetup));
+      } else if (assetsOpen) {
+        root.append(
+          createAssetsDialog(board, state, () => {
+            assetsOpen = false;
+            render();
+          }),
+        );
+      }
+      root.querySelector<HTMLElement>('.dialog button.primary, .ending button.primary')?.focus();
     };
     render();
   };
@@ -161,11 +224,11 @@ function endingMessage(state: GameState): string {
   return `${calendarLabel(calendar(state))}が終わりました。ゲーム終了です。`;
 }
 
-function describe(
-  event: GameEvent,
-  state: GameState,
-  squareName: (id: SquareId) => string,
-): Message | null {
+/** 出来事を文章にするときに使う、マスと物件の名前。 */
+type Names = { square(id: SquareId): string; property(id: PropertyId): string };
+
+function describe(event: GameEvent, state: GameState, names: Names): Message | null {
+  const squareName = names.square;
   switch (event.type) {
     case 'diceRolled':
       return [`${event.value} が出ました。進む方向を選んでください。`];
@@ -192,6 +255,21 @@ function describe(
       };
       return texts[event.cause];
     }
+    case 'propertiesOffered':
+      return [`「${squareName(event.station)}」に止まった。物件を買えます。`];
+    case 'propertyBought': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [
+        `${name}は「${names.property(event.property)}」を ${formatMoney(event.price)} で買った。\n所持金は `,
+        balancePart(event.money),
+      ];
+    }
+    case 'monopolyAchieved': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [`${name}が「${squareName(event.station)}」を独占！ 決算の収益が2倍になります。`];
+    }
+    case 'settlementHeld':
+      return [`${event.year}年目の決算！ 物件の収益を受け取りました。`];
     case 'destinationReached': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`${name}が目的地「${squareName(event.destination)}」に到着！`];
@@ -240,6 +318,13 @@ function renderOverlay(
   const pointer = destinationPointer(pointOf(currentSquare(state)), destinationAt);
   if (pointer) overlay.append(pointer);
 
+  // 独占されている駅は、独占している社長の色の輪と星で示す。
+  for (const square of board.squares) {
+    const monopolist = monopolistOf(board, state, square.id);
+    if (monopolist === null) continue;
+    overlay.append(monopolyMarker(pointOf(square.id), state.presidents[monopolist]!));
+  }
+
   const steps = availableSteps(board, state);
   for (const { to, effect } of steps) {
     const { x, y } = pointOf(to);
@@ -273,11 +358,14 @@ function renderOverlay(
 
   // 社長のいるマスに札を出す。振る前は「サイコロを振る」、移動中は残り歩数、
   // 使い切ったら「ここに止まる」。振ると止まるは、札か輪を押して実行できる。
+  // 物件を買う段階では、札を出さない。
   const avoid = steps.map((s) => pointOf(s.to));
   if (state.turn.phase === 'awaitingRoll') {
     overlay.append(
       mapTag('roll', 'サイコロを振る', here, avoid, () => dispatch({ type: 'rollDice' })),
     );
+  } else if (state.turn.phase !== 'moving') {
+    return;
   } else if (remainingSteps(state) === 0) {
     overlay.append(
       mapTag('confirm', 'ここに止まる', here, avoid, () => dispatch({ type: 'confirmMove' })),
@@ -285,6 +373,21 @@ function renderOverlay(
   } else {
     overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
   }
+}
+
+/** 独占の目印: 駅を囲む社長の色の輪と、右上の星。 */
+function monopolyMarker(at: Point, president: President): SVGGElement {
+  const marker = svgElement('g', {
+    class: 'monopoly-marker',
+    transform: `translate(${at.x},${at.y})`,
+  });
+  marker.style.setProperty('--president-color', colorCode(president.color));
+  const label = svgElement('title');
+  label.textContent = `${president.name}社長が独占`;
+  const star = svgElement('text', { class: 'monopoly-star', x: 11, y: -8 });
+  star.textContent = '★';
+  marker.append(label, svgElement('circle', { class: 'monopoly-ring', r: 12 }), star);
+  return marker;
 }
 
 /** 目的地の目印: 駅を囲む輪と旗。広がる輪で、場所が変わっても見つけやすくする。 */
@@ -442,6 +545,7 @@ function renderPanel(
   map: BoardMap,
   dispatch: (command: Command) => void,
   quit: () => void,
+  openAssets: () => void,
 ): void {
   const moving = state.turn.phase === 'moving';
   const over = isOver(state);
@@ -503,7 +607,9 @@ function renderPanel(
   const actions = document.createElement('div');
   actions.className = 'actions';
   actions.append(
-    button('🎲 サイコロを振る', !moving && !over, () => dispatch({ type: 'rollDice' })),
+    button('🎲 サイコロを振る', state.turn.phase === 'awaitingRoll', () =>
+      dispatch({ type: 'rollDice' }),
+    ),
     button('このマスに止まる(確定)', moving && remaining === 0, () =>
       dispatch({ type: 'confirmMove' }),
     ),
@@ -552,13 +658,14 @@ function renderPanel(
     title,
     turn,
     // 番の社長は、帯や左下の表示と同じく、移動中のいまいるマスから数える。
-    presidentList(state, squareName, (president, index) =>
+    presidentList(state, squareName, standings(board, state), (president, index) =>
       distanceToDestination(
         board,
         state,
         index === state.currentIndex ? here : president.position,
       ),
     ),
+    button('資産と物件を見る', true, openAssets),
     status,
     note,
     actions,
@@ -577,12 +684,13 @@ function colorChip(president: President): HTMLSpanElement {
 
 /**
  * 全社長を行動順に並べた一覧。番の社長に印を付ける。
- * distanceOf を渡すと、各社長のいるマスから目的地までのマス数も出す。
+ * 各社長の所持金、いるマスと目的地までのマス数、総資産と順位を出す。
  */
 function presidentList(
   state: GameState,
   squareName: (id: SquareId) => string,
-  distanceOf?: (president: President, index: number) => number,
+  ranking: Standing[],
+  distanceOf: (president: President, index: number) => number,
 ): HTMLOListElement {
   const list = document.createElement('ol');
   list.className = 'presidents';
@@ -599,24 +707,24 @@ function presidentList(
     const place = document.createElement('span');
     place.className = 'president-place';
     place.textContent = squareName(president.position);
-    item.append(name, money, place);
-    if (distanceOf) {
-      const distance = document.createElement('span');
-      distance.className = 'president-distance';
-      distance.textContent = `目的地まで ${distanceOf(president, index)} マス`;
-      item.append(distance);
-    }
+    const distance = document.createElement('span');
+    distance.className = 'president-distance';
+    distance.textContent = `目的地まで ${distanceOf(president, index)} マス`;
+    const standing = ranking[index]!;
+    const assets = document.createElement('span');
+    assets.className = 'president-assets';
+    assets.append('総資産 ', moneyElement('president-money', standing.totalAssets));
+    const rank = document.createElement('span');
+    rank.className = 'president-rank';
+    rank.textContent = `${standing.rank}位`;
+    item.append(name, money, place, distance, assets, rank);
     list.append(item);
   });
   return list;
 }
 
-/** ゲーム終了画面。地図の上に重ねて出す。 */
-function createEnding(
-  state: GameState,
-  squareName: (id: SquareId) => string,
-  restart: () => void,
-): HTMLElement {
+/** ゲーム終了画面。総資産による最終順位と、各社長の所持金・所有物件・総資産を出す。 */
+function createEnding(state: GameState, board: Board, restart: () => void): HTMLElement {
   const ending = document.createElement('div');
   ending.className = 'ending';
   const card = document.createElement('section');
@@ -627,12 +735,15 @@ function createEnding(
   const title = document.createElement('h2');
   title.textContent = 'ゲーム終了';
   const lead = document.createElement('p');
-  lead.textContent = `${endingMessage(state)}おつかれさまでした。`;
+  const winners = standings(board, state)
+    .filter((s) => s.rank === 1)
+    .map((s) => `${state.presidents[s.president]!.name}社長`);
+  lead.textContent = `${endingMessage(state)}総資産の1位は ${winners.join('、')} です。おつかれさまでした。`;
 
   const again = button('新しいゲームを始める', true, restart);
   again.classList.add('primary');
 
-  card.append(title, lead, presidentList(state, squareName), again);
+  card.append(title, lead, ...assetsOverview(board, state), again);
   ending.append(card);
   return ending;
 }

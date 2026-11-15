@@ -24,6 +24,7 @@ const station = (id: string): Square => ({
   lon: 0,
   nameKana: id,
   nameEn: id,
+  properties: [],
 });
 
 /**

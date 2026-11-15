@@ -664,17 +664,6 @@ button.restart {
   background: rgba(31, 41, 51, 0.55);
 }
 
-.ending-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  max-width: 420px;
-  padding: 24px;
-  background: #ffffff;
-  border-radius: 12px;
-}
-
 .ending-card h2 {
   margin: 0;
   font-size: 22px;
@@ -948,4 +937,250 @@ button.hud-choice:disabled .hud-choice-icon {
 .tone-loss,
 .money-negative {
   color: #d62839;
+}
+
+/* 右の欄の一覧: 総資産と順位。 */
+.president-assets {
+  font-size: 12px;
+  color: #52606d;
+}
+
+.president-rank {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 独占の目印: 駅を囲む社長の色の輪と星。 */
+.monopoly-marker {
+  pointer-events: none;
+}
+
+.monopoly-ring {
+  fill: none;
+  stroke: var(--president-color);
+  stroke-width: 4;
+}
+
+.monopoly-star {
+  fill: var(--president-color);
+  stroke: #ffffff;
+  stroke-width: 3;
+  paint-order: stroke;
+  font-size: 17px;
+}
+
+.monopoly-badge {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--president-color);
+  color: #ffffff;
+  font-size: 14px;
+  vertical-align: 2px;
+}
+
+.monopoly-mark {
+  margin: 0 6px;
+  color: #b45309;
+  font-weight: 700;
+}
+
+.president-label {
+  white-space: nowrap;
+}
+
+/* 物件を買う窓。上部の窓の下から、地図の下端までを使う。 */
+.buying {
+  position: absolute;
+  top: 168px;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(820px, calc(100% - 24px));
+  padding: 14px 18px;
+  border: 6px solid #d1c5a0;
+  border-radius: 18px;
+  background: rgba(255, 253, 245, 0.97);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+  color: #14213d;
+  transform: translateX(-50%);
+}
+
+.buying-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.buying h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.buying-wallet {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.buying-money {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.buying-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.buying > button.primary {
+  align-self: flex-end;
+  min-width: 12em;
+}
+
+.property-table,
+.standings-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.property-table th,
+.standings-table th {
+  padding: 4px 8px;
+  border-bottom: 2px solid #14213d;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.property-table td,
+.standings-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #d9d2bd;
+  vertical-align: top;
+}
+
+.property-table tr.is-owned {
+  background: rgba(20, 33, 61, 0.06);
+}
+
+.property-name strong {
+  display: block;
+  font-size: 16px;
+}
+
+.property-description {
+  font-size: 12px;
+  color: #52606d;
+}
+
+.property-industry,
+.property-owner {
+  white-space: nowrap;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+td.number,
+td > .number {
+  text-align: right;
+}
+
+button.buy {
+  padding: 6px 14px;
+  border-color: #15803d;
+  color: #15803d;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+button.buy:disabled {
+  border-color: #cbd2d9;
+  color: #9aa5b1;
+}
+
+/* 画面の全体に重ねる窓(決算、資産と物件)。 */
+.dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  background: rgba(31, 41, 51, 0.55);
+}
+
+.dialog-card,
+.ending-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 100%;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 12px;
+  overflow-y: auto;
+}
+
+.dialog-card h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.dialog-card p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.standings-table td {
+  font-size: 16px;
+  vertical-align: middle;
+}
+
+.standings-table th:nth-child(n + 3) {
+  text-align: right;
+}
+
+.standings-table td:nth-child(n + 3) {
+  text-align: right;
+}
+
+.holdings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.holding h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.holding ul {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 13px;
+}
+
+.holding strong {
+  margin-right: 6px;
+}
+
+.holding-none {
+  color: #52606d;
+  font-size: 13px;
 }

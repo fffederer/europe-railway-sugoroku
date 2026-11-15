@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadBundledBoard } from './bundled';
-import { neighborsOf, type Board, type Square } from './types';
+import { INDUSTRIES, neighborsOf, type Board, type Property, type Square } from './types';
 import { monthly } from './testing';
 import { validateBoard } from './validate';
 
@@ -11,6 +11,7 @@ const station = (id: string): Square => ({
   lon: 2,
   nameKana: id,
   nameEn: id,
+  properties: [],
 });
 
 /** A - B - C の、問題のない小さな盤面。 */
@@ -121,6 +122,74 @@ describe('盤面の整合性検証', () => {
   });
 });
 
+describe('物件の検証', () => {
+  const property: Property = {
+    id: 'a1',
+    name: 'パン屋',
+    industry: 'food',
+    price: 10_000_000,
+    ratePercent: 50,
+    description: 'パンを売る。',
+    source: 'https://example.org/bakery',
+  };
+  /** 駅 A が properties を持つ盤面。 */
+  const withProperties = (...properties: Property[]): Board => ({
+    ...sound,
+    squares: sound.squares.map((s) => (s.id === 'A' ? { ...station('A'), properties } : s)),
+  });
+
+  it('問題のない物件では、何も報告しない', () => {
+    expect(validateBoard(withProperties(property, { ...property, id: 'a2', ratePercent: 0 }))).toEqual(
+      [],
+    );
+  });
+
+  it('同じ ID の物件が2つあると報告する(別の駅の物件どうしでも)', () => {
+    const board: Board = {
+      ...sound,
+      squares: sound.squares.map((s) =>
+        s.kind === 'station' ? { ...s, properties: [property] } : s,
+      ),
+    };
+    expect(validateBoard(board)).toEqual([{ code: 'duplicatePropertyId', subject: 'a1' }]);
+  });
+
+  it('名称・解説・出典のどれかが空の物件を報告する', () => {
+    for (const field of ['name', 'description', 'source'] as const) {
+      expect(validateBoard(withProperties({ ...property, [field]: ' ' }))).toEqual([
+        { code: 'invalidProperty', subject: 'a1' },
+      ]);
+    }
+  });
+
+  it('ID が空の物件を報告する', () => {
+    expect(validateBoard(withProperties({ ...property, id: '' }))).toEqual([
+      { code: 'invalidProperty', subject: '' },
+    ]);
+  });
+
+  it('価格が万円単位の正の金額でない物件を報告する', () => {
+    for (const price of [0, -10_000_000, 15_000, Number.NaN]) {
+      expect(validateBoard(withProperties({ ...property, price }))).toEqual([
+        { code: 'invalidProperty', subject: 'a1' },
+      ]);
+    }
+  });
+
+  it('収益率が 0 以上の整数でない物件を報告する', () => {
+    for (const ratePercent of [-10, 2.5, Number.NaN, Infinity]) {
+      expect(validateBoard(withProperties({ ...property, ratePercent }))).toEqual([
+        { code: 'invalidProperty', subject: 'a1' },
+      ]);
+    }
+  });
+
+  it('業種が5区分のどれでもない物件を報告する', () => {
+    const board = withProperties({ ...property, industry: 'mining' as Property['industry'] });
+    expect(validateBoard(board)).toEqual([{ code: 'invalidProperty', subject: 'a1' }]);
+  });
+});
+
 describe('同梱の盤面データ', () => {
   const board = loadBundledBoard();
   const stations = board.squares.filter((s) => s.kind === 'station');
@@ -138,6 +207,34 @@ describe('同梱の盤面データ', () => {
     expect(stations.length).toBeGreaterThanOrEqual(8);
     expect(stations.length).toBeLessThanOrEqual(12);
     expect(board.squares.length).toBeGreaterThan(stations.length);
+  });
+
+  it('どの駅にも、名称・解説・出典のある物件が3〜8件ある', () => {
+    for (const station of stations) {
+      if (station.kind !== 'station') continue;
+      expect(station.properties.length, station.id).toBeGreaterThanOrEqual(3);
+      expect(station.properties.length, station.id).toBeLessThanOrEqual(8);
+      for (const property of station.properties) {
+        expect(property.name, property.id).not.toBe('');
+        expect(property.description, property.id).not.toBe('');
+        expect(property.source, property.id).toMatch(/^https:\/\//);
+      }
+    }
+  });
+
+  it('どの駅にも、初期所持金の1000万円で買える物件がある', () => {
+    for (const station of stations) {
+      if (station.kind !== 'station') continue;
+      const cheapest = Math.min(...station.properties.map((p) => p.price));
+      expect(cheapest, station.id).toBeLessThanOrEqual(10_000_000);
+    }
+  });
+
+  it('物件の業種は、5区分のすべてが使われている', () => {
+    const used = new Set(
+      stations.flatMap((s) => (s.kind === 'station' ? s.properties.map((p) => p.industry) : [])),
+    );
+    expect([...used].sort()).toEqual([...INDUSTRIES].sort());
   });
 
   it('行き止まりと分岐と環状の路線を含む', () => {

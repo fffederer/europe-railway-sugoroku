@@ -1,4 +1,4 @@
-import { MONEY_UNIT, MONTHS, neighborsOf, type Board } from './types';
+import { INDUSTRIES, MONEY_UNIT, MONTHS, neighborsOf, type Board, type Property } from './types';
 
 export type BoardProblem = {
   code:
@@ -12,10 +12,12 @@ export type BoardProblem = {
     | 'missingStationName'
     | 'coordinateOutOfRange'
     | 'tooFewStations'
+    | 'duplicatePropertyId'
+    | 'invalidProperty'
     | 'invalidSquareAmount'
     | 'invalidYearlyGrowth';
   /**
-   * 問題のあるマスの ID、路線の両端("a-b")、金額の表の場所("plus-7" は7月のプラスマス)、
+   * 問題のあるマスの ID、物件の ID、路線の両端("a-b")、金額の表の場所("plus-7" は7月のプラスマス)、
    * または盤面全体の問題を表す名前("stations" など)。
    */
   subject: string;
@@ -25,12 +27,20 @@ export type BoardProblem = {
 export function validateBoard(board: Board): BoardProblem[] {
   const problems: BoardProblem[] = [];
   const ids = new Set<string>();
+  const propertyIds = new Set<string>();
 
   for (const square of board.squares) {
     if (ids.has(square.id)) problems.push({ code: 'duplicateSquareId', subject: square.id });
     ids.add(square.id);
     if (square.kind === 'station' && (square.nameKana === '' || square.nameEn === '')) {
       problems.push({ code: 'missingStationName', subject: square.id });
+    }
+    for (const property of square.kind === 'station' ? square.properties : []) {
+      if (propertyIds.has(property.id)) {
+        problems.push({ code: 'duplicatePropertyId', subject: property.id });
+      }
+      propertyIds.add(property.id);
+      if (!isSoundProperty(property)) problems.push({ code: 'invalidProperty', subject: property.id });
     }
     const inRange =
       Number.isFinite(square.lat) &&
@@ -99,4 +109,17 @@ export function validateBoard(board: Board): BoardProblem[] {
   }
 
   return problems;
+}
+
+/** ID・名称・解説・出典があり、業種が5区分のどれかで、価格が万円単位の正の金額、収益率が 0 以上の整数か。 */
+function isSoundProperty(property: Property): boolean {
+  const { id, name, industry, price, ratePercent, description, source } = property;
+  return (
+    [id, name, description, source].every((text) => text.trim() !== '') &&
+    INDUSTRIES.includes(industry) &&
+    Number.isInteger(price / MONEY_UNIT) &&
+    price > 0 &&
+    Number.isInteger(ratePercent) &&
+    ratePercent >= 0
+  );
 }

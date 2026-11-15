@@ -25,11 +25,11 @@ const MAN = 10_000;
 const board: Board = {
   startStationId: 'S',
   squares: [
-    { id: 'S', kind: 'station', lat: 0, lon: 0, nameKana: 'S', nameEn: 'S' },
-    { id: 'T', kind: 'station', lat: 0, lon: 0, nameKana: 'T', nameEn: 'T' },
+    { id: 'S', kind: 'station', lat: 0, lon: 0, nameKana: 'S', nameEn: 'S', properties: [] },
+    { id: 'T', kind: 'station', lat: 0, lon: 0, nameKana: 'T', nameEn: 'T', properties: [] },
     { id: 'P', kind: 'plus', lat: 0, lon: 0 },
     { id: 'M', kind: 'minus', lat: 0, lon: 0 },
-    { id: REMOTE_STATION, kind: 'station', lat: 0, lon: 0, nameKana: 'Z', nameEn: 'Z' },
+    { id: REMOTE_STATION, kind: 'station', lat: 0, lon: 0, nameKana: 'Z', nameEn: 'Z', properties: [] },
   ],
   links: [
     { a: 'S', b: 'P' },

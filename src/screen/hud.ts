@@ -39,11 +39,9 @@ export function renderHud(
 
   const bottom = document.createElement('div');
   bottom.className = 'hud-bottom';
-  bottom.append(
-    state.turn.phase === 'moving'
-      ? movingWindow(state.turn.roll, destination)
-      : actionWindow(dispatch),
-  );
+  // 物件を買う段階では、行動の窓を出さない(物件を買う窓が代わりに出る)。
+  if (state.turn.phase === 'moving') bottom.append(movingWindow(state.turn.roll, destination));
+  else if (state.turn.phase === 'awaitingRoll') bottom.append(actionWindow(dispatch));
   if (message !== null) {
     const bar = document.createElement('p');
     bar.className = 'hud-message';
