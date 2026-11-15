@@ -897,6 +897,67 @@ button.hud-choice:disabled .hud-choice-icon {
   animation: die-tumble 0.18s linear infinite;
 }
 
+/* サイコロが2個以上のとき: 小さくして2列に並べ、欄を上へ伸ばす。奇数個の最後の1個は中央に置く。 */
+.hud-die-window.is-multi {
+  display: grid;
+  grid-template-columns: repeat(2, 44px);
+  gap: 4px;
+  padding: 8px;
+}
+
+.is-multi .die {
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border-width: 2px;
+  border-radius: 10px;
+  box-shadow: inset -2px -2px 0 #d9d2bd;
+}
+
+.is-multi .die:nth-of-type(odd):last-of-type {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.is-multi .pip {
+  width: 8px;
+  height: 8px;
+}
+
+.is-multi .die-1 .pip {
+  width: 13px;
+  height: 13px;
+}
+
+/* 進める歩数(サイコロの合計、マスきっぷの歩数)。いちばん目立つようにする。 */
+.dice-total {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--hud-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dice-total strong {
+  font-size: 30px;
+  line-height: 1;
+}
+
+/* マスきっぷで進むとき: サイコロの代わりに、きっぷと歩数を出す。 */
+.hud-steps {
+  align-items: center;
+  min-width: 112px;
+  gap: 0;
+}
+
+.hud-steps-icon {
+  font-size: 40px;
+  line-height: 1.1;
+}
+
 @keyframes die-tumble {
   0% {
     transform: translateY(0) rotate(-14deg);
@@ -1591,4 +1652,84 @@ button.buy:disabled {
 button.buy[aria-pressed='true'] {
   background: #15803d;
   color: #ffffff;
+}
+
+/* 手札の窓、捨てるカードを選ぶ窓。 */
+.hand-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hand-owner {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #e4e7eb;
+  font-size: 16px;
+}
+
+.hand-count {
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.hand-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hand-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 2px solid var(--card);
+  border-radius: 10px;
+  background: #fffbea;
+}
+
+.hand-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hand-card-name {
+  font-size: 16px;
+}
+
+.hand-card-description {
+  font-size: 13px;
+}
+
+.hand-card-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hand-new-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hand-none {
+  color: #616e7c;
 }

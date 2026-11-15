@@ -49,6 +49,7 @@ export const board: Board = {
     minus: monthly(() => [1_000_000]),
     yearlyGrowth: 0,
   },
+  cards: [],
 };
 
 /** 社長2人・5年の設定。 */

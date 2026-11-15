@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { loadBundledBoard } from './bundled';
-import { INDUSTRIES, neighborsOf, type Board, type Property, type Square } from './types';
+import {
+  INDUSTRIES,
+  neighborsOf,
+  type Board,
+  type CardDefinition,
+  type Property,
+  type Square,
+} from './types';
 import { monthly } from './testing';
 import { validateBoard } from './validate';
 
@@ -27,6 +34,7 @@ const sound: Board = {
     minus: monthly(() => [1_000_000]),
     yearlyGrowth: 0.25,
   },
+  cards: [],
 };
 
 describe('盤面の整合性検証', () => {
@@ -190,6 +198,59 @@ describe('物件の検証', () => {
   });
 });
 
+describe('カードの定義の検証', () => {
+  const card: CardDefinition = {
+    id: 'k1',
+    name: '快速きっぷ',
+    description: 'サイコロを2個振る',
+    effect: { kind: 'dice', dice: 2 },
+    weight: 1,
+  };
+  /** A - K(カードマス) - C の盤面。 */
+  const withCards = (...cards: CardDefinition[]): Board => ({
+    ...sound,
+    squares: sound.squares.map((s) => (s.id === 'B' ? { id: 'B', kind: 'card', lat: 48, lon: 3 } : s)),
+    cards,
+  });
+
+  it('問題のないカードでは、何も報告しない', () => {
+    const pass: CardDefinition = { ...card, id: 'k2', uses: { min: 5, max: 7 } };
+    const steps: CardDefinition = { ...card, id: 'k3', effect: { kind: 'steps', steps: 6 }, weight: 0 };
+    expect(validateBoard(withCards(card, pass, steps))).toEqual([]);
+  });
+
+  it('同じ ID のカードが2つあると報告する', () => {
+    expect(validateBoard(withCards(card, card))).toEqual([{ code: 'duplicateCardId', subject: 'k1' }]);
+  });
+
+  it.each<[string, Partial<CardDefinition>]>([
+    ['名前がない', { name: ' ' }],
+    ['効果の説明がない', { description: '' }],
+    ['出やすさが負', { weight: -1 }],
+    ['出やすさが数でない', { weight: Number.NaN }],
+    ['サイコロの数が 0', { effect: { kind: 'dice', dice: 0 } }],
+    ['サイコロの数が整数でない', { effect: { kind: 'dice', dice: 2.5 } }],
+    ['進む歩数が 0', { effect: { kind: 'steps', steps: 0 } }],
+    ['使える回数が 0', { uses: { min: 0, max: 3 } }],
+    ['使える回数の範囲が逆', { uses: { min: 7, max: 5 } }],
+    ['使える回数が整数でない', { uses: { min: 5, max: 6.5 } }],
+  ])('%s カードを報告する', (_, change) => {
+    const broken: CardDefinition = { ...card, id: 'bad', ...change };
+    expect(validateBoard(withCards(card, broken))).toEqual([{ code: 'invalidCard', subject: 'bad' }]);
+  });
+
+  it('カードマスがあるのに、出るカードが1つもないと報告する', () => {
+    expect(validateBoard(withCards({ ...card, weight: 0 }))).toEqual([
+      { code: 'noDrawableCard', subject: 'cards' },
+    ]);
+    expect(validateBoard(withCards())).toEqual([{ code: 'noDrawableCard', subject: 'cards' }]);
+  });
+
+  it('カードマスのない盤面では、カードがなくてもよい', () => {
+    expect(validateBoard({ ...sound, cards: [] })).toEqual([]);
+  });
+});
+
 describe('同梱の盤面データ', () => {
   const board = loadBundledBoard();
   const stations = board.squares.filter((s) => s.kind === 'station');
@@ -261,5 +322,41 @@ describe('同梱の盤面データ', () => {
 
   it('年数の補正値は毎年上がる', () => {
     expect(board.squareAmounts.yearlyGrowth).toBeGreaterThan(0);
+  });
+
+  it('カードマスがある', () => {
+    expect(board.squares.some((s) => s.kind === 'card')).toBe(true);
+  });
+
+  it('きっぷは4種で、サイコロを2・3・4・5個振り、1回で使い切る', () => {
+    const tickets = board.cards.filter((c) => c.effect.kind === 'dice' && !c.uses);
+    expect(tickets.map((c) => [c.name, c.effect])).toEqual([
+      ['快速きっぷ', { kind: 'dice', dice: 2 }],
+      ['特急きっぷ', { kind: 'dice', dice: 3 }],
+      ['高速鉄道きっぷ', { kind: 'dice', dice: 4 }],
+      ['大陸横断急行きっぷ', { kind: 'dice', dice: 5 }],
+    ]);
+  });
+
+  it('定期券は同じ4種で、5〜7回使える', () => {
+    const passes = board.cards.filter((c) => c.uses);
+    expect(passes.map((c) => [c.name, c.effect, c.uses])).toEqual([
+      ['快速定期券', { kind: 'dice', dice: 2 }, { min: 5, max: 7 }],
+      ['特急定期券', { kind: 'dice', dice: 3 }, { min: 5, max: 7 }],
+      ['高速鉄道定期券', { kind: 'dice', dice: 4 }, { min: 5, max: 7 }],
+      ['大陸横断急行定期券', { kind: 'dice', dice: 5 }, { min: 5, max: 7 }],
+    ]);
+  });
+
+  it('1〜6マスきっぷがあり、1回で使い切る', () => {
+    const fixed = board.cards.filter((c) => c.effect.kind === 'steps');
+    expect(fixed.map((c) => [c.name, c.effect, c.uses])).toEqual(
+      [1, 2, 3, 4, 5, 6].map((steps) => [`${steps}マスきっぷ`, { kind: 'steps', steps }, undefined]),
+    );
+  });
+
+  it('カードは14種で、どれもカードマスで出る', () => {
+    expect(board.cards).toHaveLength(14);
+    expect(board.cards.every((c) => c.weight > 0)).toBe(true);
   });
 });

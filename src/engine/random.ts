@@ -17,3 +17,18 @@ export const mulberry32: RandomSource = {
     return { value, state: s };
   },
 };
+
+/** サイコロを count 個振る。1個ずつの目(1〜6)と、振ったあとの乱数源の状態を返す。 */
+export function rollFaces(
+  count: number,
+  random: RandomSource,
+  rngState: number,
+): { faces: number[]; rngState: number } {
+  const faces: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const drawn = random.next(rngState);
+    rngState = drawn.state;
+    faces.push(1 + Math.floor(drawn.value * 6));
+  }
+  return { faces, rngState };
+}

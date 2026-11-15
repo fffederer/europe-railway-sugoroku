@@ -36,6 +36,7 @@ const twoStations: Board = {
     minus: monthly(() => [10 * MAN]),
     yearlyGrowth: 0.5,
   },
+  cards: [],
 };
 
 const SEEDS = Array.from({ length: 50 }, (_, seed) => seed);

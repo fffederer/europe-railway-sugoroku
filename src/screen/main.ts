@@ -1,6 +1,7 @@
 import './style.css';
 import { loadBundledBoard } from '../board/bundled';
-import type { Board, PropertyId, Square, SquareId } from '../board/types';
+import type { Board, CardId, PropertyId, Square, SquareId } from '../board/types';
+import { cardDefinition, HAND_LIMIT } from '../engine/cards';
 import {
   applyCommand,
   availableSteps,
@@ -18,6 +19,7 @@ import {
   type GameEvent,
   type GameSetup,
   type GameState,
+  type MovingTurn,
   type President,
   type RejectionReason,
   type Standing,
@@ -32,7 +34,8 @@ import {
 } from './assets';
 import { colorCode } from './colors';
 import { holdSpotlight, playCelebration, playRoulette } from './effects';
-import { createHud, renderHud, tumbleDie } from './hud';
+import { createDiscardDialog, createHandDialog } from './hand';
+import { createHud, renderHud, tumbleDice } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
 import { balancePart, changePart, renderMessage, type Message } from './message';
@@ -41,6 +44,10 @@ import { createSetupScreen, defaultSetup } from './setup';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   alreadyRolled: 'サイコロはもう振っています。',
+  cardUsedThisMonth: 'この月は、もうカードを使っています。',
+  noSuchCard: 'そのカードは、手札にありません。',
+  discarding: '先に、捨てるカードを選んでください。',
+  notDiscarding: 'いまはカードを捨てられません。',
   notRolled: '先にサイコロを振ってください。',
   notAdjacent: 'そのマスへは路線がつながっていません。',
   noStepsRemaining: '歩数を使い切りました。確定するか、来た道を戻ってやり直せます。',
@@ -91,6 +98,7 @@ function start(root: HTMLElement): void {
   const names: Names = {
     square: squareName,
     property: (id) => propertyNames.get(id) ?? id,
+    card: (id) => cardDefinition(board, id)?.name ?? id,
   };
 
   // 地図は最初のゲームで作り、以後のゲームでも使い回す。
@@ -146,6 +154,11 @@ function start(root: HTMLElement): void {
     // 決算の結果は、閉じるまで窓で出す。
     let settlement: Extract<GameEvent, { type: 'settlementHeld' }> | null = null;
     let assetsOpen = false;
+    let handOpen = false;
+    const openHand = (): void => {
+      handOpen = true;
+      render();
+    };
 
     const dispatch = (command: Command): void => {
       if (busy) return;
@@ -182,6 +195,7 @@ function start(root: HTMLElement): void {
           event.type === 'saleRequired' ||
           event.type === 'monopolyLost' ||
           event.type === 'debtCarried' ||
+          event.type === 'discardRequired' ||
           event.type === 'settlementHeld' ||
           event.type === 'gameEnded' ||
           event.type === 'monthStarted';
@@ -194,9 +208,10 @@ function start(root: HTMLElement): void {
         !result.events.every(isMidMoveStep) &&
         state.turn.phase !== 'buying' &&
         state.turn.phase !== 'selling';
-      if (result.events.some((event) => event.type === 'diceRolled')) {
+      const rolled = result.events.find((event) => event.type === 'diceRolled');
+      if (rolled) {
         busy = true;
-        tumbleDie(hud, () => {
+        tumbleDice(hud, rolled.faces.length, () => {
           busy = false;
           render();
         });
@@ -290,11 +305,29 @@ function start(root: HTMLElement): void {
         name: squareName(state.destination),
         distance: distanceToDestination(board, state, currentSquare(state)),
       };
-      renderHud(hud, state, destination, messageOnMap || celebrating ? message : null, dispatch);
-      renderPanel(panel, state, board, message, squareName, gameMap, dispatch, showSetup, () => {
-        assetsOpen = true;
-        render();
-      });
+      renderHud(
+        hud,
+        state,
+        destination,
+        messageOnMap || celebrating ? message : null,
+        dispatch,
+        openHand,
+      );
+      renderPanel(
+        panel,
+        state,
+        board,
+        message,
+        squareName,
+        gameMap,
+        dispatch,
+        showSetup,
+        () => {
+          assetsOpen = true;
+          render();
+        },
+        openHand,
+      );
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
       mapArea.querySelector('.buying')?.remove();
@@ -323,12 +356,34 @@ function start(root: HTMLElement): void {
         );
       } else if (isOver(state)) {
         root.append(createEnding(state, board, showSetup));
+      } else if (state.turn.phase === 'discarding') {
+        // 捨てる1枚を選ぶまで、ほかの窓は出さない。
+        root.append(
+          createDiscardDialog(board, state, (index) => dispatch({ type: 'discardCard', index })),
+        );
       } else if (assetsOpen) {
         root.append(
           createAssetsDialog(board, state, () => {
             assetsOpen = false;
             render();
           }),
+        );
+      } else if (handOpen) {
+        root.append(
+          createHandDialog(
+            board,
+            state,
+            (index) => {
+              // 窓を閉じてから使う(サイコロを振るカードは、左下の窓でサイコロが転がる)。
+              handOpen = false;
+              render();
+              dispatch({ type: 'useCard', index });
+            },
+            () => {
+              handOpen = false;
+              render();
+            },
+          ),
         );
       }
       root.querySelector<HTMLElement>('.dialog button.primary, .ending button.primary')?.focus();
@@ -367,21 +422,51 @@ function calendarLabel({ year, month }: { year: number; month: number }): string
 }
 
 function turnMessage(president: President): string {
-  return `${president.name}社長の番です。サイコロを振ってください。`;
+  const action =
+    president.hand.length > 0 ? 'サイコロを振るか、カードを使ってください。' : 'サイコロを振ってください。';
+  return `${president.name}社長の番です。${action}`;
 }
 
 function endingMessage(state: GameState): string {
   return `${calendarLabel(calendar(state))}が終わりました。ゲーム終了です。`;
 }
 
-/** 出来事を文章にするときに使う、マスと物件の名前。 */
-type Names = { square(id: SquareId): string; property(id: PropertyId): string };
+/** 出来事を文章にするときに使う、マス・物件・カードの名前。 */
+type Names = {
+  square(id: SquareId): string;
+  property(id: PropertyId): string;
+  card(id: CardId): string;
+};
 
 function describe(event: GameEvent, state: GameState, names: Names): Message | null {
   const squareName = names.square;
   switch (event.type) {
     case 'diceRolled':
-      return [`${event.value} が出ました。進む方向を選んでください。`];
+      return [
+        event.faces.length > 1
+          ? `${event.faces.join('・')} で、合計 ${event.value} が出ました。進む方向を選んでください。`
+          : `${event.value} が出ました。進む方向を選んでください。`,
+      ];
+    case 'cardGained': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [`カードマス！ ${name}は「${names.card(event.card)}」を手に入れた。`];
+    }
+    case 'discardRequired':
+      return [`手札が${HAND_LIMIT}枚を超えました。捨てるカードを1枚選んでください。`];
+    case 'cardDiscarded': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [`${name}は「${names.card(event.card)}」を捨てた。`];
+    }
+    case 'cardUsed': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      const used = `${name}は「${names.card(event.card)}」を使った。`;
+      // サイコロを振らないカードは、ここで進める歩数を案内する(振るカードは、出目の案内が続く)。
+      return [
+        state.turn.phase === 'moving' && state.turn.faces.length === 0
+          ? `${used}\n${state.turn.roll}マス進めます。進む方向を選んでください。`
+          : used,
+      ];
+    }
     case 'stepped':
       return [
         event.remaining > 0
@@ -718,6 +803,7 @@ function renderPanel(
   dispatch: (command: Command) => void,
   quit: () => void,
   openAssets: () => void,
+  openHand: () => void,
 ): void {
   const moving = state.turn.phase === 'moving';
   const over = isOver(state);
@@ -751,7 +837,7 @@ function renderPanel(
   const rows: [string, string][] = [
     ['目的地', squareName(state.destination)],
     ['いまいるマス', squareName(here)],
-    ['出目', state.turn.phase === 'moving' ? `🎲 ${state.turn.roll}` : '—'],
+    ['出目', state.turn.phase === 'moving' ? rollLabel(state.turn) : '—'],
     ['残り歩数', moving ? `${remaining} 歩` : '—'],
   ];
   for (const [term, value] of rows) {
@@ -838,6 +924,7 @@ function renderPanel(
       ),
     ),
     button('資産と物件を見る', true, openAssets),
+    button('手札を見る', !over, openHand),
     status,
     note,
     actions,
@@ -845,6 +932,13 @@ function renderPanel(
     legend,
     restart,
   );
+}
+
+/** 移動中の出目。サイコロが2個以上なら1個ずつの目と合計、マスきっぷなら進める歩数を出す。 */
+function rollLabel(turn: MovingTurn): string {
+  if (turn.faces.length === 0) return `🎫 ${turn.roll}`;
+  if (turn.faces.length === 1) return `🎲 ${turn.roll}`;
+  return `🎲 ${turn.faces.join('+')} = ${turn.roll}`;
 }
 
 function colorChip(president: President): HTMLSpanElement {

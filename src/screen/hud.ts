@@ -4,6 +4,7 @@ import {
   isOver,
   type Command,
   type GameState,
+  type MovingTurn,
 } from '../engine/engine';
 import { colorCode } from './colors';
 import { renderMessage, type Message } from './message';
@@ -22,13 +23,14 @@ export function createHud(): HTMLElement {
 /** 帯に出す目的地。name は駅名、distance は番の社長がいまいるマスからのマス数。 */
 export type HudDestination = { name: string; distance: number };
 
-/** message が null のときは、メッセージ欄を出さない。 */
+/** message が null のときは、メッセージ欄を出さない。openHand は、手札の窓を開く。 */
 export function renderHud(
   hud: HTMLElement,
   state: GameState,
   destination: HudDestination,
   message: Message | null,
   dispatch: (command: Command) => void,
+  openHand: () => void,
 ): void {
   if (isOver(state)) {
     hud.replaceChildren();
@@ -40,8 +42,10 @@ export function renderHud(
   const bottom = document.createElement('div');
   bottom.className = 'hud-bottom';
   // 物件を買う段階では、行動の窓を出さない(物件を買う窓が代わりに出る)。
-  if (state.turn.phase === 'moving') bottom.append(movingWindow(state.turn.roll, destination));
-  else if (state.turn.phase === 'awaitingRoll') bottom.append(actionWindow(dispatch));
+  if (state.turn.phase === 'moving') bottom.append(movingWindow(state.turn, destination));
+  else if (state.turn.phase === 'awaitingRoll') {
+    bottom.append(actionWindow(currentPresident(state).hand.length > 0, dispatch, openHand));
+  }
   if (message !== null) {
     const bar = document.createElement('p');
     bar.className = 'hud-message';
@@ -59,16 +63,18 @@ const TUMBLE_MILLISECONDS = 500;
 const TUMBLE_FACE_MILLISECONDS = 90;
 
 /**
- * サイコロを振る演出。左下の窓でサイコロを転がし、終わったら onDone を呼ぶ。
+ * サイコロを振る演出。左下の窓で count 個のサイコロを同時に転がし、同時に止めて、終わったら onDone を呼ぶ。
  * 転がっている間の目は見た目だけのもので、出目はエンジンが決める。
  * 動きを減らす設定の利用者には、演出を省く。
  */
-export function tumbleDie(hud: HTMLElement, onDone: () => void): void {
+export function tumbleDice(hud: HTMLElement, count: number, onDone: () => void): void {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     onDone();
     return;
   }
-  const box = dieWindow(1);
+  let faces = Array.from({ length: count }, () => 1);
+  // 転がっている間は、合計を出さない。
+  const box = dieWindow(faces, false);
   box.classList.add('is-tumbling');
   const bottom = hud.querySelector('.hud-bottom');
   if (!bottom) {
@@ -77,11 +83,10 @@ export function tumbleDie(hud: HTMLElement, onDone: () => void): void {
   }
   bottom.replaceChildren(box);
 
-  let face = 1;
   const timer = window.setInterval(() => {
     // 同じ目が続くと止まって見えるので、必ず別の目に変える。
-    face = ((face - 1 + 1 + Math.floor(Math.random() * 5)) % 6) + 1;
-    box.replaceChildren(drawDie(face));
+    faces = faces.map((face) => ((face - 1 + 1 + Math.floor(Math.random() * 5)) % 6) + 1);
+    box.replaceChildren(...faces.map(drawDie));
   }, TUMBLE_FACE_MILLISECONDS);
   window.setTimeout(() => {
     window.clearInterval(timer);
@@ -147,8 +152,12 @@ function cell(className: string, text: string): HTMLElement {
   return element;
 }
 
-/** 左下の窓: 番の行動(サイコロ / カード)を選ぶ。 */
-function actionWindow(dispatch: (command: Command) => void): HTMLElement {
+/** 左下の窓: 番の行動(サイコロ / カード)を選ぶ。カードは、手札の窓から選ぶ。 */
+function actionWindow(
+  hasCards: boolean,
+  dispatch: (command: Command) => void,
+  openHand: () => void,
+): HTMLElement {
   const box = document.createElement('div');
   box.className = 'hud-actions';
   box.setAttribute('role', 'group');
@@ -158,8 +167,9 @@ function actionWindow(dispatch: (command: Command) => void): HTMLElement {
   dice.addEventListener('click', () => dispatch({ type: 'rollDice' }));
 
   const card = choice('🃏', 'カード');
-  card.disabled = true;
-  card.title = 'カードはまだ持っていません';
+  card.disabled = !hasCards;
+  if (!hasCards) card.title = 'カードを持っていません';
+  card.addEventListener('click', openHand);
 
   box.append(dice, card);
   return box;
@@ -179,23 +189,52 @@ function choice(icon: string, label: string): HTMLButtonElement {
   return element;
 }
 
-/** 左下: 移動中は、目的地までのマス数と、振ったサイコロを出す。 */
-function movingWindow(face: number, destination: HudDestination): HTMLElement {
+/** 左下: 移動中は、目的地までのマス数と、振ったサイコロ(マスきっぷなら、進める歩数)を出す。 */
+function movingWindow(turn: MovingTurn, destination: HudDestination): HTMLElement {
   const box = document.createElement('div');
   box.className = 'hud-moving';
   const distance = document.createElement('p');
   distance.className = 'hud-distance';
   distance.title = '目的地';
   distance.textContent = `${destination.name}まで ${destination.distance}マス`;
-  box.append(distance, dieWindow(face));
+  box.append(distance, turn.faces.length > 0 ? dieWindow(turn.faces) : stepsWindow(turn.roll));
   return box;
 }
 
-/** 左下の窓: 振ったサイコロ。 */
-function dieWindow(face: number): HTMLElement {
+/**
+ * 左下の窓: 振ったサイコロ。
+ * 1個のときは大きく出す。2個以上のときは小さくして2列に並べ、進める歩数である合計を下に大きく出す。
+ */
+function dieWindow(faces: number[], withTotal = true): HTMLElement {
   const box = document.createElement('div');
   box.className = 'hud-die-window';
-  box.append(drawDie(face));
+  if (faces.length > 1) box.classList.add('is-multi');
+  box.append(...faces.map(drawDie));
+  if (faces.length > 1 && withTotal) {
+    const total = document.createElement('p');
+    total.className = 'dice-total';
+    const number = document.createElement('strong');
+    number.textContent = String(faces.reduce((sum, face) => sum + face, 0));
+    total.append('合計 ', number);
+    box.append(total);
+  }
+  return box;
+}
+
+/** 左下の窓: サイコロを振らないマスきっぷで進める歩数。 */
+function stepsWindow(steps: number): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'hud-die-window hud-steps';
+  const icon = document.createElement('span');
+  icon.className = 'hud-steps-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = '🎫';
+  const number = document.createElement('strong');
+  number.textContent = String(steps);
+  const caption = document.createElement('p');
+  caption.className = 'dice-total';
+  caption.append(number, ' マス');
+  box.append(icon, caption);
   return box;
 }
 

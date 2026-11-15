@@ -1,7 +1,9 @@
+import { BUNDLED_CARDS } from './cards';
 import { bundledPropertiesOf } from './properties';
 import {
   MONEY_UNIT,
   type Board,
+  type CardDefinition,
   type Link,
   type PlainSquare,
   type Square,
@@ -12,7 +14,7 @@ import { validateBoard } from './validate';
 
 /**
  * 同梱の盤面データ(10駅の小さな版)。
- * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に書く。区間の途中のマスは、両端の駅の間に等間隔で置く。
+ * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、カードの定義は cards.ts に書く。区間の途中のマスは、両端の駅の間に等間隔で置く。
  */
 
 type StationDef = Omit<StationSquare, 'kind' | 'properties'>;
@@ -97,6 +99,7 @@ function buildBoard(
   stations: StationDef[],
   segments: SegmentDef[],
   squareAmounts: SquareAmounts,
+  cards: CardDefinition[],
 ): Board {
   const squares: Square[] = stations.map((s) => ({
     ...s,
@@ -130,12 +133,12 @@ function buildBoard(
     links.push({ a: previous, b: to });
   }
 
-  return { startStationId, squares, links, squareAmounts };
+  return { startStationId, squares, links, squareAmounts, cards };
 }
 
 /** 同梱の盤面を読み込む。読み込む時点で整合性を検証し、問題があれば例外を投げる。 */
 export function loadBundledBoard(): Board {
-  const board = buildBoard(START_STATION_ID, STATIONS, SEGMENTS, SQUARE_AMOUNTS);
+  const board = buildBoard(START_STATION_ID, STATIONS, SEGMENTS, SQUARE_AMOUNTS, BUNDLED_CARDS);
   const problems = validateBoard(board);
   if (problems.length > 0) {
     const list = problems.map((p) => `${p.code}: ${p.subject}`).join(', ');

@@ -2,13 +2,15 @@ import {
   MONEY_UNIT,
   neighborsOf,
   type Board,
+  type CardId,
   type Month,
   type Property,
   type PropertyId,
   type SquareId,
   type StationSquare,
 } from '../board/types';
-import type { RandomSource } from './random';
+import { applyCardEffect, cardDefinition, drawCard, HAND_LIMIT, type HeldCard } from './cards';
+import { rollFaces, type RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
 export const PRESIDENT_COLORS = ['red', 'blue', 'green', 'orange', 'purple'] as const;
@@ -50,6 +52,8 @@ export type President = {
   color: PresidentColor;
   position: SquareId;
   money: number;
+  /** 手札。手に入れた順に並ぶ。 */
+  hand: HeldCard[];
 };
 
 /** ゲーム状態。丸ごとシリアライズできる値で、乱数源の状態も含む。 */
@@ -69,18 +73,30 @@ export type GameState = {
   owners: Record<PropertyId, number>;
 };
 
-/** path は今回の移動で通ったマスの列。先頭は移動を始めたマス、末尾が今いるマス。 */
-export type MovingTurn = { phase: 'moving'; roll: number; path: SquareId[] };
+/**
+ * roll は今回の移動で進む歩数(サイコロなら目の合計)、faces は振ったサイコロの1個ずつの目(振っていなければ空)。
+ * path は今回の移動で通ったマスの列。先頭は移動を始めたマス、末尾が今いるマス。
+ * card は、この移動を始めるのに使ったカード。サイコロを振って始めた移動では null。
+ */
+export type MovingTurn = {
+  phase: 'moving';
+  roll: number;
+  faces: number[];
+  path: SquareId[];
+  card: CardId | null;
+};
 
 /**
  * buying は、番の社長が止まった駅で物件を買う段階。
  * selling は、所持金がマイナスになった番の社長が、売る物件を選ぶ段階。
+ * discarding は、手札が上限を超えた番の社長が、捨てる1枚を選ぶ段階。
  */
 export type Turn =
   | { phase: 'awaitingRoll' }
   | MovingTurn
   | { phase: 'buying' }
   | { phase: 'selling' }
+  | { phase: 'discarding' }
   | { phase: 'gameOver' };
 
 export type Command =
@@ -94,7 +110,11 @@ export type Command =
   /** 物件の購入を終えて、番を終える。 */
   | { type: 'finishBuying' }
   /** 所持金がマイナスのとき、所有物件を1件、定価の半額で売る。 */
-  | { type: 'sellProperty'; property: PropertyId };
+  | { type: 'sellProperty'; property: PropertyId }
+  /** サイコロを振る代わりに、手札のカードを1枚使う。index は手札の中の番号(0始まり)。 */
+  | { type: 'useCard'; index: number }
+  /** 手札が上限を超えたとき、手札のカードを1枚捨てる。index は手札の中の番号(0始まり)。 */
+  | { type: 'discardCard'; index: number };
 
 /** 所持金が増減した理由。 */
 export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward';
@@ -114,10 +134,23 @@ export type RejectionReason =
   | 'selling'
   | 'notSelling'
   | 'notOwned'
+  | 'cardUsedThisMonth'
+  | 'noSuchCard'
+  | 'discarding'
+  | 'notDiscarding'
   | 'gameOver';
 
 export type GameEvent =
-  | { type: 'diceRolled'; value: number }
+  /** サイコロを振った。faces は1個ずつの目、value はその合計(進める歩数)。 */
+  | { type: 'diceRolled'; value: number; faces: number[] }
+  /** 社長がカードマスでカードを手に入れた。 */
+  | { type: 'cardGained'; president: number; card: CardId }
+  /** 社長の手札が上限を超え、捨てる1枚を選ぶ段階になった。 */
+  | { type: 'discardRequired'; president: number }
+  /** 社長がカードを捨てた。 */
+  | { type: 'cardDiscarded'; president: number; card: CardId }
+  /** 社長がカードを使った。usedUp は、使い切って手札からなくなったか。続けて、カードの効果の出来事が返る。 */
+  | { type: 'cardUsed'; president: number; card: CardId; usedUp: boolean }
   | { type: 'stepped'; from: SquareId; to: SquareId; remaining: number }
   | { type: 'stepUndone'; from: SquareId; to: SquareId; remaining: number }
   /** president は行動順での番号(0始まり)。 */
@@ -196,6 +229,7 @@ export function startGame(
     color,
     position: board.startStationId,
     money: INITIAL_MONEY,
+    hand: [],
   }));
   const destination = drawDestination(board, board.startStationId, random, order.rngState);
   return {
@@ -437,9 +471,18 @@ export function applyCommand(
       ? sellProperty(board, state, command.property, random)
       : rejected(state, 'selling');
   }
+  if (state.turn.phase === 'discarding') {
+    return command.type === 'discardCard'
+      ? discardCard(board, state, command.index, random)
+      : rejected(state, 'discarding');
+  }
   switch (command.type) {
     case 'rollDice':
       return rollDice(state, random);
+    case 'useCard':
+      return useCard(board, state, command.index, random);
+    case 'discardCard':
+      return rejected(state, 'notDiscarding');
     case 'step':
       return step(board, state, command.to);
     case 'confirmMove':
@@ -456,17 +499,85 @@ function rejected(state: GameState, reason: RejectionReason): Result {
   return { state, events: [{ type: 'commandRejected', reason }] };
 }
 
+/** サイコロを振ることも、カードを使うこともできない理由。番の行動をまだ選んでいなければ null。 */
+function actionTaken(state: GameState): RejectionReason | null {
+  if (state.turn.phase !== 'moving') return null;
+  return state.turn.card === null ? 'alreadyRolled' : 'cardUsedThisMonth';
+}
+
 function rollDice(state: GameState, random: RandomSource): Result {
-  if (state.turn.phase !== 'awaitingRoll') return rejected(state, 'alreadyRolled');
-  const { value, state: rngState } = random.next(state.rngState);
-  const face = 1 + Math.floor(value * 6);
+  const taken = actionTaken(state);
+  if (taken) return rejected(state, taken);
+  const { faces, rngState } = rollFaces(1, random, state.rngState);
+  const face = faces[0]!;
   return {
     state: {
       ...state,
       rngState,
-      turn: { phase: 'moving', roll: face, path: [currentPresident(state).position] },
+      turn: {
+        phase: 'moving',
+        roll: face,
+        faces,
+        path: [currentPresident(state).position],
+        card: null,
+      },
     },
-    events: [{ type: 'diceRolled', value: face }],
+    events: [{ type: 'diceRolled', value: face, faces }],
+  };
+}
+
+/** いまの番の社長の手札を、hand に置き換える。 */
+function withHand(state: GameState, hand: HeldCard[]): GameState {
+  const president = state.currentIndex;
+  return {
+    ...state,
+    presidents: state.presidents.map((p, i) => (i === president ? { ...p, hand } : p)),
+  };
+}
+
+/**
+ * いまの番の社長が、サイコロを振る代わりに手札のカードを1枚使う。
+ * 使える回数を1つ減らし、使い切ったカードは手札からなくなる。効果は、カードの効果の表が及ぼす。
+ */
+function useCard(board: Board, state: GameState, index: number, random: RandomSource): Result {
+  const taken = actionTaken(state);
+  if (taken) return rejected(state, taken);
+  const president = state.currentIndex;
+  const { hand } = currentPresident(state);
+  const held = hand[index];
+  const definition = held && cardDefinition(board, held.card);
+  if (!held || !definition) return rejected(state, 'noSuchCard');
+  const usedUp = held.remainingUses <= 1;
+  const used = withHand(
+    state,
+    usedUp
+      ? hand.filter((_, i) => i !== index)
+      : hand.map((h, i) => (i === index ? { ...h, remainingUses: h.remainingUses - 1 } : h)),
+  );
+  const effect = applyCardEffect(used, definition, random);
+  return {
+    state: effect.state,
+    events: [{ type: 'cardUsed', president, card: held.card, usedUp }, ...effect.events],
+  };
+}
+
+/** 手札が上限を超えたいまの番の社長が、カードを1枚捨てる。捨てると番が進む。 */
+function discardCard(board: Board, state: GameState, index: number, random: RandomSource): Result {
+  const { hand } = currentPresident(state);
+  const held = hand[index];
+  if (!held) return rejected(state, 'noSuchCard');
+  const discarded = withHand(
+    state,
+    hand.filter((_, i) => i !== index),
+  );
+  // カードマスでは所持金が変わらないので、借金があっても前の番からのもの。
+  const finished = finishStop(board, discarded, random, false);
+  return {
+    state: finished.state,
+    events: [
+      { type: 'cardDiscarded', president: state.currentIndex, card: held.card },
+      ...finished.events,
+    ],
   };
 }
 
@@ -529,6 +640,14 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
     ...landed.events,
     ...arrived.events,
   ];
+  // 手札が上限を超えたら、捨てる1枚を選んでから番を終える。
+  // カードが手に入るのはカードマスだけで、駅ではないので、物件の購入の段階とは重ならない。
+  if (currentPresident(arrived.state).hand.length > HAND_LIMIT) {
+    return {
+      state: { ...arrived.state, turn: { phase: 'discarding' } },
+      events: [...events, { type: 'discardRequired', president }],
+    };
+  }
   // 物件のある駅では、購入を終えてから番を終える。
   if (stationAt(board, to)?.properties.length) {
     return {
@@ -688,13 +807,28 @@ function changeMoney(state: GameState, cause: MoneyCause, amount: number): Resul
   };
 }
 
+/** いまの番の社長が、カードマスで抽選したカードを1枚手に入れる。 */
+function gainCard(board: Board, state: GameState, random: RandomSource): Result {
+  const drawn = drawCard(board, random, state.rngState);
+  if (!drawn.held) return { state, events: [] };
+  return {
+    state: withHand({ ...state, rngState: drawn.rngState }, [
+      ...currentPresident(state).hand,
+      drawn.held,
+    ]),
+    events: [{ type: 'cardGained', president: state.currentIndex, card: drawn.held.card }],
+  };
+}
+
 /**
  * いまの番の社長が止まったマスの効果。
  * プラスマスは所持金が増え、マイナスマスは減る。
  * 金額は、その月の候補(squareAmountCandidates)から抽選する。
+ * カードマスは、カードが1枚手に入る。
  */
 function landOnSquare(board: Board, state: GameState, random: RandomSource): Result {
   const square = board.squares.find((s) => s.id === currentPresident(state).position);
+  if (square?.kind === 'card') return gainCard(board, state, random);
   if (square?.kind !== 'plus' && square?.kind !== 'minus') return { state, events: [] };
   const candidates = squareAmountCandidates(board, state, square.kind);
   const drawn = pickOne(candidates, random, state.rngState);

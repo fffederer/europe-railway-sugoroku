@@ -67,6 +67,7 @@ const board: Board = {
     minus: monthly(() => [10 * MAN]),
     yearlyGrowth: 0,
   },
+  cards: [],
 };
 
 const dice = diceSequence(1);

@@ -1,4 +1,12 @@
-import { INDUSTRIES, MONEY_UNIT, MONTHS, neighborsOf, type Board, type Property } from './types';
+import {
+  INDUSTRIES,
+  MONEY_UNIT,
+  MONTHS,
+  neighborsOf,
+  type Board,
+  type CardDefinition,
+  type Property,
+} from './types';
 
 export type BoardProblem = {
   code:
@@ -15,10 +23,13 @@ export type BoardProblem = {
     | 'duplicatePropertyId'
     | 'invalidProperty'
     | 'invalidSquareAmount'
-    | 'invalidYearlyGrowth';
+    | 'invalidYearlyGrowth'
+    | 'duplicateCardId'
+    | 'invalidCard'
+    | 'noDrawableCard';
   /**
-   * 問題のあるマスの ID、物件の ID、路線の両端("a-b")、金額の表の場所("plus-7" は7月のプラスマス)、
-   * または盤面全体の問題を表す名前("stations" など)。
+   * 問題のあるマスの ID、物件の ID、カードの ID、路線の両端("a-b")、
+   * 金額の表の場所("plus-7" は7月のプラスマス)、または盤面全体の問題を表す名前("stations" など)。
    */
   subject: string;
 };
@@ -85,6 +96,20 @@ export function validateBoard(board: Board): BoardProblem[] {
     problems.push({ code: 'invalidYearlyGrowth', subject: 'yearlyGrowth' });
   }
 
+  const cardIds = new Set<string>();
+  for (const card of board.cards) {
+    if (cardIds.has(card.id)) problems.push({ code: 'duplicateCardId', subject: card.id });
+    cardIds.add(card.id);
+    if (!isSoundCard(card)) problems.push({ code: 'invalidCard', subject: card.id });
+  }
+  // カードマスでは、出やすさが 0 より大きいカードから抽選する。
+  if (
+    board.squares.some((s) => s.kind === 'card') &&
+    !board.cards.some((card) => card.weight > 0)
+  ) {
+    problems.push({ code: 'noDrawableCard', subject: 'cards' });
+  }
+
   const start = board.squares.find((s) => s.id === board.startStationId);
   if (!start) {
     problems.push({ code: 'unknownStartStation', subject: board.startStationId });
@@ -121,5 +146,23 @@ function isSoundProperty(property: Property): boolean {
     price > 0 &&
     Number.isInteger(ratePercent) &&
     ratePercent >= 0
+  );
+}
+
+const isPositiveInteger = (value: number): boolean => Number.isInteger(value) && value >= 1;
+
+/**
+ * ID・名前・効果の説明があり、出やすさが 0 以上の数で、効果の数値(サイコロの数、進む歩数)が1以上の整数、
+ * 使える回数の範囲があるなら1以上の整数で min ≦ max か。
+ */
+function isSoundCard(card: CardDefinition): boolean {
+  const { id, name, description, effect, uses, weight } = card;
+  const amount = effect.kind === 'dice' ? effect.dice : effect.steps;
+  return (
+    [id, name, description].every((text) => text.trim() !== '') &&
+    Number.isFinite(weight) &&
+    weight >= 0 &&
+    isPositiveInteger(amount) &&
+    (!uses || (isPositiveInteger(uses.min) && isPositiveInteger(uses.max) && uses.min <= uses.max))
   );
 }

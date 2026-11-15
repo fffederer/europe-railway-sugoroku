@@ -64,12 +64,39 @@ export type SquareAmounts = {
   yearlyGrowth: number;
 };
 
+export type CardId = string;
+
+/**
+ * カードの効果。kind ごとの処理は、エンジンの効果の表(engine/cards.ts)に登録する。
+ * dice はサイコロを dice 個振って合計の数だけ進み、steps は steps マスちょうど進む。
+ */
+export type CardEffect = { kind: 'dice'; dice: number } | { kind: 'steps'; steps: number };
+
+/** カードの定義。遊びながら調整する数値(出やすさ、使える回数)を含む。 */
+export type CardDefinition = {
+  /** 盤面の中で重複しない ID。 */
+  id: CardId;
+  name: string;
+  /** 手札の画面に出す、効果の説明。 */
+  description: string;
+  effect: CardEffect;
+  /**
+   * 定期券の使える回数の範囲(1以上の整数)。入手するたびに、この範囲から抽選する。
+   * ないカード(きっぷなど)は、1回で使い切る。
+   */
+  uses?: { min: number; max: number };
+  /** カードマスでの出やすさ(0以上)。全カードの合計に対する割合で出る。0 のカードは出ない。 */
+  weight: number;
+};
+
 /** 盤面: マスを頂点、路線を辺とするグラフ。 */
 export type Board = {
   startStationId: SquareId;
   squares: Square[];
   links: Link[];
   squareAmounts: SquareAmounts;
+  /** カードの定義。カードマスがある盤面では、出やすさが 0 より大きいカードが1つ以上いる。 */
+  cards: CardDefinition[];
 };
 
 /** あるマスと路線でつながっているマスの一覧。 */

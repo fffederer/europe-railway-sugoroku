@@ -47,6 +47,7 @@ const board: Board = {
     ),
     yearlyGrowth: 0.5,
   },
+  cards: [],
 };
 
 /** 1年目の4月から months か月たった状態。 */

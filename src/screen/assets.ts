@@ -23,7 +23,7 @@ export const INDUSTRY_NAMES: Record<Industry, string> = {
   culture: '文化・芸術',
 };
 
-function element<K extends keyof HTMLElementTagNameMap>(
+export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
   ...children: (Node | string)[]
@@ -34,7 +34,11 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function actionButton(label: string, className: string, onClick: () => void): HTMLButtonElement {
+export function actionButton(
+  label: string,
+  className: string,
+  onClick: () => void,
+): HTMLButtonElement {
   const node = element('button', className, label);
   node.type = 'button';
   node.addEventListener('click', onClick);
@@ -370,7 +374,7 @@ export function assetsOverview(board: Board, state: GameState): HTMLElement[] {
 }
 
 /** 画面の全体に重ねる窓。 */
-function dialog(label: string, ...children: (Node | string)[]): HTMLElement {
+export function dialog(label: string, ...children: (Node | string)[]): HTMLElement {
   const card = element('section', 'dialog-card', ...children);
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-modal', 'true');

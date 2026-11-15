@@ -8,7 +8,7 @@ const otherPresidentsTurn = [roll, step('B'), confirm];
 describe('サイコロ', () => {
   it('サイコロを振ると出目が出来事として返り、出目の数だけ歩数が残る', () => {
     const { state, events } = play(diceSequence(4), [roll]);
-    expect(events).toEqual([{ type: 'diceRolled', value: 4 }]);
+    expect(events).toEqual([{ type: 'diceRolled', value: 4, faces: [4] }]);
     expect(remainingSteps(state)).toBe(4);
   });
 });
@@ -165,9 +165,9 @@ describe('移動の確定', () => {
       confirm,
     ]);
     expect(events.filter((e) => e.type === 'diceRolled')).toEqual([
-      { type: 'diceRolled', value: 1 },
-      { type: 'diceRolled', value: 1 },
-      { type: 'diceRolled', value: 2 },
+      { type: 'diceRolled', value: 1, faces: [1] },
+      { type: 'diceRolled', value: 1, faces: [1] },
+      { type: 'diceRolled', value: 2, faces: [2] },
     ]);
     expect(state.presidents[0]!.position).toBe('F');
   });
