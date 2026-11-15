@@ -135,15 +135,69 @@ body {
   pointer-events: none;
 }
 
-.president circle {
-  fill: #c0392b;
+.president-body {
+  fill: #e63946;
   stroke: #ffffff;
-  stroke-width: 2.5;
+  stroke-width: 3.5;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+
+/* 社長の位置を見つけやすくする、広がって消える輪。 */
+.president-pulse {
+  fill: none;
+  stroke: #e63946;
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: president-pulse 1.6s ease-out infinite;
+}
+
+@keyframes president-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .president-pulse {
+    animation: none;
+    transform: scale(1.5);
+    opacity: 0.5;
+  }
 }
 
 .president text {
-  font-size: 13px;
+  font-size: 19px;
   text-anchor: middle;
+}
+
+.confirm-here {
+  cursor: pointer;
+}
+
+.confirm-ring {
+  fill: rgba(255, 255, 255, 0.01);
+  stroke: #1d4ed8;
+  stroke-width: 4;
+}
+
+.confirm-tag {
+  fill: #1d4ed8;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.confirm-caption {
+  fill: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
 }
 
 .panel {

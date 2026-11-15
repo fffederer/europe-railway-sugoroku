@@ -13,3 +13,13 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the right-hand column to match whatever vocabulary you actually use.
+
+## Completion label
+
+In addition to the five triage roles, this tracker uses one label for finished work:
+
+| Label  | Meaning                                                                    |
+| ------ | -------------------------------------------------------------------------- |
+| `done` | Implemented, verified and committed. Tickets it blocks are now unblocked.  |
+
+A ticket listed in another ticket's `Blocked by:` line stops blocking once its `Status:` is `done`.

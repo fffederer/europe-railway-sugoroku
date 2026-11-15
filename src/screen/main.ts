@@ -127,11 +127,31 @@ function renderOverlay(
 
   const { x, y } = pointOf(currentSquare(state));
   const token = svgElement('g', { class: 'president', transform: `translate(${x},${y})` });
-  token.append(svgElement('circle', { r: 12 }));
-  const face = svgElement('text', { y: 5 });
+  token.append(svgElement('circle', { class: 'president-pulse', r: 17 }));
+  token.append(svgElement('circle', { class: 'president-body', r: 17 }));
+  const face = svgElement('text', { y: 7 });
   face.textContent = '🚂';
   token.append(face);
   overlay.append(token);
+
+  // 歩数を使い切ったら、社長のいるマスを押して確定できる。
+  if (state.turn.phase === 'moving' && remainingSteps(state) === 0) {
+    const confirm = svgElement('g', {
+      class: 'confirm-here',
+      transform: `translate(${x},${y})`,
+      role: 'button',
+      'aria-label': 'このマスに止まる(確定)',
+    });
+    confirm.append(svgElement('circle', { class: 'confirm-ring', r: 24 }));
+    confirm.append(
+      svgElement('rect', { class: 'confirm-tag', x: -52, y: -62, width: 104, height: 28, rx: 14 }),
+    );
+    const caption = svgElement('text', { class: 'confirm-caption', y: -43 });
+    caption.textContent = 'ここに止まる';
+    confirm.append(caption);
+    confirm.addEventListener('click', () => dispatch({ type: 'confirmMove' }));
+    overlay.append(confirm);
+  }
 }
 
 function button(label: string, enabled: boolean, onClick: () => void): HTMLButtonElement {
