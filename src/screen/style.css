@@ -90,11 +90,10 @@ body {
 }
 
 .square-sign {
-  fill: #ffffff;
-  font-size: 12px;
-  font-weight: 900;
-  text-anchor: middle;
-  dominant-baseline: central;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
   pointer-events: none;
 }
 
@@ -353,6 +352,7 @@ body {
 }
 
 .message {
+  white-space: pre-line;
   min-height: 3em;
   margin: 12px 0;
   padding: 8px 10px;
@@ -807,6 +807,7 @@ button.hud-choice:disabled .hud-choice-icon {
 
 /* メッセージ欄は、上部の窓と同じくらいの大きさ。 */
 .hud-message {
+  white-space: pre-line;
   display: flex;
   align-items: center;
   min-width: 0;

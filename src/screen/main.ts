@@ -84,7 +84,7 @@ function start(root: HTMLElement): void {
     root.replaceChildren(mapArea, panel);
 
     let state = startGame(board, setup, mulberry32, Date.now() >>> 0);
-    let message = `行動順が決まりました。${turnMessage(currentPresident(state))}`;
+    let message = `行動順が決まりました。\n${turnMessage(currentPresident(state))}`;
     // 地図の上のメッセージ欄は、メッセージが変わってから次の操作(1歩進むなど)が始まるまで出す。
     let messageOnMap = true;
 
@@ -95,8 +95,15 @@ function start(root: HTMLElement): void {
       if (rolling) return;
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
-      const descriptions = result.events.flatMap((event) => describe(event, state, squareName) ?? []);
-      if (descriptions.length > 0) message = descriptions.join(' ');
+      let described = '';
+      for (const event of result.events) {
+        const description = describe(event, state, squareName);
+        if (description === null) continue;
+        // 番の案内は、前に文章があれば行を改めて出す。
+        const separator = described === '' ? '' : event.type === 'turnStarted' ? '\n' : ' ';
+        described += separator + description;
+      }
+      if (described !== '') message = described;
       messageOnMap = !result.events.every(isMidMoveStep);
       if (result.events.some((event) => event.type === 'diceRolled')) {
         rolling = true;

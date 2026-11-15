@@ -101,12 +101,9 @@ export function createBoardMap(board: Board): BoardMap {
       }),
     );
     // プラスマス・マイナスマスは、色だけでなく記号でも見分けられるようにする。
+    // 文字は字形によって中心からずれるので、線で描いてマスの中心に合わせる。
     const sign = SIGNS[square.kind];
-    if (sign) {
-      const mark = svgElement('text', { class: 'square-sign', x, y });
-      mark.textContent = sign;
-      squares.append(mark);
-    }
+    if (sign) squares.append(svgElement('path', { class: 'square-sign', d: `M${x},${y}${sign}` }));
     if (square.kind === 'station') {
       const others = board.squares.filter((s) => s.id !== square.id).map((s) => pointOf(s.id));
       labels.append(stationLabel(square, { x, y }, others));
@@ -118,7 +115,11 @@ export function createBoardMap(board: Board): BoardMap {
   return { svg, overlay, pointOf };
 }
 
-const SIGNS: Partial<Record<Square['kind'], string>> = { plus: '+', minus: '−' };
+/** マスの中心から描く記号の線。プラスは「+」、マイナスは「−」。 */
+const SIGNS: Partial<Record<Square['kind'], string>> = {
+  plus: 'm-4,0h8m-4,-4v8',
+  minus: 'm-4,0h8',
+};
 
 /**
  * 駅名をカタカナと英語名の2行で併記する。
