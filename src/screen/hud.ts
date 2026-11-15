@@ -93,12 +93,11 @@ function statusWindow(state: GameState): HTMLElement {
 
   const main = document.createElement('div');
   main.className = 'hud-status-main';
+  // 2つの行は、左右の幅をそれぞれで決める。所持金は「99兆9999億9990万円」まで欠けずに出す。
   main.append(
-    cell('hud-name', `${president.name}社長`),
-    cell('hud-money', formatMoney(president.money)),
+    row(cell('hud-name', `${president.name}社長`), cell('hud-money', formatMoney(president.money))),
     // 目的地は、目的地の仕組みができるまで空欄にしておく。
-    cell('hud-destination', '目的地 —'),
-    cell('hud-year', `${year}年目`),
+    row(cell('hud-destination', '目的地 —'), cell('hud-year', `${year}年目`)),
   );
 
   const monthCell = document.createElement('div');
@@ -110,6 +109,13 @@ function statusWindow(state: GameState): HTMLElement {
 
   box.append(main, monthCell);
   return box;
+}
+
+function row(left: HTMLElement, right: HTMLElement): HTMLElement {
+  const element = document.createElement('div');
+  element.className = 'hud-row';
+  element.append(left, right);
+  return element;
 }
 
 function cell(className: string, text: string): HTMLElement {

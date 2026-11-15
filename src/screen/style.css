@@ -633,26 +633,30 @@ button.restart {
 
 .hud-status-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 1fr 1fr;
-  align-items: center;
-  column-gap: 16px;
-  padding: 4px 18px;
+  min-width: 0;
+  padding: 4px 16px;
   font-size: 30px;
   font-weight: 700;
   white-space: nowrap;
 }
 
-.hud-name,
-.hud-money {
-  align-self: stretch;
+/* 行ごとに左右の幅を決める。右側(所持金・何年目)は欠けさせず、左側が残りを使う。 */
+.hud-row {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  border-bottom: 3px solid var(--president-color);
+  gap: 12px;
+  min-width: 0;
+}
+
+.hud-row + .hud-row {
+  border-top: 3px solid var(--president-color);
 }
 
 .hud-name,
 .hud-destination {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -660,8 +664,7 @@ button.restart {
 
 .hud-money,
 .hud-year {
-  justify-content: flex-end;
-  text-align: right;
+  flex: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -670,7 +673,7 @@ button.restart {
   justify-content: center;
   align-items: baseline;
   align-self: stretch;
-  padding-top: 18px;
+  padding-top: 8px;
   background: var(--president-color);
   color: #ffffff;
   font-size: 32px;
@@ -679,8 +682,9 @@ button.restart {
 }
 
 .hud-month-number {
-  font-size: 76px;
+  font-size: 100px;
   line-height: 1;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 
