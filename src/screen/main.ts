@@ -13,7 +13,7 @@ import {
   type RejectionReason,
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
-import { TRAIN_ICONS, drawTrainIcon, findTrainIcon, type TrainIcon } from './icons';
+import { drawTrainIcon } from './icons';
 import { createBoardMap,svgElement, type BoardMap, type Point } from './map';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
@@ -32,25 +32,6 @@ const KIND_NAMES: Record<Square['kind'], string> = {
 };
 
 const COMPASS = ['東', '南東', '南', '南西', '西', '北西', '北', '北東'] as const;
-
-const ICON_SETTING = 'europe-railway-sugoroku.presidentIcon';
-
-/** ブラウザに覚えさせる画面の好み。保存領域が使えなくても動くようにする。 */
-function readSetting(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeSetting(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // 覚えられないだけで、遊ぶのに支障はない。
-  }
-}
 
 function start(root: HTMLElement): void {
   let board: Board;
@@ -90,17 +71,9 @@ function start(root: HTMLElement): void {
     render();
   };
 
-  let icon = findTrainIcon(readSetting(ICON_SETTING));
-  const selectIcon = (selected: TrainIcon): void => {
-    icon = selected;
-    writeSetting(ICON_SETTING, selected.id);
-    render();
-  };
-
   const render = (): void => {
-    renderOverlay(map, state, board, icon, dispatch);
+    renderOverlay(map, state, board, dispatch);
     renderPanel(panel, state, board, message, squareName, map, dispatch);
-    panel.append(iconPicker(icon, selectIcon));
   };
   render();
 }
@@ -133,7 +106,6 @@ function renderOverlay(
   map: BoardMap,
   state: GameState,
   board: Board,
-  icon: TrainIcon,
   dispatch: (command: Command) => void,
 ): void {
   const { overlay, pointOf } = map;
@@ -162,7 +134,7 @@ function renderOverlay(
   });
   token.append(svgElement('circle', { class: 'president-pulse', r: 17 }));
   token.append(svgElement('circle', { class: 'president-body', r: 17 }));
-  token.append(drawTrainIcon(icon));
+  token.append(drawTrainIcon());
   overlay.append(token);
 
   // 社長のいるマスに札を出す。振る前は「サイコロを振る」、移動中は残り歩数、
@@ -236,33 +208,6 @@ function mapTag(
     caption,
   );
   return tag;
-}
-
-/** 社長のアイコンを選ぶ欄。 */
-function iconPicker(selected: TrainIcon, onSelect: (icon: TrainIcon) => void): HTMLElement {
-  const picker = document.createElement('div');
-  picker.className = 'icon-picker';
-  const heading = document.createElement('h2');
-  heading.textContent = '社長のアイコン';
-  const choices = document.createElement('div');
-  choices.className = 'icon-choices';
-  for (const icon of TRAIN_ICONS) {
-    const choice = document.createElement('button');
-    choice.type = 'button';
-    choice.className = 'icon-choice';
-    choice.title = icon.label;
-    choice.setAttribute('aria-label', icon.label);
-    choice.setAttribute('aria-pressed', String(icon.id === selected.id));
-    const svg = svgElement('svg', { viewBox: '-20 -20 40 40', width: 40, height: 40 });
-    svg.append(svgElement('circle', { class: 'president-body', r: 17 }), drawTrainIcon(icon));
-    const name = document.createElement('span');
-    name.textContent = icon.label;
-    choice.append(svg, name);
-    choice.addEventListener('click', () => onSelect(icon));
-    choices.append(choice);
-  }
-  picker.append(heading, choices);
-  return picker;
 }
 
 function button(label: string, enabled: boolean, onClick: () => void): HTMLButtonElement {
