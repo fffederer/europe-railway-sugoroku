@@ -10,7 +10,7 @@ import { formatMoney } from './money';
 
 /**
  * 地図の上に重ねる表示。
- * 上部に番の社長の状況、左下に番の行動の選択、下部にメッセージ欄を出す。
+ * 上部に番の社長の状況、左下に番の行動の選択(振ったあとはサイコロ)、下部にメッセージ欄を出す。
  */
 export function createHud(): HTMLElement {
   const hud = document.createElement('div');
@@ -32,7 +32,9 @@ export function renderHud(
 
   const bottom = document.createElement('div');
   bottom.className = 'hud-bottom';
-  if (state.turn.phase === 'awaitingRoll') bottom.append(actionWindow(dispatch));
+  bottom.append(
+    state.turn.phase === 'moving' ? dieWindow(state.turn.roll) : actionWindow(dispatch),
+  );
   if (message !== null) {
     const bar = document.createElement('p');
     bar.className = 'hud-message';
@@ -40,46 +42,80 @@ export function renderHud(
     bottom.append(bar);
   }
 
-  hud.replaceChildren(statusBar(state), bottom);
+  hud.replaceChildren(statusWindow(state), bottom);
 }
 
-/** 上部の帯: 社長名・所持金・目的地・何年目の何月。 */
-function statusBar(state: GameState): HTMLElement {
+const TUMBLE_MILLISECONDS = 900;
+const TUMBLE_FACE_MILLISECONDS = 90;
+
+/**
+ * サイコロを振る演出。左下の窓でサイコロを転がし、終わったら onDone を呼ぶ。
+ * 転がっている間の目は見た目だけのもので、出目はエンジンが決める。
+ * 動きを減らす設定の利用者には、演出を省く。
+ */
+export function tumbleDie(hud: HTMLElement, onDone: () => void): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    onDone();
+    return;
+  }
+  const box = dieWindow(1);
+  box.classList.add('is-tumbling');
+  const bottom = hud.querySelector('.hud-bottom');
+  if (!bottom) {
+    onDone();
+    return;
+  }
+  bottom.replaceChildren(box);
+
+  let face = 1;
+  const timer = window.setInterval(() => {
+    // 同じ目が続くと止まって見えるので、必ず別の目に変える。
+    face = ((face - 1 + 1 + Math.floor(Math.random() * 5)) % 6) + 1;
+    box.replaceChildren(drawDie(face));
+  }, TUMBLE_FACE_MILLISECONDS);
+  window.setTimeout(() => {
+    window.clearInterval(timer);
+    onDone();
+  }, TUMBLE_MILLISECONDS);
+}
+
+/**
+ * 上部の窓。左側は2行で、社長名と所持金、目的地と何年目。右側に何月を大きく出す。
+ * 枠の色は番の社長の色。
+ */
+function statusWindow(state: GameState): HTMLElement {
   const president = currentPresident(state);
   const { year, month } = calendar(state);
 
-  const bar = document.createElement('div');
-  bar.className = 'hud-status';
-  bar.style.setProperty('--president-color', colorCode(president.color));
+  const box = document.createElement('div');
+  box.className = 'hud-status';
+  box.style.setProperty('--president-color', colorCode(president.color));
 
-  const name = document.createElement('div');
-  name.className = 'hud-name';
-  name.textContent = `${president.name}社長`;
-
-  const date = document.createElement('div');
-  date.className = 'hud-date';
-  date.textContent = `${year}年目 ${month}月`;
-
-  bar.append(
-    name,
-    cell('所持金', formatMoney(president.money), 'hud-money'),
+  const main = document.createElement('div');
+  main.className = 'hud-status-main';
+  main.append(
+    cell('hud-name', `${president.name}社長`),
+    cell('hud-money', formatMoney(president.money)),
     // 目的地は、目的地の仕組みができるまで空欄にしておく。
-    cell('目的地', '—', 'hud-destination'),
-    date,
+    cell('hud-destination', '目的地 —'),
+    cell('hud-year', `${year}年目`),
   );
-  return bar;
+
+  const monthCell = document.createElement('div');
+  monthCell.className = 'hud-month';
+  const number = document.createElement('span');
+  number.className = 'hud-month-number';
+  number.textContent = String(month);
+  monthCell.append(number, '月');
+
+  box.append(main, monthCell);
+  return box;
 }
 
-function cell(term: string, value: string, className: string): HTMLElement {
+function cell(className: string, text: string): HTMLElement {
   const element = document.createElement('div');
-  element.className = `hud-cell ${className}`;
-  const label = document.createElement('span');
-  label.className = 'hud-term';
-  label.textContent = term;
-  const content = document.createElement('span');
-  content.className = 'hud-value';
-  content.textContent = value;
-  element.append(label, content);
+  element.className = className;
+  element.textContent = text;
   return element;
 }
 
@@ -113,4 +149,36 @@ function choice(icon: string, label: string): HTMLButtonElement {
   caption.textContent = label;
   element.append(picture, caption);
   return element;
+}
+
+/** 左下の窓: 振ったサイコロ。 */
+function dieWindow(face: number): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'hud-die-window';
+  box.append(drawDie(face));
+  return box;
+}
+
+/** 目の位置。3×3 のます目に左上から 0〜8 の番号を振ったもの。 */
+const PIPS: Record<number, number[]> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+function drawDie(face: number): HTMLElement {
+  const die = document.createElement('div');
+  die.className = `die die-${face}`;
+  die.setAttribute('role', 'img');
+  die.setAttribute('aria-label', `サイコロの目 ${face}`);
+  const pips = PIPS[face] ?? [];
+  for (let i = 0; i < 9; i++) {
+    const spot = document.createElement('span');
+    if (pips.includes(i)) spot.className = 'pip';
+    die.append(spot);
+  }
+  return die;
 }

@@ -602,6 +602,10 @@ button.restart {
 }
 
 .hud {
+  --hud-ink: #14213d;
+  --hud-paper: rgba(255, 253, 245, 0.95);
+  --hud-window-width: 720px;
+  --hud-window-height: 132px;
   position: absolute;
   inset: 0;
   display: flex;
@@ -611,59 +615,73 @@ button.restart {
   pointer-events: none;
 }
 
+/* 上部の窓: 左側(幅の75%)は2行、右側(25%)は何月。枠は番の社長の色。 */
 .hud-status {
-  display: flex;
+  display: grid;
+  grid-template-columns: 3fr 1fr;
   align-self: center;
-  align-items: stretch;
-  max-width: 100%;
-  border: 3px solid #14213d;
-  border-radius: 14px;
-  background: #fffdf5;
-  box-shadow: 0 3px 0 rgba(20, 33, 61, 0.35);
+  width: min(var(--hud-window-width), 100%);
+  min-height: var(--hud-window-height);
+  border: 6px solid var(--president-color);
+  border-radius: 18px;
+  background: var(--hud-paper);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+  color: var(--hud-ink);
   overflow: hidden;
   pointer-events: auto;
 }
 
-.hud-name {
+.hud-status-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  column-gap: 16px;
+  padding: 4px 18px;
+  font-size: 30px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hud-name,
+.hud-money {
+  align-self: stretch;
   display: flex;
   align-items: center;
-  padding: 6px 18px;
-  background: var(--president-color);
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 700;
-  white-space: nowrap;
+  border-bottom: 3px solid var(--president-color);
 }
 
-.hud-cell {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 16px;
-  border-left: 2px solid #d9d2bd;
-  white-space: nowrap;
+.hud-name,
+.hud-destination {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.hud-term {
-  font-size: 12px;
-  color: #52606d;
-}
-
-.hud-value {
-  font-size: 18px;
-  font-weight: 700;
+.hud-money,
+.hud-year {
+  justify-content: flex-end;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.hud-date {
+.hud-month {
   display: flex;
-  align-items: center;
-  padding: 6px 18px;
-  background: #14213d;
+  justify-content: center;
+  align-items: baseline;
+  align-self: stretch;
+  padding-top: 18px;
+  background: var(--president-color);
   color: #ffffff;
-  font-size: 16px;
+  font-size: 32px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.hud-month-number {
+  font-size: 76px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .hud-bottom {
@@ -672,14 +690,15 @@ button.restart {
   gap: 12px;
 }
 
-.hud-actions {
+.hud-actions,
+.hud-die-window {
   display: flex;
   gap: 8px;
   padding: 8px;
-  border: 3px solid #14213d;
-  border-radius: 14px;
-  background: #fffdf5;
-  box-shadow: 0 3px 0 rgba(20, 33, 61, 0.35);
+  border: 4px solid var(--hud-ink);
+  border-radius: 16px;
+  background: var(--hud-paper);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
   pointer-events: auto;
 }
 
@@ -690,7 +709,7 @@ button.hud-choice {
   gap: 2px;
   width: 92px;
   padding: 8px 6px;
-  border-color: #14213d;
+  border-color: var(--hud-ink);
   border-radius: 10px;
   font-size: 14px;
   font-weight: 700;
@@ -715,16 +734,69 @@ button.hud-choice:disabled .hud-choice-icon {
   opacity: 0.4;
 }
 
+.hud-die-window {
+  padding: 14px;
+}
+
+.die {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  padding: 10px;
+  border: 3px solid var(--hud-ink);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: inset -4px -4px 0 #d9d2bd;
+}
+
+.pip {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--hud-ink);
+}
+
+.die-1 .pip {
+  width: 24px;
+  height: 24px;
+  background: #d62839;
+}
+
+.is-tumbling .die {
+  animation: die-tumble 0.18s linear infinite;
+}
+
+@keyframes die-tumble {
+  0% {
+    transform: translateY(0) rotate(-14deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(14deg);
+  }
+  100% {
+    transform: translateY(0) rotate(-14deg);
+  }
+}
+
+/* メッセージ欄は、上部の窓と同じくらいの大きさ。 */
 .hud-message {
-  flex: 1;
+  flex: 0 1 var(--hud-window-width);
+  display: flex;
+  align-items: center;
   min-width: 0;
+  min-height: var(--hud-window-height);
   margin: 0;
-  padding: 12px 18px;
-  border: 3px solid #14213d;
-  border-radius: 14px;
-  background: #fffdf5;
-  box-shadow: 0 3px 0 rgba(20, 33, 61, 0.35);
-  font-size: 16px;
+  padding: 12px 22px;
+  border: 6px solid var(--hud-ink);
+  border-radius: 18px;
+  background: var(--hud-paper);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+  color: var(--hud-ink);
+  font-size: 30px;
   font-weight: 700;
+  line-height: 1.35;
   pointer-events: auto;
 }

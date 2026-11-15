@@ -19,7 +19,7 @@ import {
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
 import { colorCode } from './colors';
-import { createHud, renderHud } from './hud';
+import { createHud, renderHud, tumbleDie } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
 import { formatMoney } from './money';
@@ -88,13 +88,24 @@ function start(root: HTMLElement): void {
     // 地図の上のメッセージ欄は、メッセージが変わってから次の操作(1歩進むなど)が始まるまで出す。
     let messageOnMap = true;
 
+    // サイコロを振る演出の間は、操作を受け付けない。
+    let rolling = false;
+
     const dispatch = (command: Command): void => {
+      if (rolling) return;
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
-      if (result.events.length > 0) {
-        message = result.events.map((event) => describe(event, state, squareName)).join(' ');
-      }
+      const descriptions = result.events.flatMap((event) => describe(event, state, squareName) ?? []);
+      if (descriptions.length > 0) message = descriptions.join(' ');
       messageOnMap = !result.events.every(isMidMoveStep);
+      if (result.events.some((event) => event.type === 'diceRolled')) {
+        rolling = true;
+        tumbleDie(hud, () => {
+          rolling = false;
+          render();
+        });
+        return;
+      }
       render();
     };
 
@@ -132,7 +143,7 @@ function describe(
   event: GameEvent,
   state: GameState,
   squareName: (id: SquareId) => string,
-): string {
+): string | null {
   switch (event.type) {
     case 'diceRolled':
       return `${event.value} が出ました。進む方向を選んでください。`;
@@ -142,10 +153,9 @@ function describe(
         : `「${squareName(event.to)}」に止まれます。確定してください。`;
     case 'stepUndone':
       return `1歩戻しました。あと ${event.remaining} 歩。`;
-    case 'moveConfirmed': {
-      const name = state.presidents[event.president]!.name;
-      return `${name}社長が「${squareName(event.to)}」に止まりました。`;
-    }
+    case 'moveConfirmed':
+      // 止まったことは地図で分かるので、案内しない。次の番の案内が続く。
+      return null;
     case 'turnStarted':
       return turnMessage(state.presidents[event.president]!);
     case 'monthStarted':
