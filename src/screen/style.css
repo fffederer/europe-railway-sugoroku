@@ -171,28 +171,51 @@ body {
   }
 }
 
-.president text {
-  font-size: 19px;
-  text-anchor: middle;
+.train-body {
+  fill: #ffffff;
 }
 
-.confirm-here {
+.train-cutout {
+  fill: #e63946;
+}
+
+.train-leg {
+  stroke: #ffffff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.map-action {
   cursor: pointer;
 }
 
-.confirm-ring {
+.map-action-ring {
   fill: rgba(255, 255, 255, 0.01);
-  stroke: #1d4ed8;
   stroke-width: 4;
 }
 
-.confirm-tag {
-  fill: #1d4ed8;
+.map-action-tag {
   stroke: #ffffff;
   stroke-width: 2;
 }
 
-.confirm-caption {
+.map-action-roll .map-action-ring {
+  stroke: #15803d;
+}
+
+.map-action-roll .map-action-tag {
+  fill: #15803d;
+}
+
+.map-action-confirm .map-action-ring {
+  stroke: #1d4ed8;
+}
+
+.map-action-confirm .map-action-tag {
+  fill: #1d4ed8;
+}
+
+.map-action-caption {
   fill: #ffffff;
   font-size: 14px;
   font-weight: 700;

@@ -129,29 +129,57 @@ function renderOverlay(
   const token = svgElement('g', { class: 'president', transform: `translate(${x},${y})` });
   token.append(svgElement('circle', { class: 'president-pulse', r: 17 }));
   token.append(svgElement('circle', { class: 'president-body', r: 17 }));
-  const face = svgElement('text', { y: 7 });
-  face.textContent = '🚂';
-  token.append(face);
+  token.append(trainPictogram());
   overlay.append(token);
 
-  // 歩数を使い切ったら、社長のいるマスを押して確定できる。
-  if (state.turn.phase === 'moving' && remainingSteps(state) === 0) {
-    const confirm = svgElement('g', {
-      class: 'confirm-here',
-      transform: `translate(${x},${y})`,
-      role: 'button',
-      'aria-label': 'このマスに止まる(確定)',
-    });
-    confirm.append(svgElement('circle', { class: 'confirm-ring', r: 24 }));
-    confirm.append(
-      svgElement('rect', { class: 'confirm-tag', x: -52, y: -62, width: 104, height: 28, rx: 14 }),
+  // 社長のいるマスを押して、サイコロを振る・移動を確定する、もできる。
+  if (state.turn.phase === 'awaitingRoll') {
+    overlay.append(mapAction('roll', 'サイコロを振る', x, y, () => dispatch({ type: 'rollDice' })));
+  } else if (remainingSteps(state) === 0) {
+    overlay.append(
+      mapAction('confirm', 'ここに止まる', x, y, () => dispatch({ type: 'confirmMove' })),
     );
-    const caption = svgElement('text', { class: 'confirm-caption', y: -43 });
-    caption.textContent = 'ここに止まる';
-    confirm.append(caption);
-    confirm.addEventListener('click', () => dispatch({ type: 'confirmMove' }));
-    overlay.append(confirm);
   }
+}
+
+/** 正面から見た電車のピクトグラム。社長の印の中に白で描く。 */
+function trainPictogram(): SVGGElement {
+  const train = svgElement('g', { class: 'train' });
+  train.append(
+    svgElement('rect', { class: 'train-body', x: -8, y: -11, width: 16, height: 17, rx: 3.5 }),
+    svgElement('rect', { class: 'train-cutout', x: -5.5, y: -8, width: 11, height: 6, rx: 1 }),
+    svgElement('circle', { class: 'train-cutout', cx: -4, cy: 2, r: 1.6 }),
+    svgElement('circle', { class: 'train-cutout', cx: 4, cy: 2, r: 1.6 }),
+    svgElement('line', { class: 'train-leg', x1: -5, y1: 7, x2: -8, y2: 11 }),
+    svgElement('line', { class: 'train-leg', x1: 5, y1: 7, x2: 8, y2: 11 }),
+  );
+  return train;
+}
+
+/** 社長のいるマスに出す、押せる輪と札。 */
+function mapAction(
+  kind: 'roll' | 'confirm',
+  label: string,
+  x: number,
+  y: number,
+  onClick: () => void,
+): SVGGElement {
+  const width = label.length * 14 + 28;
+  const action = svgElement('g', {
+    class: `map-action map-action-${kind}`,
+    transform: `translate(${x},${y})`,
+    role: 'button',
+    'aria-label': label,
+  });
+  const caption = svgElement('text', { class: 'map-action-caption', y: -43 });
+  caption.textContent = label;
+  action.append(
+    svgElement('circle', { class: 'map-action-ring', r: 24 }),
+    svgElement('rect', { class: 'map-action-tag', x: -width / 2, y: -62, width, height: 28, rx: 14 }),
+    caption,
+  );
+  action.addEventListener('click', onClick);
+  return action;
 }
 
 function button(label: string, enabled: boolean, onClick: () => void): HTMLButtonElement {
