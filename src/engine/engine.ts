@@ -85,8 +85,8 @@ export type Command =
   | { type: 'step'; to: SquareId }
   /** 歩数を使い切ったマスに止まる。 */
   | { type: 'confirmMove' }
-  /** 止まった駅の、持ち主のいない物件を買う。 */
-  | { type: 'buyProperty'; property: PropertyId }
+  /** 止まった駅の、持ち主のいない物件をまとめて買う。1件でも買えないものがあれば、どれも買わない。 */
+  | { type: 'buyProperties'; properties: PropertyId[] }
   /** 物件の購入を終えて、番を終える。 */
   | { type: 'finishBuying' };
 
@@ -101,6 +101,7 @@ export type RejectionReason =
   | 'stepsRemaining'
   | 'buying'
   | 'notBuying'
+  | 'nothingSelected'
   | 'notSoldHere'
   | 'alreadyOwned'
   | 'cannotAfford'
@@ -398,8 +399,8 @@ export function applyCommand(
   if (isOver(state)) return rejected(state, 'gameOver');
   if (state.turn.phase === 'buying') {
     switch (command.type) {
-      case 'buyProperty':
-        return buyProperty(board, state, command.property);
+      case 'buyProperties':
+        return buyProperties(board, state, command.properties);
       case 'finishBuying':
         return finishStop(board, state, random);
       default:
@@ -413,7 +414,7 @@ export function applyCommand(
       return step(board, state, command.to);
     case 'confirmMove':
       return confirmMove(board, state, random);
-    case 'buyProperty':
+    case 'buyProperties':
     case 'finishBuying':
       return rejected(state, 'notBuying');
   }
@@ -515,6 +516,24 @@ function finishStop(board: Board, state: GameState, random: RandomSource): Resul
   const chosen = chooseNextDestination(board, state, random);
   const next = endTurn(board, chosen.state);
   return { state: next.state, events: [...chosen.events, ...next.events] };
+}
+
+/**
+ * いまの番の社長が、止まった駅の物件を、渡された順にまとめて買う。
+ * 1件でも買えないもの(合計が所持金を超える、持ち主がいる、この駅のものでない)があれば、どれも買わない。
+ */
+function buyProperties(board: Board, state: GameState, ids: PropertyId[]): Result {
+  if (ids.length === 0) return rejected(state, 'nothingSelected');
+  let bought = state;
+  const events: GameEvent[] = [];
+  for (const id of ids) {
+    const result = buyProperty(board, bought, id);
+    const rejection = result.events.find((event) => event.type === 'commandRejected');
+    if (rejection) return rejected(state, rejection.reason);
+    bought = result.state;
+    events.push(...result.events);
+  }
+  return { state: bought, events };
 }
 
 /** いまの番の社長が、止まった駅の持ち主のいない物件を、所持金の範囲で買う。 */

@@ -75,7 +75,8 @@ const run = (commands: Command[], from: GameState = start()) => play(dice, comma
 
 /** 番の社長が、出目1で開始駅の隣の駅 `to` に止まる。 */
 const stopAt = (to: string): Command[] => [roll, step(to), confirm];
-const buy = (propertyId: string): Command => ({ type: 'buyProperty', property: propertyId });
+/** 物件をまとめて買う。1件だけのときも同じコマンド。 */
+const buy = (...propertyIds: string[]): Command => ({ type: 'buyProperties', properties: propertyIds });
 const finish: Command = { type: 'finishBuying' };
 
 describe('駅に止まったとき', () => {
@@ -222,6 +223,50 @@ describe('物件の購入', () => {
     const { state, events } = run([...stopAt('T'), buy('u1')]);
     expect(events.at(-1)).toEqual({ type: 'commandRejected', reason: 'notSoldHere' });
     expect(ownerOf(state, 'u1')).toBeNull();
+  });
+});
+
+describe('まとめて購入', () => {
+  const rich = (): GameState => withMoney(start(), 2000 * MAN);
+
+  it('複数の物件を1回でまとめて買える', () => {
+    const { state, events } = run([...stopAt('T'), buy('t1', 't2')], rich());
+    expect(propertiesOf(board, state, 0).map((p) => p.id)).toEqual(['t1', 't2']);
+    expect(state.presidents[0]!.money).toBe(500 * MAN);
+    // 物件ごとに、買った出来事が渡した順に返る。money は、その物件を買ったあとの所持金。
+    expect(events.slice(-3)).toEqual([
+      { type: 'propertyBought', president: 0, property: 't1', price: 1000 * MAN, money: 1000 * MAN },
+      { type: 'propertyBought', president: 0, property: 't2', price: 500 * MAN, money: 500 * MAN },
+      { type: 'monopolyAchieved', president: 0, station: 'T' },
+    ]);
+  });
+
+  it('合計が所持金を超えるときは、1件も買えない', () => {
+    // 初期所持金は 1000万円。t1(1000万円)だけなら買えるが、t2(500万円)と合わせると足りない。
+    const offered = run(stopAt('T')).state;
+    const { state, events } = run([buy('t1', 't2')], offered);
+    expect(events).toEqual([{ type: 'commandRejected', reason: 'cannotAfford' }]);
+    expect(state).toEqual(offered);
+  });
+
+  it('買えない物件が1つでも混ざっていると、1件も買えない', () => {
+    const offered = run(stopAt('T'), rich()).state;
+    const cases: [string[], string][] = [
+      [['t1', 'u1'], 'notSoldHere'],
+      [['t1', 't1'], 'alreadyOwned'],
+    ];
+    for (const [ids, reason] of cases) {
+      const { state, events } = run([buy(...ids)], offered);
+      expect(events).toEqual([{ type: 'commandRejected', reason }]);
+      expect(state).toEqual(offered);
+    }
+  });
+
+  it('物件を1つも選ばずに買うことはできない', () => {
+    const offered = run(stopAt('T')).state;
+    const { state, events } = run([buy()], offered);
+    expect(events).toEqual([{ type: 'commandRejected', reason: 'nothingSelected' }]);
+    expect(state).toEqual(offered);
   });
 });
 

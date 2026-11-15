@@ -58,22 +58,25 @@ function stationsOf(board: Board): StationSquare[] {
   return board.squares.filter((s): s is StationSquare => s.kind === 'station');
 }
 
+/** 物件の一覧の1行。toggle は、持ち主のいない物件に付く「選ぶ」のボタン。 */
+type PropertyRow = { property: Property; row: HTMLTableRowElement; toggle: HTMLButtonElement | null };
+
 /**
  * 駅の物件の一覧。名称・業種・価格・収益率・所有者・解説を出す。
- * 持ち主のいない物件には「買う」のボタンを付け、番の社長の所持金で足りないものは押せなくする。
- * 「買う」が押されたら、その物件と行を onSelect に渡す(買うのは、確認のあと)。
+ * 持ち主のいない物件には「選ぶ」のボタンを付け、押されたら onToggle に物件を渡す。
  */
 function propertyTable(
   state: GameState,
   station: StationSquare,
-  onSelect: (property: Property, row: HTMLTableRowElement) => void,
-): HTMLTableElement {
+  onToggle: (property: Property) => void,
+): { table: HTMLTableElement; rows: PropertyRow[] } {
   const head = element('tr', '');
   for (const title of ['物件', '業種', '価格', '収益率', '所有者']) {
     head.append(element('th', '', title));
   }
   head.append(element('th', '', ''));
   const body = element('tbody', '');
+  const rows: PropertyRow[] = [];
   for (const property of station.properties) {
     const owner = ownerOf(state, property.id);
     const source = element('a', 'property-source', '出典');
@@ -98,22 +101,18 @@ function propertyTable(
         owner === null ? '持ち主なし' : presidentLabel(state.presidents[owner]!),
       ),
     );
-    const cell = element('td', '');
-    if (owner === null) {
-      const affordable = property.price <= currentPresident(state).money;
-      const buy = actionButton('買う', 'buy', () => onSelect(property, row));
-      buy.disabled = !affordable;
-      if (!affordable) buy.title = '所持金が足りません';
-      buy.setAttribute('aria-label', `${property.name}を買う`);
-      cell.append(buy);
-    }
-    row.append(cell);
+    const toggle = owner === null ? actionButton('選ぶ', 'buy', () => onToggle(property)) : null;
+    row.append(element('td', '', ...(toggle ? [toggle] : [])));
     body.append(row);
+    rows.push({ property, row, toggle });
   }
-  return element('table', 'property-table', element('thead', '', head), body);
+  return { table: element('table', 'property-table', element('thead', '', head), body), rows };
 }
 
-/** 番の社長が止まった駅で、物件を買う窓。地図の上に重ねて出す。 */
+/**
+ * 番の社長が止まった駅で、物件を買う窓。地図の上に重ねて出す。
+ * 物件をいくつでも選び、合計を確かめてから、まとめて買う。買う前なら、選択を外してやめられる。
+ */
 export function createBuyingWindow(
   board: Board,
   state: GameState,
@@ -138,47 +137,68 @@ export function createBuyingWindow(
   );
   const finish = actionButton('購入を終える', 'primary', () => dispatch({ type: 'finishBuying' }));
 
-  // 「買う」を押すと、買う前に確認を出す。「やめる」で取り消せる。
-  const confirmation = element('div', 'buying-confirm');
-  confirmation.setAttribute('role', 'alertdialog');
-  confirmation.hidden = true;
-  const table = propertyTable(state, station, (property, row) => {
-    const cancel = (): void => {
-      row.classList.remove('is-selected');
-      confirmation.hidden = true;
-      finish.hidden = false;
-    };
-    for (const selected of table.querySelectorAll('.is-selected')) {
-      selected.classList.remove('is-selected');
-    }
-    row.classList.add('is-selected');
-    const confirm = actionButton('買う', 'primary', () =>
-      dispatch({ type: 'buyProperty', property: property.id }),
-    );
-    confirmation.replaceChildren(
-      element(
-        'p',
-        '',
-        `「${property.name}」を ${formatMoney(property.price)} で買いますか？`,
-        element(
-          'span',
-          'buying-confirm-rest',
-          `買ったあとの所持金は ${formatMoney(president.money - property.price)}`,
-        ),
-      ),
-      element('div', 'buying-confirm-actions', actionButton('やめる', 'cancel', cancel), confirm),
-    );
-    confirmation.setAttribute('aria-label', `${property.name}を買う確認`);
-    confirmation.hidden = false;
-    // 確認が出ている間は、購入を終えるボタンを隠す(押し間違いを防ぐ)。
-    finish.hidden = true;
-    confirm.focus();
+  // 選んだ物件(選んだ順)。窓を作り直すと、選択は空に戻る。
+  let selected: Property[] = [];
+  const summary = element('p', '');
+  const buy = actionButton('', 'primary', () =>
+    dispatch({ type: 'buyProperties', properties: selected.map((p) => p.id) }),
+  );
+  const clear = actionButton('選択をやめる', 'cancel', () => {
+    selected = [];
+    update();
   });
+  const cart = element(
+    'div',
+    'buying-confirm',
+    summary,
+    element('div', 'buying-confirm-actions', clear, buy),
+  );
+  cart.setAttribute('role', 'group');
+  cart.setAttribute('aria-label', '選んだ物件');
+  cart.setAttribute('aria-live', 'polite');
+
+  const { table, rows } = propertyTable(state, station, (property) => {
+    selected = selected.includes(property)
+      ? selected.filter((p) => p !== property)
+      : [...selected, property];
+    update();
+  });
+
+  /** 選択に合わせて、行の印・押せるボタン・合計の表示を直す。 */
+  const update = (): void => {
+    const total = selected.reduce((sum, p) => sum + p.price, 0);
+    const rest = president.money - total;
+    for (const { property, row, toggle } of rows) {
+      if (!toggle) continue;
+      const chosen = selected.includes(property);
+      row.classList.toggle('is-selected', chosen);
+      toggle.textContent = chosen ? '✓ 選択中' : '選ぶ';
+      toggle.setAttribute('aria-pressed', String(chosen));
+      toggle.setAttribute('aria-label', `${property.name}を選ぶ`);
+      // まだ選んでいない物件は、残りの所持金で買えるものだけを選べる。
+      toggle.disabled = !chosen && property.price > rest;
+      toggle.title = toggle.disabled ? '所持金が足りません' : '';
+    }
+    const some = selected.length > 0;
+    cart.hidden = !some;
+    // 物件を選んでいる間は、購入を終えるボタンを隠す(押し間違いを防ぐ)。
+    finish.hidden = some;
+    if (!some) return;
+    const what = selected.length === 1 ? `「${selected[0]!.name}」` : `選んだ ${selected.length}件`;
+    const price = selected.length === 1 ? formatMoney(total) : `合計 ${formatMoney(total)}`;
+    summary.replaceChildren(
+      `${what}を ${price} で買いますか？`,
+      element('span', 'buying-confirm-rest', `買ったあとの所持金は ${formatMoney(rest)}`),
+    );
+    buy.textContent = selected.length === 1 ? '買う' : `${selected.length}件をまとめて買う`;
+  };
+  update();
 
   box.append(
     element('header', 'buying-header', heading, wallet),
+    element('p', 'buying-hint', '買う物件を選んでください。いくつでも選んで、まとめて買えます。'),
     element('div', 'buying-list', table),
-    confirmation,
+    cart,
     finish,
   );
   return box;

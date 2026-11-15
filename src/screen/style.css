@@ -1565,3 +1565,15 @@ button.buy:disabled {
     animation: none;
   }
 }
+
+/* 物件を選んでまとめて買う。 */
+.buying-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #52606d;
+}
+
+button.buy[aria-pressed='true'] {
+  background: #15803d;
+  color: #ffffff;
+}

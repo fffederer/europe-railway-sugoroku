@@ -46,6 +46,7 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   stepsRemaining: '歩数が残っています。出目の数だけ進んでください。',
   buying: '先に物件の購入を終えてください。',
   notBuying: 'いまは物件を買えません。',
+  nothingSelected: '買う物件を選んでください。',
   notSoldHere: 'その物件は、この駅のものではありません。',
   alreadyOwned: 'その物件には、もう持ち主がいます。',
   cannotAfford: '所持金が足りません。',
@@ -148,9 +149,22 @@ function start(root: HTMLElement): void {
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
       const reached = result.events.find((event) => event.type === 'destinationReached');
+      const bought = result.events.filter((event) => event.type === 'propertyBought');
       const described: Message = [];
       for (const event of result.events) {
         if (event.type === 'settlementHeld') settlement = event;
+        // まとめて買ったときは、物件ごとの文章の代わりに、最後の1件のところで合計を出す。
+        if (event.type === 'propertyBought' && bought.length > 1) {
+          if (event !== bought.at(-1)) continue;
+          if (described.length > 0) described.push(' ');
+          described.push(
+            `${state.presidents[event.president]!.name}社長は 物件${bought.length}件を 合計 ${formatMoney(
+              bought.reduce((sum, b) => sum + b.price, 0),
+            )} で買った。\n所持金は `,
+            balancePart(event.money),
+          );
+          continue;
+        }
         // 到着したときは、お祝いと援助金の文章だけにする(物件の窓は、演出のあとに開く)。
         if (reached && event.type === 'propertiesOffered') continue;
         const description = describe(event, state, names);
