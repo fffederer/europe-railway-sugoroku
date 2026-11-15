@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import type { Board } from '../board/types';
+import { yearMultiplier, type GameState } from './engine';
+import { monthly } from '../board/testing';
+import { confirm, newGame, play, roll, step, twoPresidents, valueSequence } from './testing';
+
+const MAN = 10_000;
+
+/**
+ * プラスマス・マイナスマスのある盤面。
+ *
+ *   P(プラス) - S(開始駅) - M(マイナス)
+ *               S - T(駅)
+ */
+const board: Board = {
+  startStationId: 'S',
+  squares: [
+    { id: 'S', kind: 'station', lat: 0, lon: 0, nameKana: 'S', nameEn: 'S' },
+    { id: 'T', kind: 'station', lat: 0, lon: 0, nameKana: 'T', nameEn: 'T' },
+    { id: 'P', kind: 'plus', lat: 0, lon: 0 },
+    { id: 'M', kind: 'minus', lat: 0, lon: 0 },
+  ],
+  links: [
+    { a: 'S', b: 'P' },
+    { a: 'S', b: 'M' },
+    { a: 'S', b: 'T' },
+  ],
+  squareAmounts: {
+    // 4月は候補が3つ。7月は夏で大きい。ほかの月は 10万円。
+    plus: monthly((m) =>
+      m === 4 ? [100 * MAN, 200 * MAN, 300 * MAN] : m === 7 ? [700 * MAN] : [10 * MAN],
+    ),
+    // 4月は候補が2つ。1月は冬で大きい。5月は補正で端数が出る金額。
+    minus: monthly((m) =>
+      m === 4 ? [50 * MAN, 150 * MAN] : m === 1 ? [1200 * MAN] : m === 5 ? [5 * MAN] : [10 * MAN],
+    ),
+    yearlyGrowth: 0.5,
+  },
+};
+
+/** 1年目の4月から months か月たった状態。 */
+const after = (months: number): GameState => ({
+  ...newGame(twoPresidents, 0, board),
+  elapsedMonths: months,
+});
+
+/** 乱数の値 0 は、サイコロでは出目1になる。 */
+const ROLL_ONE = 0;
+
+/** 出目1で `to` へ進んで止まる。draw は金額の抽選に使う乱数の値。 */
+const stopAt = (to: string, draw: number, from: GameState = after(0)) =>
+  play(valueSequence(ROLL_ONE, draw), [roll, step(to), confirm], from, board);
+
+describe('プラスマス', () => {
+  it('止まると、その月の候補から抽選した金額だけ所持金が増える', () => {
+    const { state, events } = stopAt('P', 0.5);
+    expect(state.presidents[0]!.money).toBe(1200 * MAN);
+    expect(events).toContainEqual({
+      type: 'moneyChanged',
+      president: 0,
+      cause: 'plusSquare',
+      amount: 200 * MAN,
+      money: 1200 * MAN,
+    });
+  });
+});
+
+describe('マイナスマス', () => {
+  it('止まると、その月の候補から抽選した金額だけ所持金が減る', () => {
+    const { state, events } = stopAt('M', 0.99);
+    expect(state.presidents[0]!.money).toBe(850 * MAN);
+    expect(events).toContainEqual({
+      type: 'moneyChanged',
+      president: 0,
+      cause: 'minusSquare',
+      amount: -150 * MAN,
+      money: 850 * MAN,
+    });
+  });
+});
+
+describe('月ごとの金額', () => {
+  it('金額は、止まった月の候補から決まる', () => {
+    // 1年目の7月(夏)のプラスマスと、1月(冬)のマイナスマス。
+    expect(stopAt('P', 0, after(3)).state.presidents[0]!.money).toBe(1700 * MAN);
+    expect(stopAt('M', 0, after(9)).state.presidents[0]!.money).toBe(-200 * MAN);
+  });
+
+  it('所持金はマイナスになりうる', () => {
+    const { state, events } = stopAt('M', 0, after(9));
+    expect(state.presidents[0]!.money).toBeLessThan(0);
+    expect(events).toContainEqual(expect.objectContaining({ amount: -1200 * MAN, money: -200 * MAN }));
+  });
+});
+
+describe('年数の補正値', () => {
+  it('1年目は、表の金額のまま', () => {
+    // 1年目の3月。
+    expect(yearMultiplier(board, after(11))).toBe(1);
+    expect(stopAt('P', 0, after(11)).state.presidents[0]!.money).toBe(1010 * MAN);
+  });
+
+  it('3月が終わるたびに上がり、金額に掛かる', () => {
+    // 2年目の4月は 1.5 倍、3年目の7月は 2 倍。
+    expect(yearMultiplier(board, after(12))).toBe(1.5);
+    expect(stopAt('P', 0, after(12)).state.presidents[0]!.money).toBe(1150 * MAN);
+    expect(yearMultiplier(board, after(27))).toBe(2);
+    expect(stopAt('P', 0, after(27)).state.presidents[0]!.money).toBe(2400 * MAN);
+    expect(stopAt('M', 0, after(12)).state.presidents[0]!.money).toBe(925 * MAN);
+  });
+
+  it('補正後の金額は、万円未満を四捨五入する', () => {
+    // 2年目の5月のマイナスマス: 5万円 × 1.5 = 7.5万円 → 8万円。
+    const { events } = stopAt('M', 0, after(13));
+    expect(events).toContainEqual(expect.objectContaining({ amount: -8 * MAN }));
+  });
+});
+
+describe('駅に止まったとき', () => {
+  it('所持金は変わらず、金額の抽選もしない', () => {
+    const { state, events } = stopAt('T', 0.5);
+    expect(state.presidents[0]!.money).toBe(1000 * MAN);
+    expect(events.some((e) => e.type === 'moneyChanged')).toBe(false);
+    // 乱数を使ったのは、サイコロの1回だけ。
+    expect(state.rngState).toBe(1);
+  });
+});
+
+describe('ほかの社長', () => {
+  it('止まった社長の所持金だけが変わり、次の社長の番になる', () => {
+    const { state, events } = stopAt('P', 0);
+    expect(state.presidents.map((p) => p.money)).toEqual([1100 * MAN, 1000 * MAN]);
+    expect(events.map((e) => e.type)).toEqual([
+      'diceRolled',
+      'stepped',
+      'moveConfirmed',
+      'moneyChanged',
+      'turnStarted',
+    ]);
+  });
+});

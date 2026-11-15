@@ -1,4 +1,4 @@
-import { neighborsOf, type Board, type SquareId } from '../board/types';
+import { MONEY_UNIT, neighborsOf, type Board, type Month, type SquareId } from '../board/types';
 import type { RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
@@ -60,6 +60,9 @@ export type Command =
   /** 歩数を使い切ったマスに止まる。 */
   | { type: 'confirmMove' };
 
+/** 所持金が増減した理由。 */
+export type MoneyCause = 'plusSquare' | 'minusSquare';
+
 export type RejectionReason =
   | 'alreadyRolled'
   | 'notRolled'
@@ -74,6 +77,8 @@ export type GameEvent =
   | { type: 'stepUndone'; from: SquareId; to: SquareId; remaining: number }
   /** president は行動順での番号(0始まり)。 */
   | { type: 'moveConfirmed'; president: number; from: SquareId; to: SquareId }
+  /** 所持金が増減した。amount は増減した金額(減ったときは負)、money は増減後の所持金。 */
+  | { type: 'moneyChanged'; president: number; cause: MoneyCause; amount: number; money: number }
   /** 次の社長の番になった。president は行動順での番号(0始まり)。 */
   | { type: 'turnStarted'; president: number }
   /** 全社長が1回ずつ行動して、新しい月が始まった。続けて turnStarted が返る。 */
@@ -145,11 +150,19 @@ function shuffle<T>(
 }
 
 /** いまが何年目の何月か。1年は4月に始まり、3月に終わる。 */
-export function calendar(state: GameState): { year: number; month: number } {
+export function calendar(state: GameState): { year: number; month: Month } {
   return {
     year: Math.floor(state.elapsedMonths / MONTHS_PER_YEAR) + 1,
-    month: ((state.elapsedMonths + FIRST_MONTH - 1) % MONTHS_PER_YEAR) + 1,
+    month: (((state.elapsedMonths + FIRST_MONTH - 1) % MONTHS_PER_YEAR) + 1) as Month,
   };
+}
+
+/**
+ * 年数の補正値。プラスマス・マイナスマスの金額に掛ける。
+ * 1年目は 1 で、毎年3月が終わるたびに、盤面データで決めた幅だけ上がる。
+ */
+export function yearMultiplier(board: Board, state: GameState): number {
+  return 1 + board.squareAmounts.yearlyGrowth * (calendar(state).year - 1);
 }
 
 /** 設定した年数が終わり、ゲームが終わっているか。 */
@@ -212,7 +225,7 @@ export function applyCommand(
     case 'step':
       return step(board, state, command.to);
     case 'confirmMove':
-      return confirmMove(state);
+      return confirmMove(board, state, random);
   }
 }
 
@@ -278,17 +291,44 @@ function undoStep(state: GameState, turn: MovingTurn): Result {
   };
 }
 
-function confirmMove(state: GameState): Result {
+function confirmMove(board: Board, state: GameState, random: RandomSource): Result {
   if (state.turn.phase !== 'moving') return rejected(state, 'notRolled');
   if (remainingSteps(state) > 0) return rejected(state, 'stepsRemaining');
   const president = state.currentIndex;
   const from = currentPresident(state).position;
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
-  const next = endTurn({ ...state, presidents });
+  const landed = landOnSquare(board, { ...state, presidents }, random);
+  const next = endTurn(landed.state);
   return {
     state: next.state,
-    events: [{ type: 'moveConfirmed', president, from, to }, ...next.events],
+    events: [{ type: 'moveConfirmed', president, from, to }, ...landed.events, ...next.events],
+  };
+}
+
+/**
+ * いまの番の社長が止まったマスの効果。
+ * プラスマスは所持金が増え、マイナスマスは減る。
+ * 金額は、その月の候補から抽選したものに年数の補正値を掛け、万円未満を四捨五入する。
+ */
+function landOnSquare(board: Board, state: GameState, random: RandomSource): Result {
+  const president = state.currentIndex;
+  const square = board.squares.find((s) => s.id === currentPresident(state).position);
+  if (square?.kind !== 'plus' && square?.kind !== 'minus') return { state, events: [] };
+  const candidates = board.squareAmounts[square.kind][calendar(state).month];
+  const drawn = random.next(state.rngState);
+  const base = candidates[Math.floor(drawn.value * candidates.length)]!;
+  const size = Math.round((base * yearMultiplier(board, state)) / MONEY_UNIT) * MONEY_UNIT;
+  const [cause, amount] =
+    square.kind === 'plus' ? (['plusSquare', size] as const) : (['minusSquare', -size] as const);
+  const money = currentPresident(state).money + amount;
+  return {
+    state: {
+      ...state,
+      rngState: drawn.state,
+      presidents: state.presidents.map((p, i) => (i === president ? { ...p, money } : p)),
+    },
+    events: [{ type: 'moneyChanged', president, cause, amount, money }],
   };
 }
 

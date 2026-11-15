@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadBundledBoard } from './bundled';
 import { neighborsOf, type Board, type Square } from './types';
+import { monthly } from './testing';
 import { validateBoard } from './validate';
 
 const station = (id: string): Square => ({
@@ -20,6 +21,11 @@ const sound: Board = {
     { a: 'A', b: 'B' },
     { a: 'B', b: 'C' },
   ],
+  squareAmounts: {
+    plus: monthly(() => [1_000_000, 2_000_000]),
+    minus: monthly(() => [1_000_000]),
+    yearlyGrowth: 0.25,
+  },
 };
 
 describe('盤面の整合性検証', () => {
@@ -78,6 +84,33 @@ describe('盤面の整合性検証', () => {
     };
     expect(validateBoard(board)).toEqual([{ code: 'coordinateOutOfRange', subject: 'B' }]);
   });
+
+  it('金額の候補がない月や、1万円に満たない金額を報告する', () => {
+    const { squareAmounts } = sound;
+    const board: Board = {
+      ...sound,
+      squareAmounts: {
+        ...squareAmounts,
+        plus: { ...squareAmounts.plus, 7: [] },
+        minus: { ...squareAmounts.minus, 1: [1_000_000, -500_000], 2: [9_999] },
+      },
+    };
+    expect(validateBoard(board)).toEqual([
+      { code: 'invalidSquareAmount', subject: 'plus-7' },
+      { code: 'invalidSquareAmount', subject: 'minus-1' },
+      { code: 'invalidSquareAmount', subject: 'minus-2' },
+    ]);
+  });
+
+  it('年数の補正値が上がる幅が負だと報告する', () => {
+    const board: Board = {
+      ...sound,
+      squareAmounts: { ...sound.squareAmounts, yearlyGrowth: -0.1 },
+    };
+    expect(validateBoard(board)).toEqual([
+      { code: 'invalidYearlyGrowth', subject: 'yearlyGrowth' },
+    ]);
+  });
 });
 
 describe('同梱の盤面データ', () => {
@@ -105,5 +138,23 @@ describe('同梱の盤面データ', () => {
     expect(degrees.some((d) => d >= 3)).toBe(true);
     // 連結なグラフで、路線の数がマスの数以上なら、環状の路線が必ずある。
     expect(board.links.length).toBeGreaterThanOrEqual(board.squares.length);
+  });
+
+  it('プラスマスの金額は夏に大きく、マイナスマスの金額は冬に大きい', () => {
+    const { plus, minus } = board.squareAmounts;
+    const average = (amounts: number[]): number =>
+      amounts.reduce((sum, a) => sum + a, 0) / amounts.length;
+    const summer = [6, 7, 8] as const;
+    const winter = [12, 1, 2] as const;
+    for (const s of summer) {
+      for (const w of winter) {
+        expect(average(plus[s])).toBeGreaterThan(average(plus[w]));
+        expect(average(minus[w])).toBeGreaterThan(average(minus[s]));
+      }
+    }
+  });
+
+  it('年数の補正値は毎年上がる', () => {
+    expect(board.squareAmounts.yearlyGrowth).toBeGreaterThan(0);
   });
 });

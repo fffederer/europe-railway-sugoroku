@@ -1,3 +1,4 @@
+import { monthly } from '../board/testing';
 import type { Board, Square } from '../board/types';
 import {
   applyCommand,
@@ -35,6 +36,11 @@ export const board: Board = {
     { a: 'E', b: 'F' },
     { a: 'F', b: 'B' },
   ],
+  squareAmounts: {
+    plus: monthly(() => [1_000_000]),
+    minus: monthly(() => [1_000_000]),
+    yearlyGrowth: 0,
+  },
 };
 
 /** 社長2人・5年の設定。 */
@@ -56,20 +62,34 @@ export function diceSequence(...faces: number[]): RandomSource {
   };
 }
 
+/** 決まった値(0以上1未満)を順に出す乱数源。状態は「次に出す値の番号」。 */
+export function valueSequence(...values: number[]): RandomSource {
+  return {
+    next(state) {
+      return { value: values[state % values.length]!, state: state + 1 };
+    },
+  };
+}
+
 /**
  * 新しいゲーム。行動順の抽選で乱数を使ったあと、乱数源の状態を 0 に戻すので、
  * diceSequence の出目は最初の1つから順に出る。
  */
-export function newGame(setup: GameSetup = twoPresidents, seed = 0): GameState {
-  return { ...startGame(board, setup, mulberry32, seed), rngState: 0 };
+export function newGame(setup: GameSetup = twoPresidents, seed = 0, onBoard: Board = board): GameState {
+  return { ...startGame(onBoard, setup, mulberry32, seed), rngState: 0 };
 }
 
 /** コマンドを順に渡し、最後の状態と、出来事の列をすべてつないだものを返す。 */
-export function play(random: RandomSource, commands: Command[], from: GameState = newGame()) {
+export function play(
+  random: RandomSource,
+  commands: Command[],
+  from: GameState = newGame(),
+  onBoard: Board = board,
+) {
   let state = from;
   const events: GameEvent[] = [];
   for (const command of commands) {
-    const result = applyCommand(board, state, command, random);
+    const result = applyCommand(onBoard, state, command, random);
     state = result.state;
     events.push(...result.events);
   }

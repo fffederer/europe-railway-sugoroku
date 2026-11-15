@@ -156,6 +156,14 @@ function describe(
     case 'moveConfirmed':
       // 止まったことは地図で分かるので、案内しない。次の番の案内が続く。
       return null;
+    case 'moneyChanged': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      const change =
+        event.cause === 'plusSquare'
+          ? `プラスマス! ${name}は ${formatMoney(event.amount)} を手に入れました。`
+          : `マイナスマス… ${name}は ${formatMoney(-event.amount)} を失いました。`;
+      return `${change}所持金は ${formatMoney(event.money)} です。`;
+    }
     case 'turnStarted':
       return turnMessage(state.presidents[event.president]!);
     case 'monthStarted':

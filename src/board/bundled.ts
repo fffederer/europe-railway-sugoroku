@@ -1,4 +1,12 @@
-import type { Board, Link, PlainSquare, Square, StationSquare } from './types';
+import {
+  MONEY_UNIT,
+  type Board,
+  type Link,
+  type PlainSquare,
+  type Square,
+  type SquareAmounts,
+  type StationSquare,
+} from './types';
 import { validateBoard } from './validate';
 
 /**
@@ -43,7 +51,52 @@ const SEGMENTS: SegmentDef[] = [
   { from: 'lyon', to: 'marseille', between: ['plus', 'minus'] },
 ];
 
-function buildBoard(startStationId: string, stations: StationDef[], segments: SegmentDef[]): Board {
+/** 万円で書いた金額の並びを、円に直す。 */
+const man = (...amounts: number[]): number[] => amounts.map((a) => a * MONEY_UNIT);
+
+/**
+ * プラスマス・マイナスマスの金額(万円で書く)。遊びながら調整する。
+ * プラスは夏(6〜8月)に大きく、マイナスは冬(12〜2月)に大きい。
+ */
+const SQUARE_AMOUNTS: SquareAmounts = {
+  plus: {
+    4: man(200, 300, 400, 500),
+    5: man(300, 400, 500, 700),
+    6: man(600, 800, 1000, 1300),
+    7: man(1000, 1400, 1800, 2400),
+    8: man(1200, 1600, 2000, 2800),
+    9: man(500, 700, 900, 1100),
+    10: man(300, 400, 500, 700),
+    11: man(200, 300, 400, 500),
+    12: man(100, 200, 300, 400),
+    1: man(100, 150, 200, 300),
+    2: man(100, 150, 200, 300),
+    3: man(200, 300, 400, 500),
+  },
+  minus: {
+    4: man(100, 200, 300, 400),
+    5: man(100, 150, 200, 300),
+    6: man(50, 100, 150, 200),
+    7: man(50, 100, 150, 200),
+    8: man(50, 100, 150, 200),
+    9: man(100, 200, 300, 400),
+    10: man(200, 300, 400, 600),
+    11: man(400, 600, 800, 1000),
+    12: man(800, 1200, 1600, 2000),
+    1: man(1200, 1600, 2000, 2800),
+    2: man(1000, 1400, 1800, 2400),
+    3: man(300, 500, 700, 900),
+  },
+  // 1年目は 1 倍、2年目は 1.25 倍、…と毎年上がる。
+  yearlyGrowth: 0.25,
+};
+
+function buildBoard(
+  startStationId: string,
+  stations: StationDef[],
+  segments: SegmentDef[],
+  squareAmounts: SquareAmounts,
+): Board {
   const squares: Square[] = stations.map((s) => ({ ...s, kind: 'station' }));
   const links: Link[] = [];
   const byId = new Map(stations.map((s) => [s.id, s]));
@@ -72,12 +125,12 @@ function buildBoard(startStationId: string, stations: StationDef[], segments: Se
     links.push({ a: previous, b: to });
   }
 
-  return { startStationId, squares, links };
+  return { startStationId, squares, links, squareAmounts };
 }
 
 /** 同梱の盤面を読み込む。読み込む時点で整合性を検証し、問題があれば例外を投げる。 */
 export function loadBundledBoard(): Board {
-  const board = buildBoard(START_STATION_ID, STATIONS, SEGMENTS);
+  const board = buildBoard(START_STATION_ID, STATIONS, SEGMENTS, SQUARE_AMOUNTS);
   const problems = validateBoard(board);
   if (problems.length > 0) {
     const list = problems.map((p) => `${p.code}: ${p.subject}`).join(', ');

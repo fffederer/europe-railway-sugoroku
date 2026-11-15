@@ -1,4 +1,4 @@
-import { neighborsOf, type Board } from './types';
+import { MONEY_UNIT, MONTHS, neighborsOf, type Board } from './types';
 
 export type BoardProblem = {
   code:
@@ -10,8 +10,10 @@ export type BoardProblem = {
     | 'duplicateLink'
     | 'unreachableSquare'
     | 'missingStationName'
-    | 'coordinateOutOfRange';
-  /** 問題のあるマスの ID、または路線の両端("a-b")。 */
+    | 'coordinateOutOfRange'
+    | 'invalidSquareAmount'
+    | 'invalidYearlyGrowth';
+  /** 問題のあるマスの ID、路線の両端("a-b")、または金額の表の場所("plus-7" は7月のプラスマス)。 */
   subject: string;
 };
 
@@ -48,6 +50,20 @@ export function validateBoard(board: Board): BoardProblem[] {
     const key = a < b ? `${a}\n${b}` : `${b}\n${a}`;
     if (seenLinks.has(key)) problems.push({ code: 'duplicateLink', subject });
     seenLinks.add(key);
+  }
+
+  const { squareAmounts } = board;
+  for (const kind of ['plus', 'minus'] as const) {
+    for (const month of MONTHS) {
+      const candidates = squareAmounts[kind][month];
+      // 候補のない月は抽選できない。金額は増減の大きさで、万円未満に丸めても 0 にならない額にする。
+      if (candidates.length === 0 || candidates.some((a) => !Number.isFinite(a) || a < MONEY_UNIT)) {
+        problems.push({ code: 'invalidSquareAmount', subject: `${kind}-${month}` });
+      }
+    }
+  }
+  if (!Number.isFinite(squareAmounts.yearlyGrowth) || squareAmounts.yearlyGrowth < 0) {
+    problems.push({ code: 'invalidYearlyGrowth', subject: 'yearlyGrowth' });
   }
 
   const start = board.squares.find((s) => s.id === board.startStationId);

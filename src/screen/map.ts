@@ -97,9 +97,16 @@ export function createBoardMap(board: Board): BoardMap {
         class: `square square-${square.kind}`,
         cx: x,
         cy: y,
-        r: square.kind === 'station' ? 9 : 6,
+        r: square.kind === 'station' ? 9 : 7,
       }),
     );
+    // プラスマス・マイナスマスは、色だけでなく記号でも見分けられるようにする。
+    const sign = SIGNS[square.kind];
+    if (sign) {
+      const mark = svgElement('text', { class: 'square-sign', x, y });
+      mark.textContent = sign;
+      squares.append(mark);
+    }
     if (square.kind === 'station') {
       const others = board.squares.filter((s) => s.id !== square.id).map((s) => pointOf(s.id));
       labels.append(stationLabel(square, { x, y }, others));
@@ -110,6 +117,8 @@ export function createBoardMap(board: Board): BoardMap {
 
   return { svg, overlay, pointOf };
 }
+
+const SIGNS: Partial<Record<Square['kind'], string>> = { plus: '+', minus: '−' };
 
 /**
  * 駅名をカタカナと英語名の2行で併記する。
