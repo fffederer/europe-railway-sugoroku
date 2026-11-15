@@ -125,7 +125,7 @@ export function createSetupScreen(
       const name = document.createElement('input');
       name.type = 'text';
       name.value = row.name;
-      name.maxLength = 8;
+      name.maxLength = 6;
       name.setAttribute('aria-label', `社長${i + 1}の名前`);
       name.addEventListener('input', () => {
         row.name = name.value;
