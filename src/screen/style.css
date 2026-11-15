@@ -1306,7 +1306,7 @@ button.buy:disabled {
   gap: 10px;
   width: min(560px, 100%);
   padding: 18px 28px 20px;
-  border: 6px solid var(--destination);
+  border: 6px solid var(--roulette-color);
   border-radius: 24px;
   background: rgba(255, 253, 245, 0.97);
   box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
@@ -1339,9 +1339,9 @@ button.buy:disabled {
   right: 0;
   left: 0;
   height: var(--reel-row);
-  border-top: 3px solid var(--destination);
-  border-bottom: 3px solid var(--destination);
-  background: rgba(230, 0, 126, 0.07);
+  border-top: 3px solid var(--roulette-color);
+  border-bottom: 3px solid var(--roulette-color);
+  background: color-mix(in srgb, var(--roulette-color) 8%, transparent);
 }
 
 .roulette-reel::after {
@@ -1397,12 +1397,12 @@ button.buy:disabled {
 }
 
 .roulette.is-decided .roulette-reel {
-  border-color: var(--destination);
+  border-color: var(--roulette-color);
   box-shadow: 0 0 0 5px #ffd54a;
 }
 
 .roulette.is-decided .roulette-row:nth-child(2) {
-  color: var(--destination);
+  color: var(--roulette-color);
   animation: roulette-decided 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
@@ -1428,4 +1428,41 @@ button.buy:disabled {
 /* 上部の窓とメッセージ欄は、演出の暗い幕の上に出す(到着のお祝いの文章を読めるようにする)。 */
 .hud {
   z-index: 6;
+}
+
+/* ルーレットの色。目的地は目的地の色、プラスマスは青、マイナスマスは赤。 */
+.roulette {
+  --roulette-color: var(--destination);
+}
+
+.roulette-plus {
+  --roulette-color: var(--plus);
+}
+
+.roulette-minus {
+  --roulette-color: var(--minus);
+}
+
+/* プラスマス・マイナスマスのルーレットは、何度も出るので小さめにする。 */
+.roulette-plus .roulette-box,
+.roulette-minus .roulette-box {
+  gap: 6px;
+  width: min(380px, 100%);
+  padding: 12px 20px 14px;
+}
+
+.roulette-plus .roulette-box p,
+.roulette-minus .roulette-box p {
+  font-size: 22px;
+}
+
+.roulette-plus .roulette-reel,
+.roulette-minus .roulette-reel {
+  --reel-row: 48px;
+}
+
+.roulette-plus .roulette-box .roulette-row,
+.roulette-minus .roulette-box .roulette-row {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
 }

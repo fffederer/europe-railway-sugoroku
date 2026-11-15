@@ -11,6 +11,7 @@ import {
   isOver,
   monopolistOf,
   remainingSteps,
+  squareAmountCandidates,
   standings,
   startGame,
   type Command,
@@ -130,7 +131,7 @@ function start(root: HTMLElement): void {
 
     const dispatch = (command: Command): void => {
       if (busy) return;
-      const previousDestination = state.destination;
+      const before = state;
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
       const reached = result.events.find((event) => event.type === 'destinationReached');
@@ -167,6 +168,28 @@ function start(root: HTMLElement): void {
 
       // 演出を順に出してから、新しい状態を描く。
       const effects: ((done: () => void) => void)[] = [];
+      for (const event of result.events) {
+        if (event.type !== 'moneyChanged') continue;
+        if (event.cause !== 'plusSquare' && event.cause !== 'minusSquare') continue;
+        // 止まるまで金額が分からないよう、新しい状態はルーレットのあとで描く。
+        const kind = event.cause === 'plusSquare' ? 'plus' : 'minus';
+        const sign = kind === 'plus' ? '＋' : '－';
+        const label = (amount: number): string => `${sign}${formatMoney(amount)}`;
+        effects.push((done) =>
+          playRoulette(
+            mapArea,
+            {
+              kind,
+              heading: kind === 'plus' ? 'プラスマス！' : 'マイナスマス…',
+              // 候補は、止まる前(コマンドを渡す前)の月と年数の補正値で決まる。
+              candidates: [...new Set(squareAmountCandidates(board, before, kind).map(label))],
+              chosen: label(Math.abs(event.amount)),
+              result: kind === 'plus' ? 'を手に入れた！' : 'を失った…',
+            },
+            done,
+          ),
+        );
+      }
       if (reached) {
         const reward = result.events.find(
           (event) => event.type === 'moneyChanged' && event.cause === 'destinationReward',
@@ -196,9 +219,13 @@ function start(root: HTMLElement): void {
           mapArea.querySelector('.buying')?.remove();
           playRoulette(
             mapArea,
-            '次の目的地は…',
-            candidateNames(previousDestination),
-            squareName(chosen.destination),
+            {
+              kind: 'destination',
+              heading: '次の目的地は…',
+              candidates: candidateNames(before.destination),
+              chosen: squareName(chosen.destination),
+              result: 'に決定！',
+            },
             done,
           );
         });
@@ -268,9 +295,13 @@ function start(root: HTMLElement): void {
     gameMap.centerOn(board.startStationId);
     playRoulette(
       mapArea,
-      '最初の目的地は…',
-      candidateNames(board.startStationId),
-      squareName(state.destination),
+      {
+        kind: 'destination',
+        heading: '最初の目的地は…',
+        candidates: candidateNames(board.startStationId),
+        chosen: squareName(state.destination),
+        result: 'に決定！',
+      },
       () => {
         busy = false;
         render();

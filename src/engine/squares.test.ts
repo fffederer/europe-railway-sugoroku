@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '../board/types';
-import { yearMultiplier, type GameState } from './engine';
+import { squareAmountCandidates, yearMultiplier, type GameState } from './engine';
 import { monthly } from '../board/testing';
 import {
   confirm,
@@ -148,5 +148,27 @@ describe('ほかの社長', () => {
       'moneyChanged',
       'turnStarted',
     ]);
+  });
+});
+
+describe('金額の候補', () => {
+  it('その月の候補に年数の補正値を掛け、万円未満を四捨五入したものになる', () => {
+    // 1年目の4月は 1 倍。
+    expect(squareAmountCandidates(board, after(0), 'plus')).toEqual([100 * MAN, 200 * MAN, 300 * MAN]);
+    expect(squareAmountCandidates(board, after(0), 'minus')).toEqual([50 * MAN, 150 * MAN]);
+    // 2年目の4月は 1.5 倍。
+    expect(squareAmountCandidates(board, after(12), 'plus')).toEqual([150 * MAN, 300 * MAN, 450 * MAN]);
+    // 2年目の5月のマイナスは 5万円×1.5 = 7万5000円で、8万円になる。
+    expect(squareAmountCandidates(board, after(13), 'minus')).toEqual([8 * MAN]);
+  });
+
+  it('止まったときに増減する金額は、候補のどれかになる', () => {
+    for (const draw of [0, 0.5, 0.99]) {
+      const { events } = stopAt('P', draw, after(12));
+      const changed = events.find((e) => e.type === 'moneyChanged');
+      expect(squareAmountCandidates(board, after(12), 'plus')).toContain(
+        changed?.type === 'moneyChanged' ? changed.amount : null,
+      );
+    }
   });
 });

@@ -247,6 +247,20 @@ export function yearMultiplier(board: Board, state: GameState): number {
   return 1 + board.squareAmounts.yearlyGrowth * (calendar(state).year - 1);
 }
 
+/**
+ * いまプラスマス・マイナスマスに止まったときに増減する金額の候補(金額の大きさ)。
+ * その月の候補に年数の補正値を掛け、万円未満を四捨五入したもの。止まると、この中から1つを抽選する。
+ */
+export function squareAmountCandidates(
+  board: Board,
+  state: GameState,
+  kind: 'plus' | 'minus',
+): number[] {
+  return board.squareAmounts[kind][calendar(state).month].map((amount) =>
+    adjustForYear(board, state, amount),
+  );
+}
+
 /** 設定した年数が終わり、ゲームが終わっているか。 */
 export function isOver(state: GameState): boolean {
   return state.turn.phase === 'gameOver';
@@ -570,14 +584,14 @@ function changeMoney(state: GameState, cause: MoneyCause, amount: number): Resul
 /**
  * いまの番の社長が止まったマスの効果。
  * プラスマスは所持金が増え、マイナスマスは減る。
- * 金額は、その月の候補から抽選したものに年数の補正値を掛け、万円未満を四捨五入する。
+ * 金額は、その月の候補(squareAmountCandidates)から抽選する。
  */
 function landOnSquare(board: Board, state: GameState, random: RandomSource): Result {
   const square = board.squares.find((s) => s.id === currentPresident(state).position);
   if (square?.kind !== 'plus' && square?.kind !== 'minus') return { state, events: [] };
-  const candidates = board.squareAmounts[square.kind][calendar(state).month];
+  const candidates = squareAmountCandidates(board, state, square.kind);
   const drawn = pickOne(candidates, random, state.rngState);
-  const size = adjustForYear(board, state, drawn.item);
+  const size = drawn.item;
   const drawnState = { ...state, rngState: drawn.rngState };
   return square.kind === 'plus'
     ? changeMoney(drawnState, 'plusSquare', size)

@@ -2,7 +2,8 @@ import { MONEY_UNIT } from '../board/types';
 import { formatMoney } from './money';
 
 /**
- * 地図の上に重ねる演出。目的地に着いたときのお祝いと、次の目的地を決めるルーレット。
+ * 地図の上に重ねる演出。目的地に着いたときのお祝いと、
+ * 次の目的地やプラスマス・マイナスマスの金額を決めるルーレット。
  * どちらも見た目だけのもので、結果はエンジンが決めている。押すと先へ進める。
  * 動きを減らす設定の利用者には、動きを省いて結果だけを出す。
  */
@@ -209,37 +210,52 @@ function startSky(canvas: HTMLCanvasElement): () => void {
   return () => window.cancelAnimationFrame(frame);
 }
 
-/** リールが止まるまでに、上から入ってくる駅名の数。 */
-const REEL_STEPS = 22;
-const REEL_FIRST_MILLISECONDS = 55;
+const REEL_FIRST_MILLISECONDS = 50;
 /** 1つ進むごとに、次が入ってくるまでの時間をこの倍率で延ばす(だんだん遅くなる)。 */
 const REEL_SLOWDOWN = 1.1;
-const DECIDED_MILLISECONDS = 2000;
 
 /**
- * 目的地を決めるルーレット。画面の中央の3段のリールを、候補の駅名が上から下へ流れ、
- * だんだん遅くなって、中段に chosen が来たところで止まる。
- * heading は「次の目的地は…」などの見出し、candidates は候補の駅名。
+ * ルーレットの種類ごとの長さ。steps はリールが止まるまでに上から入ってくる候補の数、
+ * decidedMilliseconds は止まったあとに結果を見せておく時間。
+ * 目的地は約3秒かけて回す。プラスマス・マイナスマスは何度も止まるので、1秒足らずで止め、結果を見せる時間も短くする。
  */
-export function playRoulette(
-  host: HTMLElement,
-  heading: string,
-  candidates: string[],
-  chosen: string,
-  onDone: () => void,
-): void {
+const REEL_PACES = {
+  destination: { steps: 22, decidedMilliseconds: 2000 },
+  plus: { steps: 9, decidedMilliseconds: 650 },
+  minus: { steps: 9, decidedMilliseconds: 650 },
+} as const;
+
+/**
+ * ルーレットに出す内容。kind は何を決めるか(目的地、プラスマスの金額、マイナスマスの金額)。
+ * heading は見出し、candidates は候補、chosen は決まったもの、result は止まったあとに出す文。
+ */
+export type Roulette = {
+  kind: keyof typeof REEL_PACES;
+  heading: string;
+  candidates: string[];
+  chosen: string;
+  result: string;
+};
+
+/**
+ * ルーレット。画面の中央の3段のリールを、候補が上から下へ流れ、
+ * だんだん遅くなって、中段に chosen が来たところで止まる。
+ */
+export function playRoulette(host: HTMLElement, roulette: Roulette, onDone: () => void): void {
+  const { kind, heading, candidates, chosen, result } = roulette;
+  const { steps, decidedMilliseconds } = REEL_PACES[kind];
   const layer = document.createElement('div');
-  layer.className = 'roulette';
+  layer.className = `roulette roulette-${kind}`;
   layer.setAttribute('role', 'status');
   const reel = document.createElement('div');
   reel.className = 'roulette-reel';
   const box = document.createElement('div');
   box.className = 'roulette-box';
-  box.append(paragraph('roulette-heading', heading), reel, paragraph('roulette-result', 'に決定！'));
+  box.append(paragraph('roulette-heading', heading), reel, paragraph('roulette-result', result));
   layer.append(box, paragraph('effect-skip', '押すと先へ進みます'));
   host.append(layer);
 
-  // 上下の段には、決まった駅とは別の駅名を出す。直前と同じ駅名は続けない。
+  // 上下の段には、決まったものとは別の候補を出す。直前と同じ候補は続けない。
   const fillers = candidates.filter((name) => name !== chosen);
   let lastFiller = '';
   const filler = (): string => {
@@ -249,7 +265,7 @@ export function playRoulette(
   };
 
   /**
-   * リールに駅名を並べる(上の段から順)。rollMilliseconds を渡すと、1段分だけ上から流れ込む。
+   * リールに候補を並べる(上の段から順)。rollMilliseconds を渡すと、1段分だけ上から流れ込む。
    * 流れ込むときは、下へ出ていく段も含めた4つを渡す。
    */
   const show = (names: string[], rollMilliseconds?: number): void => {
@@ -273,13 +289,13 @@ export function playRoulette(
     layer.remove();
     onDone();
   };
-  /** middle を中段にして止める。上下の段は、止まったときに見えていた駅名のまま。 */
+  /** chosen を中段にして止める。上下の段には top と bottom を出す。 */
   const decide = (top: string, bottom: string): void => {
     decided = true;
     window.clearTimeout(timer);
     show([top, chosen, bottom]);
     layer.classList.add('is-decided');
-    timer = window.setTimeout(finish, DECIDED_MILLISECONDS);
+    timer = window.setTimeout(finish, decidedMilliseconds);
   };
   // 回っている間に押すと止まり、止まったあとに押すと閉じる。
   layer.addEventListener('click', () => (decided ? finish() : decide(filler(), filler())));
@@ -289,15 +305,15 @@ export function playRoulette(
     return;
   }
 
-  // 見えている3段(上・中・下)。1つ進むごとに、上から新しい駅名が入り、下の段が出ていく。
+  // 見えている3段(上・中・下)。1つ進むごとに、上から新しい候補が入り、下の段が出ていく。
   let visible = [filler(), filler(), filler()];
   const spin = (step: number, wait: number): void => {
-    if (step >= REEL_STEPS) {
+    if (step >= steps) {
       decide(visible[0]!, visible[2]!);
       return;
     }
-    // 最後から2つ目に決まった駅を入れると、最後の1つが入ったときに中段へ来る。
-    const entering = step === REEL_STEPS - 2 ? chosen : filler();
+    // 最後から2つ目に決まったものを入れると、最後の1つが入ったときに中段へ来る。
+    const entering = step === steps - 2 ? chosen : filler();
     show([entering, ...visible], wait);
     visible = [entering, visible[0]!, visible[1]!];
     timer = window.setTimeout(() => spin(step + 1, wait * REEL_SLOWDOWN), wait);
