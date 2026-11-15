@@ -694,7 +694,7 @@ button.restart {
   --hud-ink: #14213d;
   --hud-paper: rgba(255, 253, 245, 0.95);
   /* メッセージ欄と行動の窓の枠。窓の地の色を少し濃くした色。 */
-  --hud-frame: #c2b48a;
+  --hud-frame: #d1c5a0;
   --hud-window-width: 720px;
   --hud-window-height: 132px;
   position: absolute;
