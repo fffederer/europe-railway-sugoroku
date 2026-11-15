@@ -45,7 +45,7 @@ export function renderHud(
   hud.replaceChildren(statusWindow(state), bottom);
 }
 
-const TUMBLE_MILLISECONDS = 900;
+const TUMBLE_MILLISECONDS = 500;
 const TUMBLE_FACE_MILLISECONDS = 90;
 
 /**
