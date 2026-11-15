@@ -103,9 +103,10 @@ function start(root: HTMLElement): void {
       for (const event of result.events) {
         const description = describe(event, state, squareName);
         if (description === null) continue;
-        // 番の案内・次の目的地・月の変わり目は、前に文章があれば行を改めて出す。
+        // 番の案内・援助金・次の目的地・月の変わり目は、前に文章があれば行を改めて出す。
         const ownLine =
           event.type === 'turnStarted' ||
+          (event.type === 'moneyChanged' && event.cause === 'destinationReward') ||
           event.type === 'destinationChosen' ||
           event.type === 'monthStarted';
         if (described.length > 0) described.push(ownLine ? '\n' : ' ');
@@ -185,9 +186,9 @@ function describe(
       const change = changePart(event.amount);
       const balance = balancePart(event.money);
       const texts: Record<typeof event.cause, Message> = {
-        plusSquare: [`プラスマス！ ${name}は `, change, ' を手に入れた。所持金は ', balance],
-        minusSquare: [`マイナスマス… ${name}は `, change, ' を失った。所持金は ', balance],
-        destinationReward: ['援助金 ', change, ' を受け取りました。所持金は ', balance, ' です。'],
+        plusSquare: [`プラスマス！ ${name}は `, change, ' を手に入れた。\n所持金は ', balance],
+        minusSquare: [`マイナスマス… ${name}は `, change, ' を失った。\n所持金は ', balance],
+        destinationReward: ['援助金 ', change, ' を受け取りました。\n所持金は ', balance, ' です。'],
       };
       return texts[event.cause];
     }
@@ -309,7 +310,7 @@ const VISIBLE_HALF_WIDTH = 460;
 const VISIBLE_HALF_HEIGHT = 250;
 /** 目的地の方向を示す印を置く、中心からの距離の上限。 */
 const POINTER_HALF_WIDTH = 430;
-const POINTER_HALF_HEIGHT = 215;
+const POINTER_HALF_HEIGHT = 170;
 
 /**
  * 目的地が見えていないときに出す、目的地の方向を示す印。

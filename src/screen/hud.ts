@@ -34,7 +34,7 @@ export function renderHud(
     hud.replaceChildren();
     return;
   }
-  // 帯・メッセージ欄・行動の窓の枠は、番の社長の色。
+  // 上部の帯の枠は、番の社長の色。
   hud.style.setProperty('--president-color', colorCode(currentPresident(state).color));
 
   const bottom = document.createElement('div');
