@@ -5,9 +5,9 @@ const UNITS: [name: string, yen: number][] = [
   ['万', 10_000],
 ];
 
-/** 金額(円)を「99兆9999億9990万円」「1億1250万円」の形で表す。 */
+/** 金額(円)を「99兆9999億9990万円」「1億1250万円」の形で表す。マイナスは「－550万円」。 */
 export function formatMoney(yen: number): string {
-  const sign = yen < 0 ? '-' : '';
+  const sign = yen < 0 ? '－' : '';
   let rest = Math.abs(yen);
   let text = '';
   for (const [name, unit] of UNITS) {
@@ -16,4 +16,13 @@ export function formatMoney(yen: number): string {
     if (count > 0) text += `${count}${name}`;
   }
   return `${sign}${text === '' ? '0万' : text}円`;
+}
+
+/** 所持金の表示。マイナスのときは赤文字にする。 */
+export function moneyElement(className: string, yen: number): HTMLSpanElement {
+  const element = document.createElement('span');
+  element.className = className;
+  if (yen < 0) element.classList.add('money-negative');
+  element.textContent = formatMoney(yen);
+  return element;
 }

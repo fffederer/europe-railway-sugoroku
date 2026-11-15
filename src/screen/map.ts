@@ -9,6 +9,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const WIDTH = 1000;
 const HEIGHT = 760;
 const PADDING = 80;
+/** 盤面の外側に描いておく地図の幅。 */
+const SURROUNDINGS = 1200;
 
 type Atlas = Topology<{ countries: GeometryCollection; land: GeometryCollection }>;
 
@@ -18,8 +20,10 @@ export type BoardMap = {
   svg: SVGSVGElement;
   /** 社長や移動経路など、状態に応じて描き直すものを置く層。 */
   overlay: SVGGElement;
-  /** マスの画面上の位置。 */
+  /** マスの地図上の位置。 */
   pointOf(id: SquareId): Point;
+  /** マスが表示の中心に来るように、地図を動かす。 */
+  centerOn(id: SquareId): void;
 };
 
 export function svgElement<K extends keyof SVGElementTagNameMap>(
@@ -52,9 +56,10 @@ export function createBoardMap(board: Board): BoardMap {
       ],
       extent,
     )
+    // 地図は番の社長を中心に動くので、盤面の外側も広めに描いておく。
     .clipExtent([
-      [0, 0],
-      [WIDTH, HEIGHT],
+      [-SURROUNDINGS, -SURROUNDINGS],
+      [WIDTH + SURROUNDINGS, HEIGHT + SURROUNDINGS],
     ]);
 
   const points = new Map<SquareId, Point>();
@@ -75,14 +80,30 @@ export function createBoardMap(board: Board): BoardMap {
     role: 'img',
     'aria-label': 'ヨーロッパの地図と盤面',
   });
-  svg.append(svgElement('rect', { class: 'sea', width: WIDTH, height: HEIGHT }));
+  // 海は動かさず、表示の全体を覆う。
+  svg.append(
+    svgElement('rect', {
+      class: 'sea',
+      x: -SURROUNDINGS,
+      y: -SURROUNDINGS,
+      width: WIDTH + SURROUNDINGS * 2,
+      height: HEIGHT + SURROUNDINGS * 2,
+    }),
+  );
 
   const geography = svgElement('g', { class: 'geography' });
   const links = svgElement('g', { class: 'links' });
   const squares = svgElement('g', { class: 'squares' });
   const labels = svgElement('g', { class: 'labels' });
   const overlay = svgElement('g', { class: 'overlay' });
-  svg.append(geography, links, squares, labels, overlay);
+  // 地図の全体をまとめて動かす層。
+  const camera = svgElement('g', { class: 'camera' });
+  camera.append(geography, links, squares, labels, overlay);
+  svg.append(camera);
+  const centerOn = (id: SquareId): void => {
+    const { x, y } = pointOf(id);
+    camera.style.transform = `translate(${WIDTH / 2 - x}px, ${HEIGHT / 2 - y}px)`;
+  };
 
   for (const link of board.links) {
     const a = pointOf(link.a);
@@ -112,7 +133,7 @@ export function createBoardMap(board: Board): BoardMap {
 
   void drawGeography(geography, geoPath(projection));
 
-  return { svg, overlay, pointOf };
+  return { svg, overlay, pointOf, centerOn };
 }
 
 /** マスの中心から描く記号の線。プラスは「+」、マイナスは「−」。 */

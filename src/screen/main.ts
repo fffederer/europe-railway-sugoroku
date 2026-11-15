@@ -23,7 +23,8 @@ import { colorCode } from './colors';
 import { createHud, renderHud, tumbleDie } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
-import { formatMoney } from './money';
+import { balancePart, changePart, renderMessage, type Message } from './message';
+import { moneyElement } from './money';
 import { createSetupScreen, defaultSetup } from './setup';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
@@ -57,15 +58,8 @@ function start(root: HTMLElement): void {
   const squareName = (id: SquareId): string => {
     const square = squaresById.get(id);
     if (!square) return id;
-    return square.kind === 'station'
-      ? `${square.nameKana} / ${square.nameEn}`
-      : KIND_NAMES[square.kind];
-  };
-
-  /** 幅の限られた場所に出す短い名前。駅はカタカナ名だけにする。 */
-  const shortName = (id: SquareId): string => {
-    const square = squaresById.get(id);
-    return square?.kind === 'station' ? square.nameKana : squareName(id);
+    // 英語名を併記するのは地図の上の駅名だけで、ほかはカタカナ名だけを出す。
+    return square.kind === 'station' ? square.nameKana : KIND_NAMES[square.kind];
   };
 
   // 地図は最初のゲームで作り、以後のゲームでも使い回す。
@@ -91,9 +85,10 @@ function start(root: HTMLElement): void {
     root.replaceChildren(mapArea, panel);
 
     let state = startGame(board, setup, mulberry32, Date.now() >>> 0);
-    let message =
+    let message: Message = [
       `行動順が決まりました。最初の目的地は「${squareName(state.destination)}」です。\n` +
-      turnMessage(currentPresident(state));
+        turnMessage(currentPresident(state)),
+    ];
     // 地図の上のメッセージ欄は、メッセージが変わってから次の操作(1歩進むなど)が始まるまで出す。
     let messageOnMap = true;
 
@@ -104,16 +99,19 @@ function start(root: HTMLElement): void {
       if (rolling) return;
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
-      let described = '';
+      const described: Message = [];
       for (const event of result.events) {
         const description = describe(event, state, squareName);
         if (description === null) continue;
-        // 番の案内と次の目的地は、前に文章があれば行を改めて出す。
-        const ownLine = event.type === 'turnStarted' || event.type === 'destinationChosen';
-        const separator = described === '' ? '' : ownLine ? '\n' : ' ';
-        described += separator + description;
+        // 番の案内・次の目的地・月の変わり目は、前に文章があれば行を改めて出す。
+        const ownLine =
+          event.type === 'turnStarted' ||
+          event.type === 'destinationChosen' ||
+          event.type === 'monthStarted';
+        if (described.length > 0) described.push(ownLine ? '\n' : ' ');
+        described.push(...description);
       }
-      if (described !== '') message = described;
+      if (described.length > 0) message = described;
       messageOnMap = !result.events.every(isMidMoveStep);
       if (result.events.some((event) => event.type === 'diceRolled')) {
         rolling = true;
@@ -128,9 +126,10 @@ function start(root: HTMLElement): void {
 
     const render = (): void => {
       renderOverlay(gameMap, state, board, dispatch);
+      // 番の社長がいるマスが、いつも地図の中心に来るようにする。
+      gameMap.centerOn(currentSquare(state));
       const destination = {
-        name: shortName(state.destination),
-        fullName: squareName(state.destination),
+        name: squareName(state.destination),
         distance: distanceToDestination(board, state, currentSquare(state)),
       };
       renderHud(hud, state, destination, messageOnMap ? message : null, dispatch);
@@ -165,42 +164,47 @@ function describe(
   event: GameEvent,
   state: GameState,
   squareName: (id: SquareId) => string,
-): string | null {
+): Message | null {
   switch (event.type) {
     case 'diceRolled':
-      return `${event.value} が出ました。進む方向を選んでください。`;
+      return [`${event.value} が出ました。進む方向を選んでください。`];
     case 'stepped':
-      return event.remaining > 0
-        ? `あと ${event.remaining} 歩。`
-        : `「${squareName(event.to)}」に止まれます。確定してください。`;
+      return [
+        event.remaining > 0
+          ? `あと ${event.remaining} 歩。`
+          : `「${squareName(event.to)}」に止まれます。確定してください。`,
+      ];
     case 'stepUndone':
-      return `1歩戻しました。あと ${event.remaining} 歩。`;
+      return [`1歩戻しました。あと ${event.remaining} 歩。`];
     case 'moveConfirmed':
       // 止まったことは地図で分かるので、案内しない。次の番の案内が続く。
       return null;
     case 'moneyChanged': {
       const name = `${state.presidents[event.president]!.name}社長`;
-      const changes: Record<typeof event.cause, string> = {
-        plusSquare: `プラスマス! ${name}は ${formatMoney(event.amount)} を手に入れました。`,
-        minusSquare: `マイナスマス… ${name}は ${formatMoney(-event.amount)} を失いました。`,
-        destinationReward: `援助金 ${formatMoney(event.amount)} を受け取りました。`,
+      // 増えた金額は青、減った金額とマイナスの所持金は赤で出す。
+      const change = changePart(event.amount);
+      const balance = balancePart(event.money);
+      const texts: Record<typeof event.cause, Message> = {
+        plusSquare: [`プラスマス！ ${name}は `, change, ' を手に入れた。所持金は ', balance],
+        minusSquare: [`マイナスマス… ${name}は `, change, ' を失った。所持金は ', balance],
+        destinationReward: ['援助金 ', change, ' を受け取りました。所持金は ', balance, ' です。'],
       };
-      return `${changes[event.cause]}所持金は ${formatMoney(event.money)} です。`;
+      return texts[event.cause];
     }
     case 'destinationReached': {
       const name = `${state.presidents[event.president]!.name}社長`;
-      return `${name}が目的地「${squareName(event.destination)}」に到着!`;
+      return [`${name}が目的地「${squareName(event.destination)}」に到着！`];
     }
     case 'destinationChosen':
-      return `次の目的地は「${squareName(event.destination)}」です。`;
+      return [`次の目的地は「${squareName(event.destination)}」です。`];
     case 'turnStarted':
-      return turnMessage(state.presidents[event.president]!);
+      return [turnMessage(state.presidents[event.president]!)];
     case 'monthStarted':
-      return `${calendarLabel(event)}になりました。`;
+      return [`${calendarLabel(event)}になりました。`];
     case 'gameEnded':
-      return endingMessage(state);
+      return [endingMessage(state)];
     case 'commandRejected':
-      return REJECTION_MESSAGES[event.reason];
+      return [REJECTION_MESSAGES[event.reason]];
   }
 }
 
@@ -229,7 +233,11 @@ function renderOverlay(
   }
 
   // 目的地の目印は、進める先の輪や社長の印の下に描く。
-  overlay.append(destinationMarker(pointOf(state.destination)));
+  // 地図は番の社長を中心に動くので、目的地が画面の外にあるときは、その方向を示す。
+  const destinationAt = pointOf(state.destination);
+  overlay.append(destinationMarker(destinationAt));
+  const pointer = destinationPointer(pointOf(currentSquare(state)), destinationAt);
+  if (pointer) overlay.append(pointer);
 
   const steps = availableSteps(board, state);
   for (const { to, effect } of steps) {
@@ -294,6 +302,48 @@ function destinationMarker(at: Point): SVGGElement {
     svgElement('path', { class: 'destination-flag', d: 'M0,-44L20,-37L0,-30Z' }),
   );
   return marker;
+}
+
+/** 地図の中心からこれより離れた目的地は、画面の外か、帯やメッセージ欄の下にあるとみなす。 */
+const VISIBLE_HALF_WIDTH = 460;
+const VISIBLE_HALF_HEIGHT = 250;
+/** 目的地の方向を示す印を置く、中心からの距離の上限。 */
+const POINTER_HALF_WIDTH = 430;
+const POINTER_HALF_HEIGHT = 215;
+
+/**
+ * 目的地が見えていないときに出す、目的地の方向を示す印。
+ * center は地図の中心(番の社長がいるマス)。目的地が見えていれば null。
+ */
+function destinationPointer(center: Point, destination: Point): SVGGElement | null {
+  const dx = destination.x - center.x;
+  const dy = destination.y - center.y;
+  if (Math.abs(dx) <= VISIBLE_HALF_WIDTH && Math.abs(dy) <= VISIBLE_HALF_HEIGHT) return null;
+  const scale = Math.min(
+    POINTER_HALF_WIDTH / Math.max(Math.abs(dx), 1),
+    POINTER_HALF_HEIGHT / Math.max(Math.abs(dy), 1),
+  );
+  const x = center.x + dx * scale;
+  const y = center.y + dy * scale;
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const pointer = svgElement('g', {
+    class: 'destination-pointer',
+    transform: `translate(${x},${y})`,
+  });
+  const label = svgElement('title');
+  label.textContent = '目的地の方向';
+  pointer.append(
+    label,
+    svgElement('path', {
+      class: 'destination-pointer-arrow',
+      d: 'M20,-9L33,0L20,9Z',
+      transform: `rotate(${angle})`,
+    }),
+    svgElement('circle', { class: 'destination-pointer-plate', r: 17 }),
+    svgElement('path', { class: 'destination-pole', d: 'M-5,10V-10' }),
+    svgElement('path', { class: 'destination-flag', d: 'M-5,-10L9,-5L-5,0Z' }),
+  );
+  return pointer;
 }
 
 const WAITING_TOKEN_SPACING = 22;
@@ -386,7 +436,7 @@ function renderPanel(
   panel: HTMLElement,
   state: GameState,
   board: Board,
-  message: string,
+  message: Message,
   squareName: (id: SquareId) => string,
   map: BoardMap,
   dispatch: (command: Command) => void,
@@ -410,9 +460,12 @@ function renderPanel(
   who.className = 'turn-who';
   if (over) {
     who.textContent = 'ゲーム終了';
+    panel.style.removeProperty('--president-color');
   } else {
     const president = currentPresident(state);
     who.append(colorChip(president), `${president.name}社長の番`);
+    // 番の案内と、一覧で番の社長を囲む枠は、番の社長の色。
+    panel.style.setProperty('--president-color', colorCode(president.color));
   }
   turn.append(date, who);
 
@@ -437,9 +490,14 @@ function renderPanel(
   note.setAttribute('aria-live', 'polite');
   const steps = availableSteps(board, state);
   const stuck = remaining > 0 && steps.every((s) => s.effect === 'undo');
-  note.textContent = stuck
-    ? `行き止まりです。あと ${remaining} 歩残っているので、ここには止まれません。来た道を戻ってやり直してください。`
-    : message;
+  renderMessage(
+    note,
+    stuck
+      ? [
+          `行き止まりです。あと ${remaining} 歩残っているので、ここには止まれません。来た道を戻ってやり直してください。`,
+        ]
+      : message,
+  );
 
   const actions = document.createElement('div');
   actions.className = 'actions';
@@ -536,9 +594,7 @@ function presidentList(
     const name = document.createElement('span');
     name.className = 'president-name';
     name.append(colorChip(president), `${president.name}社長`);
-    const money = document.createElement('span');
-    money.className = 'president-money';
-    money.textContent = formatMoney(president.money);
+    const money = moneyElement('president-money', president.money);
     const place = document.createElement('span');
     place.className = 'president-place';
     place.textContent = squareName(president.position);

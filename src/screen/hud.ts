@@ -6,7 +6,8 @@ import {
   type GameState,
 } from '../engine/engine';
 import { colorCode } from './colors';
-import { formatMoney } from './money';
+import { renderMessage, type Message } from './message';
+import { moneyElement } from './money';
 
 /**
  * 地図の上に重ねる表示。
@@ -18,24 +19,23 @@ export function createHud(): HTMLElement {
   return hud;
 }
 
-/**
- * 帯に出す目的地。name は駅名(カタカナ)、fullName はカタカナと英語名の併記、
- * distance は番の社長がいまいるマスからのマス数。
- */
-export type HudDestination = { name: string; fullName: string; distance: number };
+/** 帯に出す目的地。name は駅名、distance は番の社長がいまいるマスからのマス数。 */
+export type HudDestination = { name: string; distance: number };
 
 /** message が null のときは、メッセージ欄を出さない。 */
 export function renderHud(
   hud: HTMLElement,
   state: GameState,
   destination: HudDestination,
-  message: string | null,
+  message: Message | null,
   dispatch: (command: Command) => void,
 ): void {
   if (isOver(state)) {
     hud.replaceChildren();
     return;
   }
+  // 帯・メッセージ欄・行動の窓の枠は、番の社長の色。
+  hud.style.setProperty('--president-color', colorCode(currentPresident(state).color));
 
   const bottom = document.createElement('div');
   bottom.className = 'hud-bottom';
@@ -47,7 +47,10 @@ export function renderHud(
   if (message !== null) {
     const bar = document.createElement('p');
     bar.className = 'hud-message';
-    bar.textContent = message;
+    // 色を付けた部分が欄の中でばらばらに並ばないよう、文章は1つの要素にまとめる。
+    const text = document.createElement('span');
+    renderMessage(text, message);
+    bar.append(text);
     bottom.append(bar);
   }
 
@@ -98,13 +101,12 @@ function statusWindow(state: GameState, destination: HudDestination): HTMLElemen
 
   const box = document.createElement('div');
   box.className = 'hud-status';
-  box.style.setProperty('--president-color', colorCode(president.color));
 
   const main = document.createElement('div');
   main.className = 'hud-status-main';
   // 2つの行は、左右の幅をそれぞれで決める。所持金は「99兆9999億9990万円」まで欠けずに出す。
   main.append(
-    row(cell('hud-name', `${president.name}社長`), cell('hud-money', formatMoney(president.money))),
+    row(cell('hud-name', `${president.name}社長`), moneyElement('hud-money', president.money)),
     row(destinationCell(destination), cell('hud-year', `${year}年目`)),
   );
 
@@ -119,10 +121,10 @@ function statusWindow(state: GameState, destination: HudDestination): HTMLElemen
   return box;
 }
 
-/** 目的地の駅名と、目的地までのマス数。帯は幅が限られるので、駅名はカタカナだけにする。 */
+/** 目的地の駅名と、目的地までのマス数。 */
 function destinationCell(destination: HudDestination): HTMLElement {
-  const element = cell('hud-destination', '目的地 ');
-  element.title = `目的地: ${destination.fullName}`;
+  const element = cell('hud-destination', '');
+  element.title = '目的地';
   const name = document.createElement('span');
   name.className = 'hud-destination-name';
   name.textContent = destination.name;
@@ -185,7 +187,7 @@ function movingWindow(face: number, destination: HudDestination): HTMLElement {
   box.className = 'hud-moving';
   const distance = document.createElement('p');
   distance.className = 'hud-distance';
-  distance.title = `目的地: ${destination.fullName}`;
+  distance.title = '目的地';
   distance.textContent = `${destination.name}まで ${destination.distance}マス`;
   box.append(distance, dieWindow(face));
   return box;
