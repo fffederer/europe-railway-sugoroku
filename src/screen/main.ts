@@ -180,7 +180,7 @@ function start(root: HTMLElement): void {
             {
               president: `${state.presidents[reached.president]!.name}社長`,
               station: squareName(reached.destination),
-              reward: formatMoney(reward?.type === 'moneyChanged' ? reward.amount : 0),
+              reward: reward?.type === 'moneyChanged' ? reward.amount : 0,
             },
             () => {
               celebrating = false;

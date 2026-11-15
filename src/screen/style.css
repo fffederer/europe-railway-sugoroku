@@ -1250,6 +1250,26 @@ button.buy:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* 数え上げている間に幅が変わっても、窓が伸び縮みしないようにする。 */
+.celebration-amount {
+  display: inline-block;
+  min-width: 7.5em;
+  text-align: left;
+}
+
+.celebration-amount.is-counted {
+  animation: celebration-counted 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes celebration-counted {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 @keyframes celebration-pop {
   from {
     transform: scale(0.2);
@@ -1299,18 +1319,29 @@ button.buy:disabled {
   font-weight: 700;
 }
 
-/* リール: 駅名が上から流れ込む。上下を暗くして、筒が回っているように見せる。 */
+/* リール: 3段に駅名が並び、上から下へ流れる。中段が当たりの段。上下を暗くして、筒が回っているように見せる。 */
 .roulette-reel {
+  --reel-row: 62px;
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   width: 100%;
-  height: 96px;
+  height: calc(var(--reel-row) * 3);
   border: 4px solid #14213d;
   border-radius: 14px;
   background: #ffffff;
   overflow: hidden;
+}
+
+/* 中段の枠。 */
+.roulette-reel::before {
+  content: '';
+  position: absolute;
+  top: var(--reel-row);
+  right: 0;
+  left: 0;
+  height: var(--reel-row);
+  border-top: 3px solid var(--destination);
+  border-bottom: 3px solid var(--destination);
+  background: rgba(230, 0, 126, 0.07);
 }
 
 .roulette-reel::after {
@@ -1318,29 +1349,42 @@ button.buy:disabled {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    rgba(20, 33, 61, 0.38),
-    rgba(20, 33, 61, 0) 32%,
-    rgba(20, 33, 61, 0) 68%,
-    rgba(20, 33, 61, 0.38)
+    rgba(20, 33, 61, 0.55),
+    rgba(20, 33, 61, 0) 36%,
+    rgba(20, 33, 61, 0) 64%,
+    rgba(20, 33, 61, 0.55)
   );
   pointer-events: none;
 }
 
-.roulette-name {
-  font-size: 46px;
-  font-weight: 700;
+.roulette-strip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+
+/* 1段分だけ上から流れ込む。時間は、次の駅名が入ってくるまでの間隔に合わせて指定する。 */
+.roulette-strip.is-rolling {
+  animation-name: roulette-roll;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.roulette-box .roulette-row {
+  height: var(--reel-row);
+  font-size: 38px;
+  line-height: var(--reel-row);
+  text-align: center;
   white-space: nowrap;
-  animation: roulette-roll 0.09s linear both;
 }
 
 @keyframes roulette-roll {
   from {
-    transform: translateY(-70%);
-    opacity: 0.3;
+    transform: translateY(calc(var(--reel-row) * -1));
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 
@@ -1357,7 +1401,7 @@ button.buy:disabled {
   box-shadow: 0 0 0 5px #ffd54a;
 }
 
-.roulette.is-decided .roulette-name {
+.roulette.is-decided .roulette-row:nth-child(2) {
   color: var(--destination);
   animation: roulette-decided 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
@@ -1374,8 +1418,9 @@ button.buy:disabled {
 @media (prefers-reduced-motion: reduce) {
   .celebration-banner,
   .celebration-title,
-  .roulette-name,
-  .roulette.is-decided .roulette-name {
+  .celebration-amount.is-counted,
+  .roulette-strip.is-rolling,
+  .roulette.is-decided .roulette-row:nth-child(2) {
     animation: none;
   }
 }
