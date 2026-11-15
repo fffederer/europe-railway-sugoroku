@@ -1,0 +1,175 @@
+import { geoConicConformal, geoPath, type GeoPath, type GeoPermissibleObjects } from 'd3-geo';
+import type { MultiPoint } from 'geojson';
+import { feature, mesh } from 'topojson-client';
+import type { GeometryCollection, Topology } from 'topojson-specification';
+import atlasUrl from 'world-atlas/countries-50m.json?url';
+import type { Board, Square, SquareId } from '../board/types';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const WIDTH = 1000;
+const HEIGHT = 760;
+const PADDING = 80;
+
+type Atlas = Topology<{ countries: GeometryCollection; land: GeometryCollection }>;
+
+export type Point = { x: number; y: number };
+
+export type BoardMap = {
+  svg: SVGSVGElement;
+  /** 社長や移動経路など、状態に応じて描き直すものを置く層。 */
+  overlay: SVGGElement;
+  /** マスの画面上の位置。 */
+  pointOf(id: SquareId): Point;
+};
+
+export function svgElement<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Record<string, string | number> = {},
+): SVGElementTagNameMap[K] {
+  const element = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, String(value));
+  }
+  return element;
+}
+
+/**
+ * 盤面を、緯度経度を投影した地図として描く。
+ * 海岸線と国境(Natural Earth)は読み込みが終わりしだい背景に加わる。
+ */
+export function createBoardMap(board: Board): BoardMap {
+  const extent: MultiPoint = {
+    type: 'MultiPoint',
+    coordinates: board.squares.map((s) => [s.lon, s.lat]),
+  };
+  const projection = geoConicConformal()
+    .parallels([43, 62])
+    .rotate([-10, 0])
+    .fitExtent(
+      [
+        [PADDING, PADDING],
+        [WIDTH - PADDING, HEIGHT - PADDING],
+      ],
+      extent,
+    )
+    .clipExtent([
+      [0, 0],
+      [WIDTH, HEIGHT],
+    ]);
+
+  const points = new Map<SquareId, Point>();
+  for (const square of board.squares) {
+    const projected = projection([square.lon, square.lat]);
+    if (!projected) throw new Error(`マス ${square.id} を地図上に投影できません`);
+    points.set(square.id, { x: projected[0], y: projected[1] });
+  }
+  const pointOf = (id: SquareId): Point => {
+    const point = points.get(id);
+    if (!point) throw new Error(`マス ${id} は盤面にありません`);
+    return point;
+  };
+
+  const svg = svgElement('svg', {
+    viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
+    class: 'board-map',
+    role: 'img',
+    'aria-label': 'ヨーロッパの地図と盤面',
+  });
+  svg.append(svgElement('rect', { class: 'sea', width: WIDTH, height: HEIGHT }));
+
+  const geography = svgElement('g', { class: 'geography' });
+  const links = svgElement('g', { class: 'links' });
+  const squares = svgElement('g', { class: 'squares' });
+  const labels = svgElement('g', { class: 'labels' });
+  const overlay = svgElement('g', { class: 'overlay' });
+  svg.append(geography, links, squares, labels, overlay);
+
+  for (const link of board.links) {
+    const a = pointOf(link.a);
+    const b = pointOf(link.b);
+    links.append(svgElement('line', { class: 'link', x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+  }
+
+  for (const square of board.squares) {
+    const { x, y } = pointOf(square.id);
+    squares.append(
+      svgElement('circle', {
+        class: `square square-${square.kind}`,
+        cx: x,
+        cy: y,
+        r: square.kind === 'station' ? 9 : 6,
+      }),
+    );
+    if (square.kind === 'station') {
+      const others = board.squares.filter((s) => s.id !== square.id).map((s) => pointOf(s.id));
+      labels.append(stationLabel(square, { x, y }, others));
+    }
+  }
+
+  void drawGeography(geography, geoPath(projection));
+
+  return { svg, overlay, pointOf };
+}
+
+/**
+ * 駅名をカタカナと英語名の2行で併記する。
+ * 駅の右・左・上・下のうち、ほかのマスに重なりにくい側に置く。
+ */
+function stationLabel(
+  station: Extract<Square, { kind: 'station' }>,
+  at: Point,
+  others: Point[],
+): SVGGElement {
+  const width = Math.max(station.nameKana.length * 15, station.nameEn.length * 6.5);
+  const height = 30;
+  const gap = 13;
+  // x は文字の基準位置、top は2行の上端。
+  const candidates = [
+    { anchor: 'start', x: at.x + gap, left: at.x + gap, top: at.y - 13 },
+    { anchor: 'end', x: at.x - gap, left: at.x - gap - width, top: at.y - 13 },
+    { anchor: 'middle', x: at.x, left: at.x - width / 2, top: at.y - gap - height },
+    { anchor: 'middle', x: at.x, left: at.x - width / 2, top: at.y + gap },
+  ];
+  const margin = 8;
+  const overlaps = (c: (typeof candidates)[number]): number =>
+    others.filter(
+      (p) =>
+        p.x > c.left - margin &&
+        p.x < c.left + width + margin &&
+        p.y > c.top - margin &&
+        p.y < c.top + height + margin,
+    ).length;
+  let best = candidates[0]!;
+  for (const candidate of candidates) {
+    if (overlaps(candidate) < overlaps(best)) best = candidate;
+  }
+
+  const group = svgElement('g', { class: 'station-label', 'text-anchor': best.anchor });
+  const kana = svgElement('text', { class: 'name-kana', x: best.x, y: best.top + 14 });
+  kana.textContent = station.nameKana;
+  const english = svgElement('text', { class: 'name-en', x: best.x, y: best.top + 28 });
+  english.textContent = station.nameEn;
+  group.append(kana, english);
+  return group;
+}
+
+async function drawGeography(layer: SVGGElement, path: GeoPath): Promise<void> {
+  try {
+    const response = await fetch(atlasUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const atlas = (await response.json()) as Atlas;
+    const { countries, land } = atlas.objects;
+    const shapes: [string, GeoPermissibleObjects][] = [
+      ['land', feature(atlas, land)],
+      ['border', mesh(atlas, countries, (a, b) => a !== b)],
+      ['coastline', mesh(atlas, countries, (a, b) => a === b)],
+    ];
+    for (const [className, shape] of shapes) {
+      const d = path(shape);
+      if (d) layer.append(svgElement('path', { class: className, d }));
+    }
+  } catch (error) {
+    // 地図の背景が読めなくても、盤面だけで遊べるようにする。
+    console.error('地図データを読み込めませんでした', error);
+  }
+}
