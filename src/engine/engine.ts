@@ -72,11 +72,15 @@ export type GameState = {
 /** path は今回の移動で通ったマスの列。先頭は移動を始めたマス、末尾が今いるマス。 */
 export type MovingTurn = { phase: 'moving'; roll: number; path: SquareId[] };
 
-/** buying は、番の社長が止まった駅で物件を買う段階。 */
+/**
+ * buying は、番の社長が止まった駅で物件を買う段階。
+ * selling は、所持金がマイナスになった番の社長が、売る物件を選ぶ段階。
+ */
 export type Turn =
   | { phase: 'awaitingRoll' }
   | MovingTurn
   | { phase: 'buying' }
+  | { phase: 'selling' }
   | { phase: 'gameOver' };
 
 export type Command =
@@ -88,7 +92,9 @@ export type Command =
   /** 止まった駅の、持ち主のいない物件をまとめて買う。1件でも買えないものがあれば、どれも買わない。 */
   | { type: 'buyProperties'; properties: PropertyId[] }
   /** 物件の購入を終えて、番を終える。 */
-  | { type: 'finishBuying' };
+  | { type: 'finishBuying' }
+  /** 所持金がマイナスのとき、所有物件を1件、定価の半額で売る。 */
+  | { type: 'sellProperty'; property: PropertyId };
 
 /** 所持金が増減した理由。 */
 export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward';
@@ -105,6 +111,9 @@ export type RejectionReason =
   | 'notSoldHere'
   | 'alreadyOwned'
   | 'cannotAfford'
+  | 'selling'
+  | 'notSelling'
+  | 'notOwned'
   | 'gameOver';
 
 export type GameEvent =
@@ -121,6 +130,14 @@ export type GameEvent =
   | { type: 'propertyBought'; president: number; property: PropertyId; price: number; money: number }
   /** 社長が、駅の物件をすべて所有して独占した。 */
   | { type: 'monopolyAchieved'; president: number; station: SquareId }
+  /** 社長の所持金がマイナスになり、物件を売る段階になった。money はいまの所持金(負)。 */
+  | { type: 'saleRequired'; president: number; money: number }
+  /** 社長が物件を売った。price は受け取った金額(定価の半額)、money は受け取ったあとの所持金。 */
+  | { type: 'propertySold'; president: number; property: PropertyId; price: number; money: number }
+  /** 社長が物件を売って、駅の独占が解けた。 */
+  | { type: 'monopolyLost'; president: number; station: SquareId }
+  /** 社長が、売る物件がないまま借金を持ち越した。money はいまの所持金(負)。 */
+  | { type: 'debtCarried'; president: number; money: number }
   /**
    * 社長が目的地に出目ぴったりで止まり、到着した。続けて援助金の moneyChanged が返る。
    * 次の目的地の destinationChosen は、その駅での物件の購入を終えたときに返る。
@@ -326,6 +343,11 @@ export function monopolistOf(board: Board, state: GameState, station: SquareId):
   return properties.every((p) => ownerOf(state, p.id) === owner) ? owner : null;
 }
 
+/** 物件を売ったときに受け取る金額。定価の半額で、万円未満は四捨五入する。 */
+export function salePriceOf(property: Property): number {
+  return Math.round(property.price / 2 / MONEY_UNIT) * MONEY_UNIT;
+}
+
 /** 総資産: 所持金と、所有物件の定価の合計。借金はマイナスとして数える。 */
 export function totalAssets(board: Board, state: GameState, president: number): number {
   const prices = propertiesOf(board, state, president).reduce((sum, p) => sum + p.price, 0);
@@ -403,9 +425,16 @@ export function applyCommand(
         return buyProperties(board, state, command.properties);
       case 'finishBuying':
         return finishStop(board, state, random);
+      case 'sellProperty':
+        return rejected(state, 'notSelling');
       default:
         return rejected(state, 'buying');
     }
+  }
+  if (state.turn.phase === 'selling') {
+    return command.type === 'sellProperty'
+      ? sellProperty(board, state, command.property, random)
+      : rejected(state, 'selling');
   }
   switch (command.type) {
     case 'rollDice':
@@ -417,6 +446,8 @@ export function applyCommand(
     case 'buyProperties':
     case 'finishBuying':
       return rejected(state, 'notBuying');
+    case 'sellProperty':
+      return rejected(state, 'notSelling');
   }
 }
 
@@ -510,12 +541,61 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
 
 /**
  * 止まったマスでの処理が済んだあとの処理。
- * 目的地に着いていたら次の目的地を抽選し、番を次へ移す。
+ * 所持金がマイナスなら、0以上に戻るか、売る物件がなくなるまで、物件を売る段階にする。
+ * そのあと、目的地に着いていたら次の目的地を抽選し、番を次へ移す。
  */
 function finishStop(board: Board, state: GameState, random: RandomSource): Result {
+  const president = state.currentIndex;
+  const { money } = currentPresident(state);
+  const events: GameEvent[] = [];
+  if (money < 0) {
+    if (propertiesOf(board, state, president).length > 0) {
+      return {
+        state: { ...state, turn: { phase: 'selling' } },
+        events: [{ type: 'saleRequired', president, money }],
+      };
+    }
+    events.push({ type: 'debtCarried', president, money });
+  }
   const chosen = chooseNextDestination(board, state, random);
   const next = endTurn(board, chosen.state);
-  return { state: next.state, events: [...chosen.events, ...next.events] };
+  return { state: next.state, events: [...events, ...chosen.events, ...next.events] };
+}
+
+/**
+ * いまの番の社長が、所有物件を定価の半額で売る。売った物件は持ち主なしに戻る。
+ * 所持金が0以上に戻るか、売る物件がなくなると、売却が終わって番が進む。
+ */
+function sellProperty(
+  board: Board,
+  state: GameState,
+  id: PropertyId,
+  random: RandomSource,
+): Result {
+  const president = state.currentIndex;
+  const station = board.squares.find(
+    (s): s is StationSquare => s.kind === 'station' && s.properties.some((p) => p.id === id),
+  );
+  const property = station?.properties.find((p) => p.id === id);
+  if (!station || !property || ownerOf(state, id) !== president) return rejected(state, 'notOwned');
+  const price = salePriceOf(property);
+  const money = currentPresident(state).money + price;
+  const { [id]: _sold, ...owners } = state.owners;
+  const sold: GameState = {
+    ...state,
+    presidents: state.presidents.map((p, i) => (i === president ? { ...p, money } : p)),
+    owners,
+  };
+  const events: GameEvent[] = [{ type: 'propertySold', president, property: id, price, money }];
+  if (monopolistOf(board, state, station.id) === president) {
+    events.push({ type: 'monopolyLost', president, station: station.id });
+  }
+  // まだマイナスで物件が残っていれば、売却の段階を続ける。
+  if (money < 0 && propertiesOf(board, sold, president).length > 0) {
+    return { state: sold, events };
+  }
+  const finished = finishStop(board, sold, random);
+  return { state: finished.state, events: [...events, ...finished.events] };
 }
 
 /**

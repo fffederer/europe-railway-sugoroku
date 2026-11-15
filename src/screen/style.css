@@ -1566,6 +1566,21 @@ button.buy:disabled {
   }
 }
 
+/* 物件を売る窓。買う窓と同じ形で、枠を借金の赤にする。 */
+.selling {
+  border-color: var(--minus);
+}
+
+.selling .buying-confirm,
+.selling .property-table tr.is-selected {
+  border-color: var(--minus);
+  box-shadow: inset 4px 0 0 var(--minus);
+}
+
+.selling .buying-confirm {
+  box-shadow: none;
+}
+
 /* 物件を選んでまとめて買う。 */
 .buying-hint {
   margin: 0;

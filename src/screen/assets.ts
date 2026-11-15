@@ -3,6 +3,7 @@ import {
   currentPresident,
   monopolistOf,
   ownerOf,
+  salePriceOf,
   standings,
   type Command,
   type GameState,
@@ -200,6 +201,112 @@ export function createBuyingWindow(
     element('div', 'buying-list', table),
     cart,
     finish,
+  );
+  return box;
+}
+
+/**
+ * 所持金がマイナスになった番の社長が、売る物件を選ぶ窓。地図の上に重ねて出す。
+ * 物件を1件選び、売ったあとの所持金を確かめてから売る。売る前なら、選択を外せる。
+ */
+export function createSellingWindow(
+  board: Board,
+  state: GameState,
+  dispatch: (command: Command) => void,
+): HTMLElement {
+  const president = currentPresident(state);
+  const index = state.currentIndex;
+  const box = element('section', 'buying selling');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', '物件の売却');
+
+  const wallet = element(
+    'p',
+    'buying-wallet',
+    presidentLabel(president),
+    ' の所持金 ',
+    moneyElement('buying-money', president.money),
+  );
+
+  let selected: Property | null = null;
+  const summary = element('p', '');
+  const sell = actionButton('売る', 'primary', () => {
+    if (selected) dispatch({ type: 'sellProperty', property: selected.id });
+  });
+  const clear = actionButton('やめる', 'cancel', () => {
+    selected = null;
+    update();
+  });
+  const confirm = element(
+    'div',
+    'buying-confirm',
+    summary,
+    element('div', 'buying-confirm-actions', clear, sell),
+  );
+  confirm.setAttribute('role', 'group');
+  confirm.setAttribute('aria-label', '選んだ物件');
+  confirm.setAttribute('aria-live', 'polite');
+
+  const head = element('tr', '');
+  for (const title of ['駅', '物件', '定価', '売値(半額)', '']) head.append(element('th', '', title));
+  const body = element('tbody', '');
+  const rows: { property: Property; row: HTMLTableRowElement; toggle: HTMLButtonElement }[] = [];
+  for (const station of stationsOf(board)) {
+    const monopolized = monopolistOf(board, state, station.id) === index;
+    for (const property of station.properties) {
+      if (ownerOf(state, property.id) !== index) continue;
+      const toggle = actionButton('選ぶ', 'buy', () => {
+        selected = selected === property ? null : property;
+        update();
+      });
+      toggle.setAttribute('aria-label', `${property.name}を選ぶ`);
+      const place = element('td', '', station.nameKana);
+      if (monopolized) place.append(element('span', 'monopoly-mark', '★独占'));
+      const row = element(
+        'tr',
+        '',
+        place,
+        element('td', 'property-name', element('strong', '', property.name)),
+        element('td', 'number', formatMoney(property.price)),
+        element('td', 'number', formatMoney(salePriceOf(property))),
+        element('td', '', toggle),
+      );
+      body.append(row);
+      rows.push({ property, row, toggle });
+    }
+  }
+
+  /** 選択に合わせて、行の印と確認の表示を直す。 */
+  const update = (): void => {
+    for (const { property, row, toggle } of rows) {
+      const chosen = selected === property;
+      row.classList.toggle('is-selected', chosen);
+      toggle.textContent = chosen ? '✓ 選択中' : '選ぶ';
+      toggle.setAttribute('aria-pressed', String(chosen));
+    }
+    confirm.hidden = selected === null;
+    if (selected === null) return;
+    const price = salePriceOf(selected);
+    summary.replaceChildren(
+      `「${selected.name}」を ${formatMoney(price)} で売りますか？`,
+      element(
+        'span',
+        'buying-confirm-rest',
+        `売ったあとの所持金は ${formatMoney(president.money + price)}`,
+      ),
+    );
+  };
+  update();
+
+  box.append(
+    element('header', 'buying-header', element('h2', '', '物件の売却'), wallet),
+    element(
+      'p',
+      'buying-hint',
+      '所持金がマイナスです。所持金が 0円以上になるまで、売る物件を選んでください(定価の半額で売れます)。物件がなくなっても足りない分は、借金として持ち越します。',
+    ),
+    element('div', 'buying-list', element('table', 'property-table', element('thead', '', head), body)),
+    confirm,
   );
   return box;
 }

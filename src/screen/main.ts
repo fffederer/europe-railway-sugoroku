@@ -27,6 +27,7 @@ import {
   assetsOverview,
   createAssetsDialog,
   createBuyingWindow,
+  createSellingWindow,
   createSettlementDialog,
 } from './assets';
 import { colorCode } from './colors';
@@ -50,6 +51,9 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   notSoldHere: 'その物件は、この駅のものではありません。',
   alreadyOwned: 'その物件には、もう持ち主がいます。',
   cannotAfford: '所持金が足りません。',
+  selling: '先に物件を売ってください。',
+  notSelling: 'いまは物件を売れません。',
+  notOwned: 'その物件は、所有していません。',
   gameOver: 'ゲームは終わっています。',
 };
 
@@ -175,6 +179,9 @@ function start(root: HTMLElement): void {
           (event.type === 'moneyChanged' && event.cause === 'destinationReward') ||
           event.type === 'destinationChosen' ||
           event.type === 'monopolyAchieved' ||
+          event.type === 'saleRequired' ||
+          event.type === 'monopolyLost' ||
+          event.type === 'debtCarried' ||
           event.type === 'settlementHeld' ||
           event.type === 'gameEnded' ||
           event.type === 'monthStarted';
@@ -182,8 +189,11 @@ function start(root: HTMLElement): void {
         described.push(...description);
       }
       if (described.length > 0) message = described;
-      // 物件を買う窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない。
-      messageOnMap = !result.events.every(isMidMoveStep) && state.turn.phase !== 'buying';
+      // 物件を買う窓・売る窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない。
+      messageOnMap =
+        !result.events.every(isMidMoveStep) &&
+        state.turn.phase !== 'buying' &&
+        state.turn.phase !== 'selling';
       if (result.events.some((event) => event.type === 'diceRolled')) {
         busy = true;
         tumbleDie(hud, () => {
@@ -285,13 +295,18 @@ function start(root: HTMLElement): void {
         assetsOpen = true;
         render();
       });
-      // 物件を買う窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
+      // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
       mapArea.querySelector('.buying')?.remove();
       if (state.turn.phase === 'buying' && !celebrating) {
         const buying = createBuyingWindow(board, state, dispatch);
         mapArea.append(buying);
         const list = buying.querySelector('.buying-list');
+        if (list) list.scrollTop = scrolled;
+      } else if (state.turn.phase === 'selling' && !celebrating) {
+        const selling = createSellingWindow(board, state, dispatch);
+        mapArea.append(selling);
+        const list = selling.querySelector('.buying-list');
         if (list) list.scrollTop = scrolled;
       }
       for (const layer of root.querySelectorAll('.ending, .dialog')) layer.remove();
@@ -402,6 +417,25 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     case 'monopolyAchieved': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`${name}が「${squareName(event.station)}」を独占！ 決算の収益が2倍になります。`];
+    }
+    case 'saleRequired': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [`${name}の所持金がマイナスになった。売る物件を選んでください。`];
+    }
+    case 'propertySold': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [
+        `${name}は「${names.property(event.property)}」を ${formatMoney(event.price)} で売った。\n所持金は `,
+        balancePart(event.money),
+      ];
+    }
+    case 'monopolyLost': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [`${name}の「${squareName(event.station)}」の独占が解けた。`];
+    }
+    case 'debtCarried': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [`${name}は売る物件がなく、借金 `, changePart(event.money), ' を持ち越します。'];
     }
     case 'settlementHeld':
       return [`${event.year}年目の決算！ 物件の収益を受け取りました。`];
