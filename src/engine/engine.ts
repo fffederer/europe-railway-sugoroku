@@ -136,7 +136,7 @@ export type GameEvent =
   | { type: 'propertySold'; president: number; property: PropertyId; price: number; money: number }
   /** 社長が物件を売って、駅の独占が解けた。 */
   | { type: 'monopolyLost'; president: number; station: SquareId }
-  /** 社長が、売る物件がないまま借金を持ち越した。money はいまの所持金(負)。 */
+  /** 社長が借金になった番に、売る物件がないまま借金を持ち越した。money はいまの所持金(負)。 */
   | { type: 'debtCarried'; president: number; money: number }
   /**
    * 社長が目的地に出目ぴったりで止まり、到着した。続けて援助金の moneyChanged が返る。
@@ -424,7 +424,8 @@ export function applyCommand(
       case 'buyProperties':
         return buyProperties(board, state, command.properties);
       case 'finishBuying':
-        return finishStop(board, state, random);
+        // 購入の段階で所持金がマイナスになることはないので、借金があっても前の番からのもの。
+        return finishStop(board, state, random, false);
       case 'sellProperty':
         return rejected(state, 'notSelling');
       default:
@@ -535,7 +536,8 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
       events: [...events, { type: 'propertiesOffered', president, station: to }],
     };
   }
-  const finished = finishStop(board, arrived.state, random);
+  const wasInDebt = currentPresident(state).money < 0;
+  const finished = finishStop(board, arrived.state, random, !wasInDebt);
   return { state: finished.state, events: [...events, ...finished.events] };
 }
 
@@ -543,8 +545,14 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
  * 止まったマスでの処理が済んだあとの処理。
  * 所持金がマイナスなら、0以上に戻るか、売る物件がなくなるまで、物件を売る段階にする。
  * そのあと、目的地に着いていたら次の目的地を抽選し、番を次へ移す。
+ * debtIsNew は、借金がこの番にできたものか。借金を持ち越す出来事は、借金になった番にだけ返す。
  */
-function finishStop(board: Board, state: GameState, random: RandomSource): Result {
+function finishStop(
+  board: Board,
+  state: GameState,
+  random: RandomSource,
+  debtIsNew: boolean,
+): Result {
   const president = state.currentIndex;
   const { money } = currentPresident(state);
   const events: GameEvent[] = [];
@@ -555,7 +563,7 @@ function finishStop(board: Board, state: GameState, random: RandomSource): Resul
         events: [{ type: 'saleRequired', president, money }],
       };
     }
-    events.push({ type: 'debtCarried', president, money });
+    if (debtIsNew) events.push({ type: 'debtCarried', president, money });
   }
   const chosen = chooseNextDestination(board, state, random);
   const next = endTurn(board, chosen.state);
@@ -594,7 +602,7 @@ function sellProperty(
   if (money < 0 && propertiesOf(board, sold, president).length > 0) {
     return { state: sold, events };
   }
-  const finished = finishStop(board, sold, random);
+  const finished = finishStop(board, sold, random, true);
   return { state: finished.state, events: [...events, ...finished.events] };
 }
 

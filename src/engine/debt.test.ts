@@ -256,6 +256,19 @@ describe('借金の持ち越し', () => {
     expect(events.some((e) => e.type === 'gameEnded')).toBe(false);
   });
 
+  it('借金を持ち越す出来事は、借金になった番にだけ返る', () => {
+    const carried = run(hitMinus, game(100 * MAN, {})).state;
+    // 2人目の番のあと、借金のままの1人目が開始駅へ戻り、次の番でまたマイナスマスに止まる。
+    const secondTurn: Command[] = [roll, step('T'), confirm, { type: 'finishBuying' }];
+    const back = run([...secondTurn, roll, step('S'), confirm], carried);
+    expect(back.state.presidents[0]!.money).toBe(-500 * MAN);
+    expect(back.events.some((e) => e.type === 'debtCarried')).toBe(false);
+
+    const again = run([roll, step('S'), confirm, ...hitMinus], back.state);
+    expect(again.state.presidents[0]!.money).toBe(-1100 * MAN);
+    expect(again.events.some((e) => e.type === 'debtCarried')).toBe(false);
+  });
+
   it('借金があると、物件は買えない', () => {
     const carried = run(hitMinus, game(100 * MAN, {})).state;
     // 2人目が T と S を往復する間に、1人目はマイナスマスから S、S から T へ進む。
