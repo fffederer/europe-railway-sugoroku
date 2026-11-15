@@ -21,6 +21,7 @@ import { mulberry32 } from '../engine/random';
 import { colorCode } from './colors';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
+import { formatMoney } from './money';
 import { createSetupScreen, defaultSetup } from './setup';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
@@ -64,7 +65,9 @@ function start(root: HTMLElement): void {
   let lastSetup = defaultSetup();
 
   const showSetup = (): void => {
-    root.replaceChildren(createSetupScreen(lastSetup, showGame));
+    root.replaceChildren(
+      createSetupScreen(lastSetup, squareName(board.startStationId), showGame),
+    );
   };
 
   const showGame = (setup: GameSetup): void => {
@@ -79,7 +82,7 @@ function start(root: HTMLElement): void {
     root.replaceChildren(mapArea, panel);
 
     let state = startGame(board, setup, mulberry32, Date.now() >>> 0);
-    let message = `行動順が決まりました。${nextTurnMessage(state)}`;
+    let message = `行動順が決まりました。${turnMessage(currentPresident(state))}`;
 
     const dispatch = (command: Command): void => {
       const result = applyCommand(board, state, command, mulberry32);
@@ -102,26 +105,16 @@ function start(root: HTMLElement): void {
   showSetup();
 }
 
-const MAN = 10_000;
-const OKU = 100_000_000;
-
-/** 金額を「1億1250万円」の形で表す。 */
-function formatMoney(yen: number): string {
-  const sign = yen < 0 ? '-' : '';
-  const amount = Math.abs(yen);
-  const oku = Math.floor(amount / OKU);
-  const man = Math.floor((amount % OKU) / MAN);
-  if (oku > 0) return `${sign}${oku}億${man > 0 ? `${man}万` : ''}円`;
-  return `${sign}${man}万円`;
-}
-
-function calendarLabel(state: GameState): string {
-  const { year, month } = calendar(state);
+function calendarLabel({ year, month }: { year: number; month: number }): string {
   return `${year}年目 ${month}月`;
 }
 
-function nextTurnMessage(state: GameState): string {
-  return `${currentPresident(state).name}社長の番です。サイコロを振ってください。`;
+function turnMessage(president: President): string {
+  return `${president.name}社長の番です。サイコロを振ってください。`;
+}
+
+function endingMessage(state: GameState): string {
+  return `${calendarLabel(calendar(state))}が終わりました。ゲーム終了です。`;
 }
 
 function describe(
@@ -140,15 +133,14 @@ function describe(
       return `1歩戻しました。あと ${event.remaining} 歩。`;
     case 'moveConfirmed': {
       const name = state.presidents[event.president]!.name;
-      const stopped = `${name}社長が「${squareName(event.to)}」に止まりました。`;
-      // 月が替わるときとゲームが終わるときは、続く出来事が次の案内をする。
-      const lastOfMonth = event.president === state.presidents.length - 1;
-      return lastOfMonth ? stopped : `${stopped} ${nextTurnMessage(state)}`;
+      return `${name}社長が「${squareName(event.to)}」に止まりました。`;
     }
+    case 'turnStarted':
+      return turnMessage(state.presidents[event.president]!);
     case 'monthStarted':
-      return `${event.year}年目 ${event.month}月になりました。${nextTurnMessage(state)}`;
+      return `${calendarLabel(event)}になりました。`;
     case 'gameEnded':
-      return `${state.years}年目の3月が終わりました。ゲーム終了です。`;
+      return endingMessage(state);
     case 'commandRejected':
       return REJECTION_MESSAGES[event.reason];
   }
@@ -335,7 +327,7 @@ function renderPanel(
   turn.className = 'turn';
   const date = document.createElement('span');
   date.className = 'turn-date';
-  date.textContent = calendarLabel(state);
+  date.textContent = calendarLabel(calendar(state));
   const who = document.createElement('span');
   who.className = 'turn-who';
   if (over) {
@@ -474,7 +466,7 @@ function createEnding(
   const title = document.createElement('h2');
   title.textContent = 'ゲーム終了';
   const lead = document.createElement('p');
-  lead.textContent = `${state.years}年目の3月が終わりました。おつかれさまでした。`;
+  lead.textContent = `${endingMessage(state)}おつかれさまでした。`;
 
   const again = button('新しいゲームを始める', true, restart);
   again.classList.add('primary');

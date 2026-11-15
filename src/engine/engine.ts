@@ -74,7 +74,9 @@ export type GameEvent =
   | { type: 'stepUndone'; from: SquareId; to: SquareId; remaining: number }
   /** president は行動順での番号(0始まり)。 */
   | { type: 'moveConfirmed'; president: number; from: SquareId; to: SquareId }
-  /** 全社長が1回ずつ行動して、新しい月が始まった。 */
+  /** 次の社長の番になった。president は行動順での番号(0始まり)。 */
+  | { type: 'turnStarted'; president: number }
+  /** 全社長が1回ずつ行動して、新しい月が始まった。続けて turnStarted が返る。 */
   | { type: 'monthStarted'; year: number; month: number }
   /** 設定した年数の3月が終わった。 */
   | { type: 'gameEnded' }
@@ -297,9 +299,10 @@ function confirmMove(state: GameState): Result {
 function endTurn(state: GameState): Result {
   const awaitingRoll: Turn = { phase: 'awaitingRoll' };
   if (state.currentIndex + 1 < state.presidents.length) {
+    const currentIndex = state.currentIndex + 1;
     return {
-      state: { ...state, currentIndex: state.currentIndex + 1, turn: awaitingRoll },
-      events: [],
+      state: { ...state, currentIndex, turn: awaitingRoll },
+      events: [{ type: 'turnStarted', president: currentIndex }],
     };
   }
   if (state.elapsedMonths + 1 >= state.years * MONTHS_PER_YEAR) {
@@ -311,5 +314,11 @@ function endTurn(state: GameState): Result {
     currentIndex: 0,
     turn: awaitingRoll,
   };
-  return { state: next, events: [{ type: 'monthStarted', ...calendar(next) }] };
+  return {
+    state: next,
+    events: [
+      { type: 'monthStarted', ...calendar(next) },
+      { type: 'turnStarted', president: next.currentIndex },
+    ],
+  };
 }

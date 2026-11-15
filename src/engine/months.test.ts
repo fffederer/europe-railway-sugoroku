@@ -136,6 +136,12 @@ describe('行動順', () => {
     expect(currentPresident(state).name).toBe(start.presidents[1]!.name);
   });
 
+  it('番が移るたびに、次の番の社長が出来事として返る', () => {
+    const { events } = takeTurns(newGame(threePresidents), 3);
+    const started = events.flatMap((e) => (e.type === 'turnStarted' ? [e.president] : []));
+    expect(started).toEqual([1, 2, 0]);
+  });
+
   it('行動順は何か月たっても変わらない', () => {
     const start = newGame(threePresidents);
     const { state, events } = takeTurns(start, 9);
@@ -169,7 +175,10 @@ describe('月の進行', () => {
   it('全社長が1回ずつ行動すると、1か月進む', () => {
     const { state, events } = takeTurns(newGame(threePresidents), 3);
     expect(calendar(state)).toEqual({ year: 1, month: 5 });
-    expect(events.at(-1)).toEqual({ type: 'monthStarted', year: 1, month: 5 });
+    expect(events.slice(-2)).toEqual([
+      { type: 'monthStarted', year: 1, month: 5 },
+      { type: 'turnStarted', president: 0 },
+    ]);
   });
 
   it('12月の次は、同じ年の1月になる', () => {
@@ -182,7 +191,7 @@ describe('月の進行', () => {
     expect(calendar(march)).toEqual({ year: 1, month: 3 });
     const { state, events } = takeTurns(march, 2);
     expect(calendar(state)).toEqual({ year: 2, month: 4 });
-    expect(events.at(-1)).toEqual({ type: 'monthStarted', year: 2, month: 4 });
+    expect(events.at(-2)).toEqual({ type: 'monthStarted', year: 2, month: 4 });
   });
 });
 
@@ -196,7 +205,7 @@ describe('ゲームの終了', () => {
     const { state, events } = takeTurn(lastTurn);
     expect(isOver(state)).toBe(true);
     expect(events.at(-1)).toEqual({ type: 'gameEnded' });
-    expect(events.some((e) => e.type === 'monthStarted')).toBe(false);
+    expect(events.some((e) => e.type === 'monthStarted' || e.type === 'turnStarted')).toBe(false);
   });
 
   it('終わったあとも、暦は最後の年の3月のまま', () => {

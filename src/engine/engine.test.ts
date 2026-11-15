@@ -120,7 +120,12 @@ describe('行き止まり', () => {
       step('B'),
       confirm,
     ]);
-    expect(events.at(-2)).toEqual({ type: 'stepped', from: 'C', to: 'B', remaining: 0 });
+    expect(events.filter((e) => e.type === 'stepped').at(-1)).toEqual({
+      type: 'stepped',
+      from: 'C',
+      to: 'B',
+      remaining: 0,
+    });
     expect(state.presidents[0]!.position).toBe('B');
   });
 });
@@ -128,7 +133,7 @@ describe('行き止まり', () => {
 describe('移動の確定', () => {
   it('歩数を使い切って確定すると、社長の位置がそのマスに更新される', () => {
     const { state, events } = play(diceSequence(2), [roll, step('B'), step('C'), confirm]);
-    expect(events.at(-1)).toEqual({ type: 'moveConfirmed', president: 0, from: 'A', to: 'C' });
+    expect(events).toContainEqual({ type: 'moveConfirmed', president: 0, from: 'A', to: 'C' });
     expect(state.presidents[0]!.position).toBe('C');
   });
 

@@ -1,5 +1,6 @@
 import {
   DEFAULT_YEARS,
+  INITIAL_MONEY,
   MAX_PRESIDENTS,
   MAX_YEARS,
   MIN_PRESIDENTS,
@@ -11,6 +12,7 @@ import {
   type SetupProblem,
 } from '../engine/engine';
 import { COLOR_NAMES, colorCode } from './colors';
+import { formatMoney } from './money';
 
 const DEFAULT_NAMES = ['たろう', 'はなこ', 'じろう', 'さくら'];
 
@@ -31,10 +33,12 @@ export function defaultSetup(): GameSetup {
 
 /**
  * 設定画面。社長の人数・名前・色と年数を決めて、ゲームを始める。
- * initial は最初に出す内容。問題のない設定で開始が押されたら onStart を呼ぶ。
+ * initial は最初に出す内容、startStationName は開始駅の名前。
+ * 問題のない設定で開始が押されたら onStart を呼ぶ。
  */
 export function createSetupScreen(
   initial: GameSetup,
+  startStationName: string,
   onStart: (setup: GameSetup) => void,
 ): HTMLElement {
   // 人数を減らしても、入力した名前と色を覚えておく。
@@ -70,7 +74,8 @@ export function createSetupScreen(
   title.textContent = 'ヨーロッパ鉄道すごろく';
   const lead = document.createElement('p');
   lead.className = 'setup-lead';
-  lead.textContent = '全員がパリから所持金1000万円で始めます。行動順は開始時に抽選します。';
+  const money = formatMoney(INITIAL_MONEY);
+  lead.textContent = `全員が「${startStationName}」から所持金${money}で始めます。行動順は開始時に抽選します。`;
 
   const countField = document.createElement('fieldset');
   const countLegend = document.createElement('legend');
@@ -145,6 +150,10 @@ export function createSetupScreen(
         radio.setAttribute('aria-label', COLOR_NAMES[color]);
         radio.addEventListener('change', () => {
           row.color = color;
+          // 人数を減らして隠れている社長が同じ色を覚えていたら、決め直させる。
+          for (const hidden of rows.slice(count)) {
+            if (hidden.color === color) hidden.color = null;
+          }
           renderProblems();
         });
         const swatch = document.createElement('span');
