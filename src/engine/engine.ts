@@ -14,6 +14,9 @@ export const DEFAULT_YEARS = 5;
 /** 初期所持金(円)。 */
 export const INITIAL_MONEY = 10_000_000;
 
+/** 援助金の基準額(円)。受け取る額は、これに年数の補正値を掛けたもの。 */
+export const DESTINATION_REWARD_BASE = 112_500_000;
+
 const MONTHS_PER_YEAR = 12;
 /** 1年は4月に始まり、3月に終わる。 */
 const FIRST_MONTH = 4;
@@ -46,6 +49,8 @@ export type GameState = {
   /** いまの番の社長(presidents の添字)。 */
   currentIndex: number;
   turn: Turn;
+  /** いまの目的地の駅。全社長に共通。 */
+  destination: SquareId;
 };
 
 /** path は今回の移動で通ったマスの列。先頭は移動を始めたマス、末尾が今いるマス。 */
@@ -61,7 +66,7 @@ export type Command =
   | { type: 'confirmMove' };
 
 /** 所持金が増減した理由。 */
-export type MoneyCause = 'plusSquare' | 'minusSquare';
+export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward';
 
 export type RejectionReason =
   | 'alreadyRolled'
@@ -79,6 +84,10 @@ export type GameEvent =
   | { type: 'moveConfirmed'; president: number; from: SquareId; to: SquareId }
   /** 所持金が増減した。amount は増減した金額(減ったときは負)、money は増減後の所持金。 */
   | { type: 'moneyChanged'; president: number; cause: MoneyCause; amount: number; money: number }
+  /** 社長が目的地に出目ぴったりで止まり、到着した。続けて援助金の moneyChanged と destinationChosen が返る。 */
+  | { type: 'destinationReached'; president: number; destination: SquareId }
+  /** 次の目的地が決まった。 */
+  | { type: 'destinationChosen'; destination: SquareId }
   /** 次の社長の番になった。president は行動順での番号(0始まり)。 */
   | { type: 'turnStarted'; president: number }
   /** 全社長が1回ずつ行動して、新しい月が始まった。続けて turnStarted が返る。 */
@@ -123,14 +132,39 @@ export function startGame(
     position: board.startStationId,
     money: INITIAL_MONEY,
   }));
+  const destination = drawDestination(board, board.startStationId, random, order.rngState);
   return {
-    rngState: order.rngState,
+    rngState: destination.rngState,
     years: setup.years,
     presidents,
     elapsedMonths: 0,
     currentIndex: 0,
     turn: { phase: 'awaitingRoll' },
+    destination: destination.id,
   };
+}
+
+/** `excluded` を除く全駅から、目的地を抽選する。 */
+function drawDestination(
+  board: Board,
+  excluded: SquareId,
+  random: RandomSource,
+  rngState: number,
+): { id: SquareId; rngState: number } {
+  const candidates = board.squares.filter((s) => s.kind === 'station' && s.id !== excluded);
+  if (candidates.length === 0) throw new Error('目的地にできる駅がありません');
+  const drawn = pickOne(candidates, random, rngState);
+  return { id: drawn.item.id, rngState: drawn.rngState };
+}
+
+/** 候補から1つを抽選したものと、抽選後の乱数源の状態を返す。候補は1つ以上いる。 */
+function pickOne<T>(
+  candidates: readonly T[],
+  random: RandomSource,
+  rngState: number,
+): { item: T; rngState: number } {
+  const drawn = random.next(rngState);
+  return { item: candidates[Math.floor(drawn.value * candidates.length)]!, rngState: drawn.state };
 }
 
 /** 並びを抽選で入れ替えたものと、抽選後の乱数源の状態を返す。 */
@@ -158,7 +192,7 @@ export function calendar(state: GameState): { year: number; month: Month } {
 }
 
 /**
- * 年数の補正値。プラスマス・マイナスマスの金額に掛ける。
+ * 年数の補正値。プラスマス・マイナスマスの金額と援助金に掛ける。
  * 1年目は 1 で、毎年3月が終わるたびに、盤面データで決めた幅だけ上がる。
  */
 export function yearMultiplier(board: Board, state: GameState): number {
@@ -183,6 +217,27 @@ export function remainingSteps(state: GameState): number {
 /** いまの番の社長がいるマス。移動中は確定前の移動先、それ以外は社長の位置。 */
 export function currentSquare(state: GameState): SquareId {
   return state.turn.phase === 'moving' ? headOf(state.turn) : currentPresident(state).position;
+}
+
+/**
+ * マス `from` から目的地までの、路線をたどった最短のマス数。目的地にいるときは 0。
+ * 検証を通った盤面ではどのマスからも目的地へ行けるが、行けない場合は Infinity。
+ */
+export function distanceToDestination(board: Board, state: GameState, from: SquareId): number {
+  // 目的地から幅優先でたどり、from に着いたところで止める。
+  const distances = new Map<SquareId, number>([[state.destination, 0]]);
+  const queue = [state.destination];
+  for (let head = 0; head < queue.length; head++) {
+    const id = queue[head]!;
+    const distance = distances.get(id)!;
+    if (id === from) return distance;
+    for (const next of neighborsOf(board, id)) {
+      if (distances.has(next)) continue;
+      distances.set(next, distance + 1);
+      queue.push(next);
+    }
+  }
+  return Infinity;
 }
 
 function remainingIn(turn: MovingTurn): number {
@@ -299,10 +354,34 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
   const landed = landOnSquare(board, { ...state, presidents }, random);
-  const next = endTurn(landed.state);
+  const arrived = arriveAtDestination(board, landed.state, random);
+  const next = endTurn(arrived.state);
   return {
     state: next.state,
-    events: [{ type: 'moveConfirmed', president, from, to }, ...landed.events, ...next.events],
+    events: [
+      { type: 'moveConfirmed', president, from, to },
+      ...landed.events,
+      ...arrived.events,
+      ...next.events,
+    ],
+  };
+}
+
+/** 金額に年数の補正値を掛け、万円未満を四捨五入する。 */
+function adjustForYear(board: Board, state: GameState, amount: number): number {
+  return Math.round((amount * yearMultiplier(board, state)) / MONEY_UNIT) * MONEY_UNIT;
+}
+
+/** いまの番の社長の所持金を amount だけ増減する(減らすときは負)。 */
+function changeMoney(state: GameState, cause: MoneyCause, amount: number): Result {
+  const president = state.currentIndex;
+  const money = currentPresident(state).money + amount;
+  return {
+    state: {
+      ...state,
+      presidents: state.presidents.map((p, i) => (i === president ? { ...p, money } : p)),
+    },
+    events: [{ type: 'moneyChanged', president, cause, amount, money }],
   };
 }
 
@@ -312,23 +391,38 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
  * 金額は、その月の候補から抽選したものに年数の補正値を掛け、万円未満を四捨五入する。
  */
 function landOnSquare(board: Board, state: GameState, random: RandomSource): Result {
-  const president = state.currentIndex;
   const square = board.squares.find((s) => s.id === currentPresident(state).position);
   if (square?.kind !== 'plus' && square?.kind !== 'minus') return { state, events: [] };
   const candidates = board.squareAmounts[square.kind][calendar(state).month];
-  const drawn = random.next(state.rngState);
-  const base = candidates[Math.floor(drawn.value * candidates.length)]!;
-  const size = Math.round((base * yearMultiplier(board, state)) / MONEY_UNIT) * MONEY_UNIT;
-  const [cause, amount] =
-    square.kind === 'plus' ? (['plusSquare', size] as const) : (['minusSquare', -size] as const);
-  const money = currentPresident(state).money + amount;
+  const drawn = pickOne(candidates, random, state.rngState);
+  const size = adjustForYear(board, state, drawn.item);
+  const drawnState = { ...state, rngState: drawn.rngState };
+  return square.kind === 'plus'
+    ? changeMoney(drawnState, 'plusSquare', size)
+    : changeMoney(drawnState, 'minusSquare', -size);
+}
+
+/**
+ * いまの番の社長が止まったマスが目的地なら、到着になる。
+ * 援助金(基準額に年数の補正値を掛けた額)を受け取り、
+ * 到着した目的地を除く全駅から次の目的地を抽選する。
+ */
+function arriveAtDestination(board: Board, state: GameState, random: RandomSource): Result {
+  const { destination } = state;
+  if (currentPresident(state).position !== destination) return { state, events: [] };
+  const rewarded = changeMoney(
+    state,
+    'destinationReward',
+    adjustForYear(board, state, DESTINATION_REWARD_BASE),
+  );
+  const next = drawDestination(board, destination, random, rewarded.state.rngState);
   return {
-    state: {
-      ...state,
-      rngState: drawn.state,
-      presidents: state.presidents.map((p, i) => (i === president ? { ...p, money } : p)),
-    },
-    events: [{ type: 'moneyChanged', president, cause, amount, money }],
+    state: { ...rewarded.state, rngState: next.rngState, destination: next.id },
+    events: [
+      { type: 'destinationReached', president: state.currentIndex, destination },
+      ...rewarded.events,
+      { type: 'destinationChosen', destination: next.id },
+    ],
   };
 }
 

@@ -11,9 +11,13 @@ export type BoardProblem = {
     | 'unreachableSquare'
     | 'missingStationName'
     | 'coordinateOutOfRange'
+    | 'tooFewStations'
     | 'invalidSquareAmount'
     | 'invalidYearlyGrowth';
-  /** 問題のあるマスの ID、路線の両端("a-b")、または金額の表の場所("plus-7" は7月のプラスマス)。 */
+  /**
+   * 問題のあるマスの ID、路線の両端("a-b")、金額の表の場所("plus-7" は7月のプラスマス)、
+   * または盤面全体の問題を表す名前("stations" など)。
+   */
   subject: string;
 };
 
@@ -34,6 +38,11 @@ export function validateBoard(board: Board): BoardProblem[] {
       Math.abs(square.lat) <= 90 &&
       Math.abs(square.lon) <= 180;
     if (!inRange) problems.push({ code: 'coordinateOutOfRange', subject: square.id });
+  }
+
+  // 目的地は、いまの目的地(最初は開始駅)を除く駅から抽選するので、駅は2つ以上いる。
+  if (board.squares.filter((s) => s.kind === 'station').length < 2) {
+    problems.push({ code: 'tooFewStations', subject: 'stations' });
   }
 
   const seenLinks = new Set<string>();

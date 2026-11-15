@@ -15,6 +15,7 @@ import { mulberry32, type RandomSource } from './random';
  *
  *   A - B - C - D        D は行き止まり
  *       B - E - F - B    B・E・F は環状
+ *   Z                    どこともつながっていない駅(REMOTE_STATION)
  */
 const station = (id: string): Square => ({
   id,
@@ -25,9 +26,15 @@ const station = (id: string): Square => ({
   nameEn: id,
 });
 
+/**
+ * だれも着けない駅。newGame はこれを目的地にするので、
+ * 目的地を扱わないテストでは、どの駅に止まっても到着にならない。
+ */
+export const REMOTE_STATION = 'Z';
+
 export const board: Board = {
   startStationId: 'A',
-  squares: ['A', 'B', 'C', 'D', 'E', 'F'].map(station),
+  squares: ['A', 'B', 'C', 'D', 'E', 'F', REMOTE_STATION].map(station),
   links: [
     { a: 'A', b: 'B' },
     { a: 'B', b: 'C' },
@@ -73,10 +80,14 @@ export function valueSequence(...values: number[]): RandomSource {
 
 /**
  * 新しいゲーム。行動順の抽選で乱数を使ったあと、乱数源の状態を 0 に戻すので、
- * diceSequence の出目は最初の1つから順に出る。
+ * diceSequence の出目は最初の1つから順に出る。目的地は、だれも着けない駅にする。
  */
 export function newGame(setup: GameSetup = twoPresidents, seed = 0, onBoard: Board = board): GameState {
-  return { ...startGame(onBoard, setup, mulberry32, seed), rngState: 0 };
+  return {
+    ...startGame(onBoard, setup, mulberry32, seed),
+    rngState: 0,
+    destination: REMOTE_STATION,
+  };
 }
 
 /** コマンドを順に渡し、最後の状態と、出来事の列をすべてつないだものを返す。 */

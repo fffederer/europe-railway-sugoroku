@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { Board } from '../board/types';
 import { yearMultiplier, type GameState } from './engine';
 import { monthly } from '../board/testing';
-import { confirm, newGame, play, roll, step, twoPresidents, valueSequence } from './testing';
+import {
+  confirm,
+  newGame,
+  play,
+  REMOTE_STATION,
+  roll,
+  step,
+  twoPresidents,
+  valueSequence,
+} from './testing';
 
 const MAN = 10_000;
 
@@ -11,6 +20,7 @@ const MAN = 10_000;
  *
  *   P(プラス) - S(開始駅) - M(マイナス)
  *               S - T(駅)
+ *   Z(目的地。どこともつながっていない駅)
  */
 const board: Board = {
   startStationId: 'S',
@@ -19,6 +29,7 @@ const board: Board = {
     { id: 'T', kind: 'station', lat: 0, lon: 0, nameKana: 'T', nameEn: 'T' },
     { id: 'P', kind: 'plus', lat: 0, lon: 0 },
     { id: 'M', kind: 'minus', lat: 0, lon: 0 },
+    { id: REMOTE_STATION, kind: 'station', lat: 0, lon: 0, nameKana: 'Z', nameEn: 'Z' },
   ],
   links: [
     { a: 'S', b: 'P' },

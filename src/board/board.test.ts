@@ -53,6 +53,14 @@ describe('盤面の整合性検証', () => {
     expect(validateBoard(board)).toEqual([{ code: 'startIsNotStation', subject: 'B' }]);
   });
 
+  it('駅が2つに満たないと報告する(目的地にできる駅がない)', () => {
+    const board: Board = {
+      ...sound,
+      squares: sound.squares.map((s) => (s.id === 'C' ? { id: 'C', kind: 'minus', lat: 48, lon: 4 } : s)),
+    };
+    expect(validateBoard(board)).toEqual([{ code: 'tooFewStations', subject: 'stations' }]);
+  });
+
   it('同じ ID のマスが2つあると報告する', () => {
     const board: Board = { ...sound, squares: [...sound.squares, station('C')] };
     expect(validateBoard(board)).toEqual([{ code: 'duplicateSquareId', subject: 'C' }]);

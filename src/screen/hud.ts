@@ -18,10 +18,17 @@ export function createHud(): HTMLElement {
   return hud;
 }
 
+/**
+ * 帯に出す目的地。name は駅名(カタカナ)、fullName はカタカナと英語名の併記、
+ * distance は番の社長がいまいるマスからのマス数。
+ */
+export type HudDestination = { name: string; fullName: string; distance: number };
+
 /** message が null のときは、メッセージ欄を出さない。 */
 export function renderHud(
   hud: HTMLElement,
   state: GameState,
+  destination: HudDestination,
   message: string | null,
   dispatch: (command: Command) => void,
 ): void {
@@ -33,7 +40,9 @@ export function renderHud(
   const bottom = document.createElement('div');
   bottom.className = 'hud-bottom';
   bottom.append(
-    state.turn.phase === 'moving' ? dieWindow(state.turn.roll) : actionWindow(dispatch),
+    state.turn.phase === 'moving'
+      ? movingWindow(state.turn.roll, destination)
+      : actionWindow(dispatch),
   );
   if (message !== null) {
     const bar = document.createElement('p');
@@ -42,7 +51,7 @@ export function renderHud(
     bottom.append(bar);
   }
 
-  hud.replaceChildren(statusWindow(state), bottom);
+  hud.replaceChildren(statusWindow(state, destination), bottom);
 }
 
 const TUMBLE_MILLISECONDS = 500;
@@ -83,7 +92,7 @@ export function tumbleDie(hud: HTMLElement, onDone: () => void): void {
  * 上部の窓。左側は2行で、社長名と所持金、目的地と何年目。右側に何月を大きく出す。
  * 枠の色は番の社長の色。
  */
-function statusWindow(state: GameState): HTMLElement {
+function statusWindow(state: GameState, destination: HudDestination): HTMLElement {
   const president = currentPresident(state);
   const { year, month } = calendar(state);
 
@@ -96,8 +105,7 @@ function statusWindow(state: GameState): HTMLElement {
   // 2つの行は、左右の幅をそれぞれで決める。所持金は「99兆9999億9990万円」まで欠けずに出す。
   main.append(
     row(cell('hud-name', `${president.name}社長`), cell('hud-money', formatMoney(president.money))),
-    // 目的地は、目的地の仕組みができるまで空欄にしておく。
-    row(cell('hud-destination', '目的地 —'), cell('hud-year', `${year}年目`)),
+    row(destinationCell(destination), cell('hud-year', `${year}年目`)),
   );
 
   const monthCell = document.createElement('div');
@@ -109,6 +117,20 @@ function statusWindow(state: GameState): HTMLElement {
 
   box.append(main, monthCell);
   return box;
+}
+
+/** 目的地の駅名と、目的地までのマス数。帯は幅が限られるので、駅名はカタカナだけにする。 */
+function destinationCell(destination: HudDestination): HTMLElement {
+  const element = cell('hud-destination', '目的地 ');
+  element.title = `目的地: ${destination.fullName}`;
+  const name = document.createElement('span');
+  name.className = 'hud-destination-name';
+  name.textContent = destination.name;
+  const distance = document.createElement('span');
+  distance.className = 'hud-destination-distance';
+  distance.textContent = `あと${destination.distance}マス`;
+  element.append(name, ' ', distance);
+  return element;
 }
 
 function row(left: HTMLElement, right: HTMLElement): HTMLElement {
@@ -155,6 +177,18 @@ function choice(icon: string, label: string): HTMLButtonElement {
   caption.textContent = label;
   element.append(picture, caption);
   return element;
+}
+
+/** 左下: 移動中は、目的地までのマス数と、振ったサイコロを出す。 */
+function movingWindow(face: number, destination: HudDestination): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'hud-moving';
+  const distance = document.createElement('p');
+  distance.className = 'hud-distance';
+  distance.title = `目的地: ${destination.fullName}`;
+  distance.textContent = `${destination.name}まで ${destination.distance}マス`;
+  box.append(distance, dieWindow(face));
+  return box;
 }
 
 /** 左下の窓: 振ったサイコロ。 */

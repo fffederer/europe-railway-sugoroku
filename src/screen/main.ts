@@ -7,6 +7,7 @@ import {
   calendar,
   currentPresident,
   currentSquare,
+  distanceToDestination,
   isOver,
   remainingSteps,
   startGame,
@@ -61,6 +62,12 @@ function start(root: HTMLElement): void {
       : KIND_NAMES[square.kind];
   };
 
+  /** 幅の限られた場所に出す短い名前。駅はカタカナ名だけにする。 */
+  const shortName = (id: SquareId): string => {
+    const square = squaresById.get(id);
+    return square?.kind === 'station' ? square.nameKana : squareName(id);
+  };
+
   // 地図は最初のゲームで作り、以後のゲームでも使い回す。
   let map: BoardMap | null = null;
   let lastSetup = defaultSetup();
@@ -84,7 +91,9 @@ function start(root: HTMLElement): void {
     root.replaceChildren(mapArea, panel);
 
     let state = startGame(board, setup, mulberry32, Date.now() >>> 0);
-    let message = `行動順が決まりました。\n${turnMessage(currentPresident(state))}`;
+    let message =
+      `行動順が決まりました。最初の目的地は「${squareName(state.destination)}」です。\n` +
+      turnMessage(currentPresident(state));
     // 地図の上のメッセージ欄は、メッセージが変わってから次の操作(1歩進むなど)が始まるまで出す。
     let messageOnMap = true;
 
@@ -99,8 +108,9 @@ function start(root: HTMLElement): void {
       for (const event of result.events) {
         const description = describe(event, state, squareName);
         if (description === null) continue;
-        // 番の案内は、前に文章があれば行を改めて出す。
-        const separator = described === '' ? '' : event.type === 'turnStarted' ? '\n' : ' ';
+        // 番の案内と次の目的地は、前に文章があれば行を改めて出す。
+        const ownLine = event.type === 'turnStarted' || event.type === 'destinationChosen';
+        const separator = described === '' ? '' : ownLine ? '\n' : ' ';
         described += separator + description;
       }
       if (described !== '') message = described;
@@ -118,7 +128,12 @@ function start(root: HTMLElement): void {
 
     const render = (): void => {
       renderOverlay(gameMap, state, board, dispatch);
-      renderHud(hud, state, messageOnMap ? message : null, dispatch);
+      const destination = {
+        name: shortName(state.destination),
+        fullName: squareName(state.destination),
+        distance: distanceToDestination(board, state, currentSquare(state)),
+      };
+      renderHud(hud, state, destination, messageOnMap ? message : null, dispatch);
       renderPanel(panel, state, board, message, squareName, gameMap, dispatch, showSetup);
       root.querySelector('.ending')?.remove();
       if (isOver(state)) root.append(createEnding(state, squareName, showSetup));
@@ -165,12 +180,19 @@ function describe(
       return null;
     case 'moneyChanged': {
       const name = `${state.presidents[event.president]!.name}社長`;
-      const change =
-        event.cause === 'plusSquare'
-          ? `プラスマス! ${name}は ${formatMoney(event.amount)} を手に入れました。`
-          : `マイナスマス… ${name}は ${formatMoney(-event.amount)} を失いました。`;
-      return `${change}所持金は ${formatMoney(event.money)} です。`;
+      const changes: Record<typeof event.cause, string> = {
+        plusSquare: `プラスマス! ${name}は ${formatMoney(event.amount)} を手に入れました。`,
+        minusSquare: `マイナスマス… ${name}は ${formatMoney(-event.amount)} を失いました。`,
+        destinationReward: `援助金 ${formatMoney(event.amount)} を受け取りました。`,
+      };
+      return `${changes[event.cause]}所持金は ${formatMoney(event.money)} です。`;
     }
+    case 'destinationReached': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return `${name}が目的地「${squareName(event.destination)}」に到着!`;
+    }
+    case 'destinationChosen':
+      return `次の目的地は「${squareName(event.destination)}」です。`;
     case 'turnStarted':
       return turnMessage(state.presidents[event.president]!);
     case 'monthStarted':
@@ -205,6 +227,9 @@ function renderOverlay(
     });
     overlay.append(svgElement('polyline', { class: 'trail', points: points.join(' ') }));
   }
+
+  // 目的地の目印は、進める先の輪や社長の印の下に描く。
+  overlay.append(destinationMarker(pointOf(state.destination)));
 
   const steps = availableSteps(board, state);
   for (const { to, effect } of steps) {
@@ -251,6 +276,24 @@ function renderOverlay(
   } else {
     overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
   }
+}
+
+/** 目的地の目印: 駅を囲む輪と旗。広がる輪で、場所が変わっても見つけやすくする。 */
+function destinationMarker(at: Point): SVGGElement {
+  const marker = svgElement('g', {
+    class: 'destination-marker',
+    transform: `translate(${at.x},${at.y})`,
+  });
+  const label = svgElement('title');
+  label.textContent = '目的地';
+  marker.append(
+    label,
+    svgElement('circle', { class: 'destination-pulse', r: 15 }),
+    svgElement('circle', { class: 'destination-ring', r: 15 }),
+    svgElement('path', { class: 'destination-pole', d: 'M0,-15V-44' }),
+    svgElement('path', { class: 'destination-flag', d: 'M0,-44L20,-37L0,-30Z' }),
+  );
+  return marker;
 }
 
 const WAITING_TOKEN_SPACING = 22;
@@ -376,6 +419,7 @@ function renderPanel(
   const status = document.createElement('dl');
   status.className = 'status';
   const rows: [string, string][] = [
+    ['目的地', squareName(state.destination)],
     ['いまいるマス', squareName(here)],
     ['出目', state.turn.phase === 'moving' ? `🎲 ${state.turn.roll}` : '—'],
     ['残り歩数', moving ? `${remaining} 歩` : '—'],
@@ -434,6 +478,11 @@ function renderPanel(
     item.append(swatch, KIND_NAMES[kind]);
     legend.append(item);
   }
+  const destinationItem = document.createElement('li');
+  const destinationSwatch = document.createElement('span');
+  destinationSwatch.className = 'swatch swatch-destination';
+  destinationItem.append(destinationSwatch, '目的地');
+  legend.append(destinationItem);
 
   const restart = button('新しいゲームを始める', true, () => {
     if (over || window.confirm('いまのゲームをやめて、設定画面に戻りますか?')) quit();
@@ -443,7 +492,14 @@ function renderPanel(
   panel.replaceChildren(
     title,
     turn,
-    presidentList(state, squareName),
+    // 番の社長は、帯や左下の表示と同じく、移動中のいまいるマスから数える。
+    presidentList(state, squareName, (president, index) =>
+      distanceToDestination(
+        board,
+        state,
+        index === state.currentIndex ? here : president.position,
+      ),
+    ),
     status,
     note,
     actions,
@@ -460,8 +516,15 @@ function colorChip(president: President): HTMLSpanElement {
   return chip;
 }
 
-/** 全社長を行動順に並べた一覧。番の社長に印を付ける。 */
-function presidentList(state: GameState, squareName: (id: SquareId) => string): HTMLOListElement {
+/**
+ * 全社長を行動順に並べた一覧。番の社長に印を付ける。
+ * distanceOf を渡すと、各社長のいるマスから目的地までのマス数も出す。
+ */
+function presidentList(
+  state: GameState,
+  squareName: (id: SquareId) => string,
+  distanceOf?: (president: President, index: number) => number,
+): HTMLOListElement {
   const list = document.createElement('ol');
   list.className = 'presidents';
   state.presidents.forEach((president, index) => {
@@ -480,6 +543,12 @@ function presidentList(state: GameState, squareName: (id: SquareId) => string): 
     place.className = 'president-place';
     place.textContent = squareName(president.position);
     item.append(name, money, place);
+    if (distanceOf) {
+      const distance = document.createElement('span');
+      distance.className = 'president-distance';
+      distance.textContent = `目的地まで ${distanceOf(president, index)} マス`;
+      item.append(distance);
+    }
     list.append(item);
   });
   return list;

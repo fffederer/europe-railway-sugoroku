@@ -11,6 +11,7 @@
   --card: #e8b923;
   --advance: #1e9e5a;
   --undo: #e07b00;
+  --destination: #e6007e;
   font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
   color: var(--ink);
 }
@@ -179,6 +180,47 @@ body {
   }
 }
 
+/* 目的地の目印: 駅を囲む輪と旗。色だけでなく形でも見分けられる。 */
+.destination-marker {
+  pointer-events: none;
+}
+
+.destination-ring {
+  fill: none;
+  stroke: var(--destination);
+  stroke-width: 4;
+}
+
+.destination-pulse {
+  fill: none;
+  stroke: var(--destination);
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: president-pulse 2s ease-out infinite;
+}
+
+.destination-pole {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.destination-flag {
+  fill: var(--destination);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .destination-pulse {
+    animation: none;
+    transform: scale(1.5);
+    opacity: 0.5;
+  }
+}
+
 .train-icon-solid {
   fill: #ffffff;
 }
@@ -327,9 +369,14 @@ body {
 }
 
 .president-place {
-  grid-column: 1 / -1;
   font-size: 12px;
   color: #52606d;
+}
+
+.president-distance {
+  font-size: 12px;
+  color: #52606d;
+  font-variant-numeric: tabular-nums;
 }
 
 .status {
@@ -428,6 +475,11 @@ button.step-undo {
 
 .swatch-card {
   background: var(--card);
+}
+
+.swatch-destination {
+  border: 3px solid var(--destination);
+  background: var(--station);
 }
 
 button.primary {
@@ -677,6 +729,15 @@ button.restart {
   font-variant-numeric: tabular-nums;
 }
 
+.hud-destination-name {
+  color: var(--destination);
+}
+
+.hud-destination-distance {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
 .hud-month {
   display: flex;
   justify-content: center;
@@ -706,9 +767,33 @@ button.restart {
 }
 
 .hud-actions,
+.hud-moving,
 .hud-die-window {
   grid-column: 1;
   justify-self: end;
+}
+
+/* 移動中: サイコロの上に、目的地までのマス数を出す。 */
+.hud-moving {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hud-distance {
+  margin: 0;
+  padding: 6px 14px;
+  border: 4px solid var(--destination);
+  border-radius: 16px;
+  background: var(--hud-paper);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+  color: var(--hud-ink);
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
 }
 
 .hud-message {
