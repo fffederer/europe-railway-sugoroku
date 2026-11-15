@@ -13,7 +13,8 @@ import {
   type RejectionReason,
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
-import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
+import { TRAIN_ICONS, drawTrainIcon, findTrainIcon, type TrainIcon } from './icons';
+import { createBoardMap,svgElement, type BoardMap, type Point } from './map';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   alreadyRolled: 'サイコロはもう振っています。',
@@ -31,6 +32,25 @@ const KIND_NAMES: Record<Square['kind'], string> = {
 };
 
 const COMPASS = ['東', '南東', '南', '南西', '西', '北西', '北', '北東'] as const;
+
+const ICON_SETTING = 'europe-railway-sugoroku.presidentIcon';
+
+/** ブラウザに覚えさせる画面の好み。保存領域が使えなくても動くようにする。 */
+function readSetting(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeSetting(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // 覚えられないだけで、遊ぶのに支障はない。
+  }
+}
 
 function start(root: HTMLElement): void {
   let board: Board;
@@ -70,9 +90,17 @@ function start(root: HTMLElement): void {
     render();
   };
 
+  let icon = findTrainIcon(readSetting(ICON_SETTING));
+  const selectIcon = (selected: TrainIcon): void => {
+    icon = selected;
+    writeSetting(ICON_SETTING, selected.id);
+    render();
+  };
+
   const render = (): void => {
-    renderOverlay(map, state, board, dispatch);
+    renderOverlay(map, state, board, icon, dispatch);
     renderPanel(panel, state, board, message, squareName, map, dispatch);
+    panel.append(iconPicker(icon, selectIcon));
   };
   render();
 }
@@ -105,6 +133,7 @@ function renderOverlay(
   map: BoardMap,
   state: GameState,
   board: Board,
+  icon: TrainIcon,
   dispatch: (command: Command) => void,
 ): void {
   const { overlay, pointOf } = map;
@@ -118,68 +147,122 @@ function renderOverlay(
     overlay.append(svgElement('polyline', { class: 'trail', points: points.join(' ') }));
   }
 
-  for (const { to, effect } of availableSteps(board, state)) {
+  const steps = availableSteps(board, state);
+  for (const { to, effect } of steps) {
     const { x, y } = pointOf(to);
     const target = svgElement('circle', { class: `target target-${effect}`, cx: x, cy: y, r: 15 });
     target.addEventListener('click', () => dispatch({ type: 'step', to }));
     overlay.append(target);
   }
 
-  const { x, y } = pointOf(currentSquare(state));
-  const token = svgElement('g', { class: 'president', transform: `translate(${x},${y})` });
+  const here = pointOf(currentSquare(state));
+  const token = svgElement('g', {
+    class: 'president',
+    transform: `translate(${here.x},${here.y})`,
+  });
   token.append(svgElement('circle', { class: 'president-pulse', r: 17 }));
   token.append(svgElement('circle', { class: 'president-body', r: 17 }));
-  token.append(trainPictogram());
+  token.append(drawTrainIcon(icon));
   overlay.append(token);
 
-  // 社長のいるマスを押して、サイコロを振る・移動を確定する、もできる。
+  // 社長のいるマスに札を出す。振る前は「サイコロを振る」、移動中は残り歩数、
+  // 使い切ったら「ここに止まる」。振ると止まるは、札か輪を押して実行できる。
+  const avoid = steps.map((s) => pointOf(s.to));
   if (state.turn.phase === 'awaitingRoll') {
-    overlay.append(mapAction('roll', 'サイコロを振る', x, y, () => dispatch({ type: 'rollDice' })));
+    overlay.append(
+      mapTag('roll', 'サイコロを振る', here, avoid, () => dispatch({ type: 'rollDice' })),
+    );
   } else if (remainingSteps(state) === 0) {
     overlay.append(
-      mapAction('confirm', 'ここに止まる', x, y, () => dispatch({ type: 'confirmMove' })),
+      mapTag('confirm', 'ここに止まる', here, avoid, () => dispatch({ type: 'confirmMove' })),
     );
+  } else {
+    overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
   }
 }
 
-/** 正面から見た電車のピクトグラム。社長の印の中に白で描く。 */
-function trainPictogram(): SVGGElement {
-  const train = svgElement('g', { class: 'train' });
-  train.append(
-    svgElement('rect', { class: 'train-body', x: -8, y: -11, width: 16, height: 17, rx: 3.5 }),
-    svgElement('rect', { class: 'train-cutout', x: -5.5, y: -8, width: 11, height: 6, rx: 1 }),
-    svgElement('circle', { class: 'train-cutout', cx: -4, cy: 2, r: 1.6 }),
-    svgElement('circle', { class: 'train-cutout', cx: 4, cy: 2, r: 1.6 }),
-    svgElement('line', { class: 'train-leg', x1: -5, y1: 7, x2: -8, y2: 11 }),
-    svgElement('line', { class: 'train-leg', x1: 5, y1: 7, x2: 8, y2: 11 }),
-  );
-  return train;
-}
-
-/** 社長のいるマスに出す、押せる輪と札。 */
-function mapAction(
-  kind: 'roll' | 'confirm',
+/**
+ * 社長のいるマスに添える札。onClick があれば、札とマスを囲む輪を押せる。
+ * 札は上・下・右・左のうち、進める先のマス(avoid)からいちばん離れた側に置く。
+ */
+function mapTag(
+  kind: 'roll' | 'confirm' | 'remaining',
   label: string,
-  x: number,
-  y: number,
-  onClick: () => void,
+  at: Point,
+  avoid: Point[],
+  onClick?: () => void,
 ): SVGGElement {
   const width = label.length * 14 + 28;
-  const action = svgElement('g', {
-    class: `map-action map-action-${kind}`,
-    transform: `translate(${x},${y})`,
-    role: 'button',
-    'aria-label': label,
+  const height = 28;
+  const sideways = width / 2 + 30;
+  const offsets: Point[] = [
+    { x: 0, y: -48 },
+    { x: 0, y: 48 },
+    { x: sideways, y: 0 },
+    { x: -sideways, y: 0 },
+  ];
+  const clearance = (offset: Point): number =>
+    Math.min(
+      ...avoid.map((p) => Math.hypot(at.x + offset.x - p.x, at.y + offset.y - p.y)),
+      Infinity,
+    );
+  let offset = offsets[0]!;
+  for (const candidate of offsets) {
+    if (clearance(candidate) > clearance(offset)) offset = candidate;
+  }
+
+  const tag = svgElement('g', {
+    class: `map-tag map-tag-${kind}`,
+    transform: `translate(${at.x},${at.y})`,
   });
-  const caption = svgElement('text', { class: 'map-action-caption', y: -43 });
+  if (onClick) {
+    tag.setAttribute('role', 'button');
+    tag.setAttribute('aria-label', label);
+    tag.classList.add('map-tag-action');
+    tag.append(svgElement('circle', { class: 'map-tag-ring', r: 24 }));
+    tag.addEventListener('click', onClick);
+  }
+  const caption = svgElement('text', { class: 'map-tag-caption', x: offset.x, y: offset.y + 5 });
   caption.textContent = label;
-  action.append(
-    svgElement('circle', { class: 'map-action-ring', r: 24 }),
-    svgElement('rect', { class: 'map-action-tag', x: -width / 2, y: -62, width, height: 28, rx: 14 }),
+  tag.append(
+    svgElement('rect', {
+      class: 'map-tag-plate',
+      x: offset.x - width / 2,
+      y: offset.y - height / 2,
+      width,
+      height,
+      rx: height / 2,
+    }),
     caption,
   );
-  action.addEventListener('click', onClick);
-  return action;
+  return tag;
+}
+
+/** 社長のアイコンを選ぶ欄。 */
+function iconPicker(selected: TrainIcon, onSelect: (icon: TrainIcon) => void): HTMLElement {
+  const picker = document.createElement('div');
+  picker.className = 'icon-picker';
+  const heading = document.createElement('h2');
+  heading.textContent = '社長のアイコン';
+  const choices = document.createElement('div');
+  choices.className = 'icon-choices';
+  for (const icon of TRAIN_ICONS) {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'icon-choice';
+    choice.title = icon.label;
+    choice.setAttribute('aria-label', icon.label);
+    choice.setAttribute('aria-pressed', String(icon.id === selected.id));
+    const svg = svgElement('svg', { viewBox: '-20 -20 40 40', width: 40, height: 40 });
+    svg.append(svgElement('circle', { class: 'president-body', r: 17 }), drawTrainIcon(icon));
+    const name = document.createElement('span');
+    name.textContent = icon.label;
+    choice.append(svg, name);
+    choice.addEventListener('click', () => onSelect(icon));
+    choices.append(choice);
+  }
+  picker.append(heading, choices);
+  return picker;
 }
 
 function button(label: string, enabled: boolean, onClick: () => void): HTMLButtonElement {
