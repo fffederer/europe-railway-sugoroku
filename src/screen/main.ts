@@ -20,7 +20,6 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   notRolled: '先にサイコロを振ってください。',
   notAdjacent: 'そのマスへは路線がつながっていません。',
   noStepsRemaining: '歩数を使い切りました。確定するか、来た道を戻ってやり直せます。',
-  nothingToUndo: 'まだ1歩も進んでいません。',
   stepsRemaining: '歩数が残っています。出目の数だけ進んでください。',
 };
 
@@ -178,7 +177,11 @@ function renderPanel(
   const note = document.createElement('p');
   note.className = 'message';
   note.setAttribute('aria-live', 'polite');
-  note.textContent = message;
+  const steps = availableSteps(board, state);
+  const stuck = remaining > 0 && steps.every((s) => s.effect === 'undo');
+  note.textContent = stuck
+    ? `行き止まりです。あと ${remaining} 歩残っているので、ここには止まれません。来た道を戻ってやり直してください。`
+    : message;
 
   const actions = document.createElement('div');
   actions.className = 'actions';
@@ -187,14 +190,10 @@ function renderPanel(
     button('このマスに止まる(確定)', moving && remaining === 0, () =>
       dispatch({ type: 'confirmMove' }),
     ),
-    button('1歩戻す', state.turn.phase === 'moving' && state.turn.path.length > 1, () =>
-      dispatch({ type: 'undoStep' }),
-    ),
   );
 
   const directions = document.createElement('div');
   directions.className = 'directions';
-  const steps = availableSteps(board, state);
   if (steps.length > 0) {
     const heading = document.createElement('h2');
     heading.textContent = '進む方向(地図のマスも押せます)';

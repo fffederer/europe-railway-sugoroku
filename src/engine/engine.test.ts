@@ -140,11 +140,6 @@ describe('やり直し', () => {
     const { events } = play(diceSequence(2), [roll, step('B'), step('C'), step('B'), step('E')]);
     expect(events.at(-1)).toEqual({ type: 'stepped', from: 'B', to: 'E', remaining: 0 });
   });
-
-  it('1歩も進んでいないときは、取り消すものがない', () => {
-    const { events } = play(diceSequence(2), [roll, { type: 'undoStep' }]);
-    expect(events.at(-1)).toEqual({ type: 'commandRejected', reason: 'nothingToUndo' });
-  });
 });
 
 describe('環状の路線', () => {
@@ -163,28 +158,34 @@ describe('環状の路線', () => {
 
 describe('行き止まり', () => {
   const toDeadEnd = [roll, step('B'), step('C'), step('D')];
+  const confirm: Command = { type: 'confirmMove' };
 
-  it('行き止まりでは折り返して進める', () => {
-    const { events } = play(diceSequence(5), [...toDeadEnd, step('C'), step('B')]);
-    expect(events.slice(-2)).toEqual([
-      { type: 'stepped', from: 'D', to: 'C', remaining: 1 },
-      { type: 'stepped', from: 'C', to: 'B', remaining: 0 },
-    ]);
-  });
-
-  it('折り返した1歩も、直前のマスへ戻ると取り消せる', () => {
-    const { events } = play(diceSequence(5), [...toDeadEnd, step('C'), step('D')]);
-    expect(events.at(-1)).toEqual({ type: 'stepUndone', from: 'C', to: 'D', remaining: 2 });
-  });
-
-  it('行き止まりに入った1歩は、取り消しのコマンドでやり直せる', () => {
-    const { events } = play(diceSequence(5), [...toDeadEnd, { type: 'undoStep' }]);
+  it('歩数が残っていても、行き止まりから戻る操作はやり直しになる', () => {
+    const { events } = play(diceSequence(5), [...toDeadEnd, step('C')]);
     expect(events.at(-1)).toEqual({ type: 'stepUndone', from: 'D', to: 'C', remaining: 3 });
   });
 
-  it('行き止まりでちょうど歩数を使い切ったときは、戻る操作はやり直しになる', () => {
-    const { events } = play(diceSequence(3), [...toDeadEnd, step('C')]);
-    expect(events.at(-1)).toEqual({ type: 'stepUndone', from: 'D', to: 'C', remaining: 1 });
+  it('行き止まりに入って戻ることを繰り返しても、出目は消費されない', () => {
+    const { state } = play(diceSequence(5), [...toDeadEnd, step('C'), step('D'), step('C')]);
+    expect(remainingSteps(state)).toBe(3);
+  });
+
+  it('歩数が残ったまま行き止まりに止まることはできない', () => {
+    const { events } = play(diceSequence(5), [...toDeadEnd, confirm]);
+    expect(events.at(-1)).toEqual({ type: 'commandRejected', reason: 'stepsRemaining' });
+  });
+
+  it('行き止まりにぴったり止まった次の番は、折り返して進める', () => {
+    const { state, events } = play(diceSequence(3, 2), [
+      ...toDeadEnd,
+      confirm,
+      roll,
+      step('C'),
+      step('B'),
+      confirm,
+    ]);
+    expect(events.at(-2)).toEqual({ type: 'stepped', from: 'C', to: 'B', remaining: 0 });
+    expect(state.president.position).toBe('B');
   });
 });
 
@@ -266,8 +267,8 @@ describe('動けるマスの問い合わせ', () => {
     expect(availableSteps(board, state)).toEqual([{ to: 'A', effect: 'undo' }]);
   });
 
-  it('行き止まりで歩数が残っていれば、戻る方向は折り返して進む1歩になる', () => {
+  it('行き止まりでは、歩数が残っていても、やり直しだけが残る', () => {
     const { state } = play(diceSequence(4), [roll, step('B'), step('C'), step('D')]);
-    expect(availableSteps(board, state)).toEqual([{ to: 'C', effect: 'advance' }]);
+    expect(availableSteps(board, state)).toEqual([{ to: 'C', effect: 'undo' }]);
   });
 });

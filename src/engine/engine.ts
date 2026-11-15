@@ -15,10 +15,8 @@ export type Turn = { phase: 'awaitingRoll' } | MovingTurn;
 
 export type Command =
   | { type: 'rollDice' }
-  /** 隣のマスへ動く。直前のマスへ戻る場合は1歩の取り消しになる(行き止まりの折り返しを除く)。 */
+  /** 隣のマスへ動く。直前のマスへ戻る場合は、1歩の取り消しになる。 */
   | { type: 'step'; to: SquareId }
-  /** 直前の1歩を取り消す。 */
-  | { type: 'undoStep' }
   /** 歩数を使い切ったマスに止まる。 */
   | { type: 'confirmMove' };
 
@@ -27,7 +25,6 @@ export type RejectionReason =
   | 'notRolled'
   | 'notAdjacent'
   | 'noStepsRemaining'
-  | 'nothingToUndo'
   | 'stepsRemaining';
 
 export type GameEvent =
@@ -96,8 +93,6 @@ export function applyCommand(
       return rollDice(state, random);
     case 'step':
       return step(board, state, command.to);
-    case 'undoStep':
-      return undoStep(state);
     case 'confirmMove':
       return confirmMove(state);
   }
@@ -124,8 +119,8 @@ function rollDice(state: GameState, random: RandomSource): Result {
 /**
  * 今いるマスから `to` へ動く操作が、1歩進むことになるか、1歩の取り消しになるか、できないか。
  *
- * 直前のマスへ戻る操作は1歩の取り消し。ただし行き止まりで歩数が残っているときは、
- * 戻る方向しかないので、折り返して1歩進むものとして扱う。
+ * 直前のマスへ戻る操作は、いつでも1歩の取り消し。行き止まりでも例外はなく、
+ * 往復で出目を消費することはできない。
  */
 function classifyStep(
   board: Board,
@@ -133,20 +128,15 @@ function classifyStep(
   to: SquareId,
 ): 'advance' | 'undo' | RejectionReason {
   const previous = turn.path[turn.path.length - 2];
-  const remaining = remainingIn(turn);
-  const neighbors = neighborsOf(board, headOf(turn));
-  if (!neighbors.includes(to)) return 'notAdjacent';
-  if (to === previous) {
-    const isDeadEnd = neighbors.length === 1;
-    return isDeadEnd && remaining > 0 ? 'advance' : 'undo';
-  }
-  return remaining > 0 ? 'advance' : 'noStepsRemaining';
+  if (!neighborsOf(board, headOf(turn)).includes(to)) return 'notAdjacent';
+  if (to === previous) return 'undo';
+  return remainingIn(turn) > 0 ? 'advance' : 'noStepsRemaining';
 }
 
 function step(board: Board, state: GameState, to: SquareId): Result {
   if (state.turn.phase !== 'moving') return rejected(state, 'notRolled');
   const effect = classifyStep(board, state.turn, to);
-  if (effect === 'undo') return undoStep(state);
+  if (effect === 'undo') return undoStep(state, state.turn);
   if (effect !== 'advance') return rejected(state, effect);
   const from = headOf(state.turn);
   const next: GameState = {
@@ -159,13 +149,11 @@ function step(board: Board, state: GameState, to: SquareId): Result {
   };
 }
 
-function undoStep(state: GameState): Result {
-  if (state.turn.phase !== 'moving') return rejected(state, 'notRolled');
-  const { path } = state.turn;
-  if (path.length < 2) return rejected(state, 'nothingToUndo');
-  const from = headOf(state.turn);
-  const to = path[path.length - 2]!;
-  const next: GameState = { ...state, turn: { ...state.turn, path: path.slice(0, -1) } };
+/** 直前の1歩を取り消す。1歩以上進んでいるときだけ呼ぶ。 */
+function undoStep(state: GameState, turn: MovingTurn): Result {
+  const from = headOf(turn);
+  const to = turn.path[turn.path.length - 2]!;
+  const next: GameState = { ...state, turn: { ...turn, path: turn.path.slice(0, -1) } };
   return {
     state: next,
     events: [{ type: 'stepUndone', from, to, remaining: remainingSteps(next) }],
