@@ -50,8 +50,20 @@ export function startGame(board: Board, rngState: number): GameState {
 
 /** 移動中の残り歩数。移動中でなければ 0。 */
 export function remainingSteps(state: GameState): number {
-  if (state.turn.phase !== 'moving') return 0;
-  return state.turn.roll - (state.turn.path.length - 1);
+  return state.turn.phase === 'moving' ? remainingIn(state.turn) : 0;
+}
+
+/** 社長がいまいるマス。移動中は確定前の移動先、それ以外は社長の位置。 */
+export function currentSquare(state: GameState): SquareId {
+  return state.turn.phase === 'moving' ? headOf(state.turn) : state.president.position;
+}
+
+function remainingIn(turn: MovingTurn): number {
+  return turn.roll - (turn.path.length - 1);
+}
+
+function headOf(turn: MovingTurn): SquareId {
+  return turn.path[turn.path.length - 1]!;
 }
 
 /** 今いるマスから動けるマスと、そこへ動いたときの扱い(1歩進む / 1歩の取り消し)。 */
@@ -60,9 +72,8 @@ export type AvailableStep = { to: SquareId; effect: 'advance' | 'undo' };
 export function availableSteps(board: Board, state: GameState): AvailableStep[] {
   const { turn } = state;
   if (turn.phase !== 'moving') return [];
-  const from = turn.path[turn.path.length - 1]!;
   const steps: AvailableStep[] = [];
-  for (const to of neighborsOf(board, from)) {
+  for (const to of neighborsOf(board, headOf(turn))) {
     const effect = classifyStep(board, turn, to);
     if (effect === 'advance' || effect === 'undo') steps.push({ to, effect });
   }
@@ -121,11 +132,9 @@ function classifyStep(
   turn: MovingTurn,
   to: SquareId,
 ): 'advance' | 'undo' | RejectionReason {
-  const { path, roll } = turn;
-  const from = path[path.length - 1]!;
-  const previous = path[path.length - 2];
-  const remaining = roll - (path.length - 1);
-  const neighbors = neighborsOf(board, from);
+  const previous = turn.path[turn.path.length - 2];
+  const remaining = remainingIn(turn);
+  const neighbors = neighborsOf(board, headOf(turn));
   if (!neighbors.includes(to)) return 'notAdjacent';
   if (to === previous) {
     const isDeadEnd = neighbors.length === 1;
@@ -136,12 +145,14 @@ function classifyStep(
 
 function step(board: Board, state: GameState, to: SquareId): Result {
   if (state.turn.phase !== 'moving') return rejected(state, 'notRolled');
-  const kind = classifyStep(board, state.turn, to);
-  if (kind === 'undo') return undoStep(state);
-  if (kind !== 'advance') return rejected(state, kind);
-  const { path } = state.turn;
-  const from = path[path.length - 1]!;
-  const next: GameState = { ...state, turn: { ...state.turn, path: [...path, to] } };
+  const effect = classifyStep(board, state.turn, to);
+  if (effect === 'undo') return undoStep(state);
+  if (effect !== 'advance') return rejected(state, effect);
+  const from = headOf(state.turn);
+  const next: GameState = {
+    ...state,
+    turn: { ...state.turn, path: [...state.turn.path, to] },
+  };
   return {
     state: next,
     events: [{ type: 'stepped', from, to, remaining: remainingSteps(next) }],
@@ -152,7 +163,7 @@ function undoStep(state: GameState): Result {
   if (state.turn.phase !== 'moving') return rejected(state, 'notRolled');
   const { path } = state.turn;
   if (path.length < 2) return rejected(state, 'nothingToUndo');
-  const from = path[path.length - 1]!;
+  const from = headOf(state.turn);
   const to = path[path.length - 2]!;
   const next: GameState = { ...state, turn: { ...state.turn, path: path.slice(0, -1) } };
   return {
@@ -164,9 +175,8 @@ function undoStep(state: GameState): Result {
 function confirmMove(state: GameState): Result {
   if (state.turn.phase !== 'moving') return rejected(state, 'notRolled');
   if (remainingSteps(state) > 0) return rejected(state, 'stepsRemaining');
-  const { path } = state.turn;
-  const from = path[0]!;
-  const to = path[path.length - 1]!;
+  const from = state.president.position;
+  const to = headOf(state.turn);
   return {
     state: { ...state, president: { position: to }, turn: { phase: 'awaitingRoll' } },
     events: [{ type: 'moveConfirmed', from, to }],

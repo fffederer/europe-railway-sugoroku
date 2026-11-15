@@ -230,6 +230,11 @@ describe('移動の確定', () => {
     expect(state.president.position).toBe('F');
   });
 
+  it('次の番の最初の1歩は、来た方向へも進める', () => {
+    const { events } = play(diceSequence(1, 1), [roll, step('B'), confirm, roll, step('A')]);
+    expect(events.at(-1)).toEqual({ type: 'stepped', from: 'B', to: 'A', remaining: 0 });
+  });
+
   it('状態を保存して読み直しても、続きは同じ結果になる', () => {
     const random = diceSequence(1, 5, 3);
     const midway = play(random, [roll, step('B'), confirm]).state;

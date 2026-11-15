@@ -4,6 +4,7 @@ import type { Board, Square, SquareId } from '../board/types';
 import {
   applyCommand,
   availableSteps,
+  currentSquare,
   remainingSteps,
   startGame,
   type Command,
@@ -92,11 +93,6 @@ function describe(event: GameEvent, squareName: (id: SquareId) => string): strin
     case 'commandRejected':
       return REJECTION_MESSAGES[event.reason];
   }
-}
-
-function currentSquare(state: GameState): SquareId {
-  const { turn } = state;
-  return turn.phase === 'moving' ? turn.path[turn.path.length - 1]! : state.president.position;
 }
 
 /** 画面上で from から見た to の方角(8方位)。 */
