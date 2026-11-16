@@ -134,6 +134,24 @@ const CARD_EFFECTS: { [K in CardEffect['kind']]: CardEffectHandler<Extract<CardE
     const [president] = targetsOf(state, 'one', target);
     return president === undefined ? { state, events: [] } : moveKobold(state, president, 'card');
   },
+  /** 使った社長が、今いる駅の物件を、割引の価格で買う段階になる。 */
+  discount(state, effect) {
+    const president = state.currentIndex;
+    const { percentOff } = effect;
+    const limit = effect.limit ?? null;
+    return {
+      state: { ...state, turn: { phase: 'buying', discount: { percentOff, remaining: limit } } },
+      events: [
+        {
+          type: 'discountOffered',
+          president,
+          station: state.presidents[president]!.position,
+          percentOff,
+          limit,
+        },
+      ],
+    };
+  },
 };
 
 /**
@@ -166,13 +184,21 @@ export function needsTarget(effect: CardEffect): boolean {
  * target を省くと、対象の選び方は確かめない(対象を選ぶ前に、使えるカードかを確かめるとき)。
  */
 export function cardUseProblem(
+  board: Board,
   state: GameState,
   definition: CardDefinition,
   target?: number | null,
 ): RejectionReason | null {
   const { effect } = definition;
-  if (effect.kind === 'clearDebt' && state.presidents[state.currentIndex]!.money >= 0) return 'noDebt';
+  const president = state.presidents[state.currentIndex]!;
+  if (effect.kind === 'clearDebt' && president.money >= 0) return 'noDebt';
   if (effect.kind === 'passKobold' && state.kobold !== state.currentIndex) return 'noKobold';
+  if (effect.kind === 'discount') {
+    // 物件を割引で買うカードは、持ち主のいない物件のある駅にいるときだけ使える。
+    const here = board.squares.find((s) => s.id === president.position);
+    if (here?.kind !== 'station') return 'notAtStation';
+    if (here.properties.every((p) => state.owners[p.id] !== undefined)) return 'nothingToBuy';
+  }
   if (target === undefined || !needsTarget(effect)) return null;
   if (target === null) return 'targetRequired';
   const exists = Number.isInteger(target) && target >= 0 && target < state.presidents.length;
@@ -213,11 +239,23 @@ export function drawCard(
   const drawn = pickWeighted(board.cards, random, rngState);
   const chosen = drawn.item;
   if (!chosen) return { held: null, rngState };
-  if (!chosen.uses) return { held: { card: chosen.id, remainingUses: 1 }, rngState: drawn.rngState };
-  const { min, max } = chosen.uses;
-  const uses = random.next(drawn.rngState);
+  return holdCard(chosen, random, drawn.rngState);
+}
+
+/**
+ * 手に入れたカードを、手札の1枚にする。定期券なら、使える回数を抽選する。
+ * カードマスでも、カード売り場でも、同じように抽選する。
+ */
+export function holdCard(
+  definition: CardDefinition,
+  random: RandomSource,
+  rngState: number,
+): { held: HeldCard; rngState: number } {
+  if (!definition.uses) return { held: { card: definition.id, remainingUses: 1 }, rngState };
+  const { min, max } = definition.uses;
+  const uses = random.next(rngState);
   return {
-    held: { card: chosen.id, remainingUses: min + Math.floor(uses.value * (max - min + 1)) },
+    held: { card: definition.id, remainingUses: min + Math.floor(uses.value * (max - min + 1)) },
     rngState: uses.state,
   };
 }

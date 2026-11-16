@@ -511,6 +511,13 @@ describe('CPU が捨てるカード', () => {
   });
 });
 
+describe('CPU のカード売り場', () => {
+  it('売り場では、何も買わずに出る', () => {
+    const shopping = game({}, { turn: { phase: 'shopping' } });
+    expect(chooseCommand(board, shopping, plain)).toEqual({ type: 'finishShopping' });
+  });
+});
+
 describe('CPU の強さ', () => {
   it('強いほど、近い目的地にもきっぷを使い、目的地から遠い社長も妨害する', () => {
     const [weak, normal, strong] = CPU_LEVELS.map((level) => CPU_SETTINGS[level]);

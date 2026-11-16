@@ -17,6 +17,7 @@ import { validateBoard } from './validate';
 /**
  * 同梱の盤面データ(10駅の小さな版)。
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、カードの定義は cards.ts に、コボルトの悪さは kobold.ts に書く。区間の途中のマスは、両端の駅の間に等間隔で置く。
+ * カード売り場のある駅には、品ぞろえ(cardShop)を書く。売り場での価格は、カードの定義の側にある。
  */
 
 type StationDef = Omit<StationSquare, 'kind' | 'properties'>;
@@ -28,13 +29,45 @@ const START_STATION_ID = 'paris';
 
 const STATIONS: StationDef[] = [
   { id: 'paris', nameKana: 'パリ', nameEn: 'Paris', lat: 48.8566, lon: 2.3522 },
-  { id: 'brussels', nameKana: 'ブリュッセル', nameEn: 'Brussels', lat: 50.8503, lon: 4.3517 },
+  {
+    id: 'brussels',
+    nameKana: 'ブリュッセル',
+    nameEn: 'Brussels',
+    lat: 50.8503,
+    lon: 4.3517,
+    // 安いきっぷと、短いマスきっぷの売り場。
+    cardShop: ['ticket-rapid', 'ticket-express', 'steps-1', 'steps-2', 'steps-3', 'discount'],
+  },
   { id: 'amsterdam', nameKana: 'アムステルダム', nameEn: 'Amsterdam', lat: 52.3676, lon: 4.9041 },
   { id: 'cologne', nameKana: 'ケルン', nameEn: 'Cologne', lat: 50.9375, lon: 6.9603 },
-  { id: 'frankfurt', nameKana: 'フランクフルト', nameEn: 'Frankfurt', lat: 50.1109, lon: 8.6821 },
+  {
+    id: 'frankfurt',
+    nameKana: 'フランクフルト',
+    nameEn: 'Frankfurt',
+    lat: 50.1109,
+    lon: 8.6821,
+    // 定期券と、妨害のカードの売り場。
+    cardShop: ['pass-rapid', 'pass-express', 'ticket-high-speed', 'steps-4', 'slow', 'blow'],
+  },
   { id: 'munich', nameKana: 'ミュンヘン', nameEn: 'Munich', lat: 48.1351, lon: 11.582 },
   { id: 'zurich', nameKana: 'チューリッヒ', nameEn: 'Zurich', lat: 47.3769, lon: 8.5417 },
-  { id: 'milan', nameKana: 'ミラノ', nameEn: 'Milan', lat: 45.4642, lon: 9.19 },
+  {
+    id: 'milan',
+    nameKana: 'ミラノ',
+    nameEn: 'Milan',
+    lat: 45.4642,
+    lon: 9.19,
+    // 高いカードの売り場。
+    cardShop: [
+      'pass-high-speed',
+      'ticket-transcontinental',
+      'pass-transcontinental',
+      'steps-5',
+      'steps-6',
+      'blow-all',
+      'fair',
+    ],
+  },
   { id: 'lyon', nameKana: 'リヨン', nameEn: 'Lyon', lat: 45.764, lon: 4.8357 },
   { id: 'marseille', nameKana: 'マルセイユ', nameEn: 'Marseille', lat: 43.2965, lon: 5.3698 },
 ];

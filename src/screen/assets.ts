@@ -1,6 +1,8 @@
 import type { Board, Industry, Property, StationSquare } from '../board/types';
 import {
+  buyingPriceOf,
   currentPresident,
+  discountOf,
   monopolistOf,
   ownerOf,
   salePriceOf,
@@ -69,6 +71,7 @@ type PropertyRow = { property: Property; row: HTMLTableRowElement; toggle: HTMLB
 /**
  * 駅の物件の一覧。名称・業種・価格・収益率・所有者・解説を出す。
  * 持ち主のいない物件には「選ぶ」のボタンを付け、押されたら onToggle に物件を渡す。
+ * 割引のカードで買う段階では、持ち主のいない物件の価格を、定価を消して割引の価格で出す。
  */
 function propertyTable(
   state: GameState,
@@ -84,6 +87,14 @@ function propertyTable(
   const rows: PropertyRow[] = [];
   for (const property of station.properties) {
     const owner = ownerOf(state, property.id);
+    const price = buyingPriceOf(state, property);
+    const priceCell = element('td', 'number', formatMoney(property.price));
+    if (owner === null && price !== property.price) {
+      priceCell.replaceChildren(
+        element('s', 'property-list-price', formatMoney(property.price)),
+        element('strong', 'property-discount-price', formatMoney(price)),
+      );
+    }
     const source = element('a', 'property-source', '出典');
     source.href = property.source;
     source.target = '_blank';
@@ -98,7 +109,7 @@ function propertyTable(
         element('span', 'property-description', property.description, ' ', source),
       ),
       element('td', 'property-industry', INDUSTRY_NAMES[property.industry]),
-      element('td', 'number', formatMoney(property.price)),
+      priceCell,
       element('td', 'number', `${property.ratePercent}%`),
       element(
         'td',
@@ -117,6 +128,7 @@ function propertyTable(
 /**
  * 番の社長が止まった駅で、物件を買う窓。地図の上に重ねて出す。
  * 物件をいくつでも選び、合計を確かめてから、まとめて買う。買う前なら、選択を外してやめられる。
+ * 割引のカードを使って開いたときは、割引の価格で買い、買える件数までしか選べない。
  */
 export function createBuyingWindow(
   board: Board,
@@ -133,6 +145,11 @@ export function createBuyingWindow(
   const heading = element('h2', '', `${station.nameKana}の物件`);
   const monopolist = monopolistOf(board, state, station.id);
   if (monopolist !== null) heading.append(monopolyBadge(state.presidents[monopolist]!));
+  const discount = discountOf(state);
+  const limit = discount?.remaining ?? null;
+  if (discount) {
+    heading.append(element('span', 'discount-badge', `${discount.percentOff}%引き`));
+  }
   const wallet = element(
     'p',
     'buying-wallet',
@@ -140,7 +157,9 @@ export function createBuyingWindow(
     ' の所持金 ',
     moneyElement('buying-money', president.money),
   );
-  const finish = actionButton('購入を終える', 'primary', () => dispatch({ type: 'finishBuying' }));
+  const finish = actionButton(discount ? '買わずに終える' : '購入を終える', 'primary', () =>
+    dispatch({ type: 'finishBuying' }),
+  );
 
   // 選んだ物件(選んだ順)。窓を作り直すと、選択は空に戻る。
   let selected: Property[] = [];
@@ -171,8 +190,9 @@ export function createBuyingWindow(
 
   /** 選択に合わせて、行の印・押せるボタン・合計の表示を直す。 */
   const update = (): void => {
-    const total = selected.reduce((sum, p) => sum + p.price, 0);
+    const total = selected.reduce((sum, p) => sum + buyingPriceOf(state, p), 0);
     const rest = president.money - total;
+    const limitReached = limit !== null && selected.length >= limit;
     for (const { property, row, toggle } of rows) {
       if (!toggle) continue;
       const chosen = selected.includes(property);
@@ -180,9 +200,14 @@ export function createBuyingWindow(
       toggle.textContent = chosen ? '✓ 選択中' : '選ぶ';
       toggle.setAttribute('aria-pressed', String(chosen));
       toggle.setAttribute('aria-label', `${property.name}を選ぶ`);
-      // まだ選んでいない物件は、残りの所持金で買えるものだけを選べる。
-      toggle.disabled = !chosen && property.price > rest;
-      toggle.title = toggle.disabled ? '所持金が足りません' : '';
+      // まだ選んでいない物件は、残りの所持金で買えるものだけを選べる。割引で買える件数までしか選べない。
+      const tooExpensive = buyingPriceOf(state, property) > rest;
+      toggle.disabled = !chosen && (tooExpensive || limitReached);
+      toggle.title = !toggle.disabled
+        ? ''
+        : tooExpensive
+          ? '所持金が足りません'
+          : `割引で買えるのは${limit}件までです`;
     }
     const some = selected.length > 0;
     cart.hidden = !some;
@@ -201,7 +226,15 @@ export function createBuyingWindow(
 
   box.append(
     element('header', 'buying-header', heading, wallet),
-    element('p', 'buying-hint', '買う物件を選んでください。いくつでも選んで、まとめて買えます。'),
+    element(
+      'p',
+      'buying-hint',
+      !discount
+        ? '買う物件を選んでください。いくつでも選んで、まとめて買えます。'
+        : limit === null
+          ? `カードの効果で、持ち主のいない物件を${discount.percentOff}%引きで、何件でも買えます。総資産には定価で数えます。`
+          : `カードの効果で、物件を${limit}件だけ、${discount.percentOff}%引きで買えます。総資産には定価で数えます。`,
+    ),
     element('div', 'buying-list', table),
     cart,
     finish,

@@ -2,6 +2,7 @@ import {
   MONEY_UNIT,
   neighborsOf,
   type Board,
+  type CardDefinition,
   type CardId,
   type Month,
   type Property,
@@ -15,6 +16,7 @@ import {
   cardUseProblem,
   drawCard,
   HAND_LIMIT,
+  holdCard,
   type HeldCard,
   type Warp,
 } from './cards';
@@ -52,6 +54,9 @@ const MONTHS_PER_YEAR = 12;
 const SETTLEMENT_MONTH = 3;
 /** 1年は4月に始まり、3月に終わる。 */
 const FIRST_MONTH = 4;
+
+/** ダイヤ改正のある年。その年の4月の初めに、カード売り場の価格が、それまでの2倍になる。 */
+export const TIMETABLE_REVISION_YEARS: readonly number[] = [17, 37, 57, 77];
 
 /** CPU の強さ(よわい・ふつう・つよい)。強さごとの数値の表は、CPU のモジュール(cpu/cpu.ts)が持つ。 */
 export const CPU_LEVELS = ['weak', 'normal', 'strong'] as const;
@@ -116,16 +121,24 @@ export type MovingTurn = {
 };
 
 /**
- * buying は、番の社長が止まった駅で物件を買う段階。
+ * カードの効果による、物件の割引。percentOff は割引の割合(%)。
+ * remaining は、あと何件買えるか。何件でも買えるなら null。
+ */
+export type Discount = { percentOff: number; remaining: number | null };
+
+/**
+ * buying は、番の社長が止まった駅で物件を買う段階。discount があれば、カードを使って今いる駅で割引で買う段階。
  * selling は、所持金がマイナスになった番の社長が、売る物件を選ぶ段階。
  * discarding は、手札が上限を超えた番の社長が、捨てる1枚を選ぶ段階。
+ * shopping は、番の社長が止まった駅のカード売り場で、カードを買う段階。物件を買う段階のあとに来る。
  */
 export type Turn =
   | { phase: 'awaitingRoll' }
   | MovingTurn
-  | { phase: 'buying' }
+  | { phase: 'buying'; discount?: Discount }
   | { phase: 'selling' }
   | { phase: 'discarding' }
+  | { phase: 'shopping' }
   | { phase: 'gameOver' };
 
 export type Command =
@@ -149,7 +162,14 @@ export type Command =
    */
   | { type: 'useCard'; index: number; target?: number }
   /** 手札が上限を超えたとき、手札のカードを1枚捨てる。index は手札の中の番号(0始まり)。 */
-  | { type: 'discardCard'; index: number };
+  | { type: 'discardCard'; index: number }
+  /**
+   * 止まった駅のカード売り場で、カードを1枚買う。
+   * 手札が上限の枚数のときは、discard に、先に捨てる1枚(手札の中の番号、0始まり)を選ぶ。
+   */
+  | { type: 'buyCard'; card: CardId; discard?: number }
+  /** カード売り場を出て、番を終える。 */
+  | { type: 'finishShopping' };
 
 /** 所持金が増減した理由。 */
 export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward' | 'debtCleared';
@@ -178,6 +198,13 @@ export type RejectionReason =
   | 'noKobold'
   | 'discarding'
   | 'notDiscarding'
+  | 'shopping'
+  | 'notShopping'
+  | 'notSoldAtShop'
+  | 'handFull'
+  | 'notAtStation'
+  | 'nothingToBuy'
+  | 'discountLimit'
   | 'gameOver';
 
 export type GameEvent =
@@ -189,6 +216,15 @@ export type GameEvent =
   | { type: 'discardRequired'; president: number }
   /** 社長がカードを捨てた。 */
   | { type: 'cardDiscarded'; president: number; card: CardId }
+  /** 社長がカード売り場のある駅に止まり、売り場でカードを買える段階になった。 */
+  | { type: 'cardShopOpened'; president: number; station: SquareId }
+  /** 社長が売り場でカードを買った。price は払った金額、money は払ったあとの所持金。 */
+  | { type: 'cardBought'; president: number; card: CardId; price: number; money: number }
+  /**
+   * ダイヤ改正: year 年目の4月の初めに、カード売り場の価格がそれまでの2倍になった。
+   * factor は、1年目の価格に対する倍率。monthStarted に続けて返る。
+   */
+  | { type: 'timetableRevised'; year: number; factor: number }
   /** 社長がカードを使った。usedUp は、使い切って手札からなくなったか。続けて、カードの効果の出来事が返る。 */
   | { type: 'cardUsed'; president: number; card: CardId; usedUp: boolean }
   /** 社長が、カードの効果で from から to へ移動した。 */
@@ -207,7 +243,18 @@ export type GameEvent =
   | { type: 'moneyChanged'; president: number; cause: MoneyCause; amount: number; money: number }
   /** 社長が物件のある駅に止まり、その駅の物件を買える段階になった。 */
   | { type: 'propertiesOffered'; president: number; station: SquareId }
-  /** 社長が物件を買った。price は払った金額、money は払ったあとの所持金。 */
+  /**
+   * 社長が物件を割引で買うカードを使い、今いる駅の物件を買える段階になった。
+   * percentOff は割引の割合(%)、limit は買える件数の上限(何件でも買えるなら null)。
+   */
+  | {
+      type: 'discountOffered';
+      president: number;
+      station: SquareId;
+      percentOff: number;
+      limit: number | null;
+    }
+  /** 社長が物件を買った。price は払った金額(割引で買ったら、割引後の金額)、money は払ったあとの所持金。 */
   | { type: 'propertyBought'; president: number; property: PropertyId; price: number; money: number }
   /** 社長が、駅の物件をすべて所有して独占した。 */
   | { type: 'monopolyAchieved'; president: number; station: SquareId }
@@ -221,7 +268,7 @@ export type GameEvent =
   | { type: 'debtCarried'; president: number; money: number }
   /**
    * 社長が目的地に出目ぴったりで止まるか、カードの効果で移動して、到着した。続けて援助金の moneyChanged が返る。
-   * 次の目的地の destinationChosen は、番の社長ならその駅での物件の購入を終えたときに、
+   * 次の目的地の destinationChosen は、番の社長ならその駅での物件の購入とカード売り場を終えたときに、
    * 番でない社長(カードの効果で移動した)ならすぐに返る。
    */
   | { type: 'destinationReached'; president: number; destination: SquareId }
@@ -367,6 +414,32 @@ export function squareAmountCandidates(
   );
 }
 
+/**
+ * カード売り場の価格の倍率。1年目は 1 で、ダイヤ改正のたびに2倍になる。
+ * カードマスでの入手には関わらない。
+ */
+export function shopPriceFactor(state: GameState): number {
+  const { year } = calendar(state);
+  return 2 ** TIMETABLE_REVISION_YEARS.filter((revised) => revised <= year).length;
+}
+
+/** いま、カード売り場でこのカードを買うときの価格。売り場に置けないカード(価格がない)は 0。 */
+export function shopPriceOf(state: GameState, card: CardDefinition): number {
+  return (card.price ?? 0) * shopPriceFactor(state);
+}
+
+/**
+ * 駅のカード売り場の品ぞろえ。盤面データの並びの順。
+ * 売り場のない駅や、駅でないマスでは空。
+ */
+export function cardShopAt(board: Board, station: SquareId): CardDefinition[] {
+  const ids = stationAt(board, station)?.cardShop ?? [];
+  return ids.flatMap((id) => {
+    const card = cardDefinition(board, id);
+    return card && card.price !== undefined ? [card] : [];
+  });
+}
+
 /** 設定した年数が終わり、ゲームが終わっているか。 */
 export function isOver(state: GameState): boolean {
   return state.turn.phase === 'gameOver';
@@ -445,7 +518,23 @@ export function salePriceOf(property: Property): number {
   return Math.round(property.price / 2 / MONEY_UNIT) * MONEY_UNIT;
 }
 
-/** 総資産: 所持金と、所有物件の定価の合計。借金はマイナスとして数える。 */
+/** いま、割引のカードを使って物件を買う段階なら、その割引。ほかは undefined。 */
+export function discountOf(state: GameState): Discount | undefined {
+  return state.turn.phase === 'buying' ? state.turn.discount : undefined;
+}
+
+/**
+ * いまの番の社長が、物件を買うときに払う金額。
+ * 割引のカードを使って買う段階なら、定価から割り引いて、10万円未満を四捨五入した金額。ほかは定価。
+ */
+export function buyingPriceOf(state: GameState, property: Property): number {
+  const discount = discountOf(state);
+  if (!discount) return property.price;
+  const price = (property.price * (100 - discount.percentOff)) / 100;
+  return Math.round(price / MONEY_UNIT) * MONEY_UNIT;
+}
+
+/** 総資産: 所持金と、所有物件の定価の合計。割引で買った物件も定価で数える。借金はマイナスとして数える。 */
 export function totalAssets(board: Board, state: GameState, president: number): number {
   const prices = propertiesOf(board, state, president).reduce((sum, p) => sum + p.price, 0);
   return state.presidents[president]!.money + prices;
@@ -519,14 +608,27 @@ export function applyCommand(
   if (state.turn.phase === 'buying') {
     switch (command.type) {
       case 'buyProperties':
-        return buyProperties(board, state, command.properties);
+        return buyProperties(board, state, command.properties, random);
       case 'finishBuying':
+        // 割引のカードで買う段階は、駅に止まったのではないので、売り場も到着の処理もなく、番を終える。
+        if (discountOf(state)) return endTurn(board, state, random);
         // 購入の段階で所持金がマイナスになることはないので、借金があっても前の番からのもの。
-        return finishStop(board, state, random, false);
+        return afterBuying(board, state, random, false);
       case 'sellProperties':
         return rejected(state, 'notSelling');
       default:
         return rejected(state, 'buying');
+    }
+  }
+  if (state.turn.phase === 'shopping') {
+    switch (command.type) {
+      case 'buyCard':
+        return buyCard(board, state, command.card, command.discard ?? null, random);
+      case 'finishShopping':
+        // 売り場で所持金がマイナスになることはないので、借金があっても前の番からのもの。
+        return finishStop(board, state, random, false);
+      default:
+        return rejected(state, 'shopping');
     }
   }
   if (state.turn.phase === 'selling') {
@@ -555,6 +657,9 @@ export function applyCommand(
       return rejected(state, 'notBuying');
     case 'sellProperties':
       return rejected(state, 'notSelling');
+    case 'buyCard':
+    case 'finishShopping':
+      return rejected(state, 'notShopping');
   }
 }
 
@@ -602,7 +707,8 @@ function withHand(state: GameState, hand: HeldCard[]): GameState {
 /**
  * いまの番の社長が、サイコロを振る代わりに手札のカードを1枚使う。
  * 使える回数を1つ減らし、使い切ったカードは手札からなくなる。効果は、カードの効果の表が及ぼす。
- * 移動を始めるカード(きっぷなど)でなければ、効果のあとで番が終わる。
+ * 移動を始めるカード(きっぷなど)や、物件を買う段階にするカード(割引カードなど)でなければ、
+ * 効果のあとで番が終わる。
  */
 function useCard(
   board: Board,
@@ -618,7 +724,7 @@ function useCard(
   const held = hand[index];
   const definition = held && cardDefinition(board, held.card);
   if (!held || !definition) return rejected(state, 'noSuchCard');
-  const problem = cardUseProblem(state, definition, target);
+  const problem = cardUseProblem(board, state, definition, target);
   if (problem) return rejected(state, problem);
   const usedUp = held.remainingUses <= 1;
   const used = withHand(
@@ -632,7 +738,7 @@ function useCard(
     { type: 'cardUsed', president, card: held.card, usedUp },
     ...effect.events,
   ];
-  if (effect.state.turn.phase === 'moving') return { state: effect.state, events };
+  if (effect.state.turn.phase !== 'awaitingRoll') return { state: effect.state, events };
   const warped = warpPresidents(board, effect.state, effect.warps ?? [], random);
   events.push(...warped.events);
   // 使った社長が移動したら、止まったマスでの処理をしてから番を終える。
@@ -780,7 +886,8 @@ function afterStop(
   const arrived = arriveAtDestination(board, landed.state, random);
   const events: GameEvent[] = [...landed.events, ...arrived.events];
   // 手札が上限を超えたら、捨てる1枚を選んでから番を終える。
-  // カードが手に入るのはカードマスだけで、駅ではないので、物件の購入の段階とは重ならない。
+  // 止まって手札が上限を超えるのはカードマスだけで、駅ではないので、物件の購入や売り場の段階とは重ならない
+  // (売り場では、捨てる1枚を選んでから買うので、上限を超えない)。
   if (currentPresident(arrived.state).hand.length > HAND_LIMIT) {
     return {
       state: { ...arrived.state, turn: { phase: 'discarding' } },
@@ -794,8 +901,68 @@ function afterStop(
       events: [...events, { type: 'propertiesOffered', president, station: to }],
     };
   }
-  const finished = finishStop(board, arrived.state, random, !wasInDebt);
+  const finished = afterBuying(board, arrived.state, random, !wasInDebt);
   return { state: finished.state, events: [...events, ...finished.events] };
+}
+
+/**
+ * 止まったマスでの物件の購入が済んだ(か、買う物件がない)あとの処理。
+ * カード売り場のある駅なら、売り場を出てから番を終える。
+ */
+function afterBuying(
+  board: Board,
+  state: GameState,
+  random: RandomSource,
+  debtIsNew: boolean,
+): Result {
+  const president = state.currentIndex;
+  const station = currentPresident(state).position;
+  if (cardShopAt(board, station).length === 0) return finishStop(board, state, random, debtIsNew);
+  return {
+    state: { ...state, turn: { phase: 'shopping' } },
+    events: [{ type: 'cardShopOpened', president, station }],
+  };
+}
+
+/**
+ * いまの番の社長が、止まった駅のカード売り場で、カードを1枚買う。
+ * 手札が上限の枚数のときは、選んだ1枚(discard)を捨ててから買う。選んでいなければ買えない。
+ * 定期券は、カードマスと同じく、使える回数を抽選する。
+ */
+function buyCard(
+  board: Board,
+  state: GameState,
+  id: CardId,
+  discard: number | null,
+  random: RandomSource,
+): Result {
+  const president = state.currentIndex;
+  const { position, hand } = currentPresident(state);
+  const card = cardShopAt(board, position).find((sold) => sold.id === id);
+  if (!card) return rejected(state, 'notSoldAtShop');
+  const price = shopPriceOf(state, card);
+  const money = currentPresident(state).money - price;
+  if (money < 0) return rejected(state, 'cannotAfford');
+  const events: GameEvent[] = [];
+  let kept = hand;
+  if (hand.length >= HAND_LIMIT) {
+    if (discard === null) return rejected(state, 'handFull');
+    const thrown = hand[discard];
+    if (!thrown) return rejected(state, 'noSuchCard');
+    kept = hand.filter((_, i) => i !== discard);
+    events.push({ type: 'cardDiscarded', president, card: thrown.card });
+  }
+  const bought = holdCard(card, random, state.rngState);
+  return {
+    state: {
+      ...state,
+      rngState: bought.rngState,
+      presidents: state.presidents.map((p, i) =>
+        i === president ? { ...p, money, hand: [...kept, bought.held] } : p,
+      ),
+    },
+    events: [...events, { type: 'cardBought', president, card: id, price, money }],
+  };
 }
 
 /**
@@ -883,11 +1050,21 @@ function sellProperty(board: Board, state: GameState, id: PropertyId): Result {
 }
 
 /**
- * いまの番の社長が、止まった駅の物件を、渡された順にまとめて買う。
+ * いまの番の社長が、いまいる駅の物件を、渡された順にまとめて買う。
  * 1件でも買えないもの(合計が所持金を超える、持ち主がいる、この駅のものでない)があれば、どれも買わない。
+ * 割引のカードで買う段階では、割引の価格で買い、買える件数を超える分は買えない。
+ * 買える件数を使い切ったら、番が終わる。
  */
-function buyProperties(board: Board, state: GameState, ids: PropertyId[]): Result {
+function buyProperties(
+  board: Board,
+  state: GameState,
+  ids: PropertyId[],
+  random: RandomSource,
+): Result {
   if (ids.length === 0) return rejected(state, 'nothingSelected');
+  const discount = discountOf(state);
+  const remaining = discount?.remaining ?? null;
+  if (remaining !== null && ids.length > remaining) return rejected(state, 'discountLimit');
   let bought = state;
   const events: GameEvent[] = [];
   for (const id of ids) {
@@ -897,17 +1074,24 @@ function buyProperties(board: Board, state: GameState, ids: PropertyId[]): Resul
     bought = result.state;
     events.push(...result.events);
   }
-  return { state: bought, events };
+  if (!discount || remaining === null) return { state: bought, events };
+  if (ids.length < remaining) {
+    const left: Discount = { ...discount, remaining: remaining - ids.length };
+    return { state: { ...bought, turn: { phase: 'buying', discount: left } }, events };
+  }
+  const ended = endTurn(board, bought, random);
+  return { state: ended.state, events: [...events, ...ended.events] };
 }
 
-/** いまの番の社長が、止まった駅の持ち主のいない物件を、所持金の範囲で買う。 */
+/** いまの番の社長が、いまいる駅の持ち主のいない物件を、所持金の範囲で買う。割引の段階なら、割引の価格で買う。 */
 function buyProperty(board: Board, state: GameState, id: PropertyId): Result {
   const president = state.currentIndex;
   const station = stationAt(board, currentPresident(state).position);
   const property = station?.properties.find((p) => p.id === id);
   if (!property) return rejected(state, 'notSoldHere');
   if (ownerOf(state, id) !== null) return rejected(state, 'alreadyOwned');
-  const money = currentPresident(state).money - property.price;
+  const price = buyingPriceOf(state, property);
+  const money = currentPresident(state).money - price;
   if (money < 0) return rejected(state, 'cannotAfford');
   const next: GameState = {
     ...state,
@@ -915,7 +1099,7 @@ function buyProperty(board: Board, state: GameState, id: PropertyId): Result {
     owners: { ...state.owners, [id]: president },
   };
   const events: GameEvent[] = [
-    { type: 'propertyBought', president, property: id, price: property.price, money },
+    { type: 'propertyBought', president, property: id, price, money },
   ];
   if (monopolistOf(board, next, station!.id) === president) {
     events.push({ type: 'monopolyAchieved', president, station: station!.id });
@@ -1125,11 +1309,17 @@ function advanceTurn(board: Board, state: GameState): Result {
     currentIndex: 0,
     turn: awaitingRoll,
   };
+  const { year, month } = calendar(next);
+  const revised: GameEvent[] =
+    month === FIRST_MONTH && TIMETABLE_REVISION_YEARS.includes(year)
+      ? [{ type: 'timetableRevised', year, factor: shopPriceFactor(next) }]
+      : [];
   return {
     state: next,
     events: [
       ...settled.events,
-      { type: 'monthStarted', ...calendar(next) },
+      { type: 'monthStarted', year, month },
+      ...revised,
       { type: 'turnStarted', president: next.currentIndex },
     ],
   };

@@ -42,6 +42,7 @@ import { createDiscardDialog, createHandDialog } from './hand';
 import { createHud, renderHud, tumbleDice } from './hud';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
+import { createShopWindow, createTimetableDialog } from './shop';
 import { balancePart, changePart, renderMessage, type Message } from './message';
 import { formatMoney, moneyElement } from './money';
 import { createSetupScreen, defaultSetup } from './setup';
@@ -56,6 +57,13 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   noKobold: 'コボルトが付いていないときは、このカードを使えません。',
   discarding: '先に、捨てるカードを選んでください。',
   notDiscarding: 'いまはカードを捨てられません。',
+  shopping: '先に、カード売り場を出てください。',
+  notShopping: 'いまはカード売り場にいません。',
+  notSoldAtShop: 'そのカードは、この売り場に置いていません。',
+  handFull: '手札がいっぱいです。代わりに捨てるカードを選んでください。',
+  notAtStation: 'このカードは、駅にいるときだけ使えます。',
+  nothingToBuy: 'この駅には、持ち主のいない物件がありません。',
+  discountLimit: '割引で買える件数を超えています。選び直してください。',
   notRolled: '先にサイコロを振ってください。',
   notAdjacent: 'そのマスへは路線がつながっていません。',
   noStepsRemaining: '歩数を使い切りました。確定するか、来た道を戻ってやり直せます。',
@@ -163,6 +171,8 @@ function start(root: HTMLElement): void {
     };
     // 決算の結果は、閉じるまで窓で出す。
     let settlement: Extract<GameEvent, { type: 'settlementHeld' }> | null = null;
+    // ダイヤ改正の告知は、決算の窓のあとに、閉じるまで窓で出す。
+    let revision: Extract<GameEvent, { type: 'timetableRevised' }> | null = null;
     let assetsOpen = false;
     let handOpen = false;
     const openHand = (): void => {
@@ -202,7 +212,8 @@ function start(root: HTMLElement): void {
     mapArea.append(cpuBar);
 
     /** 窓や演出を出している間は、CPU の番を進めない。 */
-    const cpuPaused = (): boolean => busy || settlement !== null || spotlight !== null || assetsOpen;
+    const cpuPaused = (): boolean =>
+      busy || settlement !== null || revision !== null || spotlight !== null || assetsOpen;
 
     /** CPU の番なら、次のコマンドを少し待ってから渡す。行動が見えるように、1手ずつ間を空ける。 */
     const scheduleCpu = (): void => {
@@ -344,6 +355,7 @@ function start(root: HTMLElement): void {
       };
       for (const event of result.events) {
         if (event.type === 'settlementHeld') settlement = event;
+        if (event.type === 'timetableRevised') revision = event;
         const summary = summarized(event);
         if (summary === null) continue;
         if (summary !== undefined) {
@@ -365,8 +377,8 @@ function start(root: HTMLElement): void {
           );
           continue;
         }
-        // 到着したときは、お祝いと援助金の文章だけにする(物件の窓は、演出のあとに開く)。
-        if (reached && event.type === 'propertiesOffered') continue;
+        // 到着したときは、お祝いと援助金の文章だけにする(物件や売り場の窓は、演出のあとに開く)。
+        if (reached && (event.type === 'propertiesOffered' || event.type === 'cardShopOpened')) continue;
         const description = describe(event, state, names);
         if (description === null) continue;
         // 番の案内・援助金・次の目的地・月の変わり目は、前に文章があれば行を改めて出す。
@@ -379,6 +391,9 @@ function start(root: HTMLElement): void {
           event.type === 'monopolyLost' ||
           event.type === 'debtCarried' ||
           event.type === 'discardRequired' ||
+          event.type === 'cardShopOpened' ||
+          event.type === 'discountOffered' ||
+          event.type === 'timetableRevised' ||
           event.type === 'slowStarted' ||
           event.type === 'koboldMoved' ||
           event.type === 'koboldMischief' ||
@@ -391,11 +406,11 @@ function start(root: HTMLElement): void {
         described.push(...description);
       }
       if (described.length > 0) message = described;
-      // 物件を買う窓・売る窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない
+      // 物件を買う窓・売る窓・売り場の窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない
       // (CPU の番は窓を出さないので、メッセージ欄を出す)。
-      messageOnMap =
-        !result.events.every(isMidMoveStep) &&
-        (cpuTurn() || (state.turn.phase !== 'buying' && state.turn.phase !== 'selling'));
+      const windowOpen =
+        state.turn.phase === 'buying' || state.turn.phase === 'selling' || state.turn.phase === 'shopping';
+      messageOnMap = !result.events.every(isMidMoveStep) && (cpuTurn() || !windowOpen);
       const rolled = result.events.find((event) => event.type === 'diceRolled');
       if (rolled && !skipEffects) {
         busy = true;
@@ -569,6 +584,11 @@ function start(root: HTMLElement): void {
         mapArea.append(selling);
         const list = selling.querySelector('.buying-list');
         if (list) list.scrollTop = scrolled;
+      } else if (state.turn.phase === 'shopping' && !celebrating) {
+        const shop = createShopWindow(board, state, dispatch);
+        mapArea.append(shop);
+        const list = shop.querySelector('.buying-list');
+        if (list) list.scrollTop = scrolled;
       }
       for (const layer of root.querySelectorAll('.ending, .dialog')) layer.remove();
       // 最後の決算の窓を閉じてから、最終結果を出す。
@@ -579,6 +599,13 @@ function start(root: HTMLElement): void {
         root.append(
           createSettlementDialog(state, year, results, () => {
             settlement = null;
+            render();
+          }),
+        );
+      } else if (revision) {
+        root.append(
+          createTimetableDialog(revision.year, revision.factor, () => {
+            revision = null;
             render();
           }),
         );
@@ -697,6 +724,25 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     case 'cardDiscarded': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`${name}は「${names.card(event.card)}」を捨てた。`];
+    }
+    case 'cardShopOpened':
+      return [
+        `「${squareName(event.station)}」にはカード売り場がある。${byCpu ? '' : 'カードを買えます。'}`,
+      ];
+    case 'cardBought': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [
+        `${name}は「${names.card(event.card)}」を ${formatMoney(event.price)} で買った。\n所持金は `,
+        balancePart(event.money),
+      ];
+    }
+    case 'timetableRevised':
+      return [
+        `📢 ダイヤ改正！ カード売り場の価格が、これまでの2倍(1年目の${event.factor}倍)になった。`,
+      ];
+    case 'discountOffered': {
+      const count = event.limit === null ? '何件でも' : `${event.limit}件だけ`;
+      return [`「${squareName(event.station)}」の物件を、${count} ${event.percentOff}%引きで買えます。`];
     }
     case 'cardUsed': {
       const name = `${state.presidents[event.president]!.name}社長`;
@@ -1331,6 +1377,13 @@ function renderPanel(
     swatch.className = `swatch swatch-${kind}`;
     item.append(swatch, KIND_NAMES[kind]);
     legend.append(item);
+    if (kind !== 'station') continue;
+    // 駅のうち、カード売り場のある駅は、カードの印で見分ける。
+    const shopItem = document.createElement('li');
+    const shopSwatch = document.createElement('span');
+    shopSwatch.className = 'swatch swatch-shop';
+    shopItem.append(shopSwatch, 'カード売り場のある駅');
+    legend.append(shopItem);
   }
   const destinationItem = document.createElement('li');
   const destinationSwatch = document.createElement('span');

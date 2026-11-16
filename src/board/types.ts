@@ -30,6 +30,11 @@ export type StationSquare = {
   nameKana: string;
   nameEn: string;
   properties: Property[];
+  /**
+   * カード売り場の品ぞろえ(カードの ID)。売り場のない駅では省く。
+   * 置けるのは、売り場での価格(CardDefinition.price)があるカードだけ。
+   */
+  cardShop?: CardId[];
 };
 
 /** プラスマス / マイナスマス / カードマス。 */
@@ -88,6 +93,8 @@ export type CardTarget = 'self' | 'one' | 'others' | 'all';
  * - slow: 選んだ社長1人のサイコロの目を、months か月の間、1〜maxFace にする。
  * - clearDebt: 使った社長の借金を帳消しにする。借金がないときは使えない。
  * - passKobold: 使った社長に付いているコボルトを、選んだ社長1人に移す。付いていないときは使えない。
+ * - discount: 今いる駅の物件を買う段階になり、持ち主のいない物件を percentOff(%)引きで買える。
+ *   limit は買える件数の上限で、省くと何件でも買える。持ち主のいない物件のある駅にいるときだけ使える。
  */
 export type CardEffect =
   | { kind: 'dice'; dice: number }
@@ -97,7 +104,8 @@ export type CardEffect =
   | { kind: 'rest'; target: 'one' | 'others'; months: { min: number; max: number } }
   | { kind: 'slow'; months: number; maxFace: number }
   | { kind: 'clearDebt' }
-  | { kind: 'passKobold' };
+  | { kind: 'passKobold' }
+  | { kind: 'discount'; percentOff: number; limit?: number };
 
 /** カードの定義。遊びながら調整する数値(出やすさ、使える回数)を含む。 */
 export type CardDefinition = {
@@ -114,6 +122,11 @@ export type CardDefinition = {
   uses?: { min: number; max: number };
   /** カードマスでの出やすさ(0以上)。全カードの合計に対する割合で出る。0 のカードは出ない。 */
   weight: number;
+  /**
+   * カード売り場での1年目の価格(円、10万円単位)。ダイヤ改正のたびに、売り場ではこの2倍・4倍…になる。
+   * ないカードは、売り場に置けない(カードマスでだけ手に入る)。
+   */
+  price?: number;
 };
 
 /**

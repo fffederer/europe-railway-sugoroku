@@ -126,6 +126,8 @@ export function createBoardMap(board: Board): BoardMap {
     const sign = SIGNS[square.kind];
     if (sign) squares.append(svgElement('path', { class: 'square-sign', d: `M${x},${y}${sign}` }));
     if (square.kind === 'station') {
+      // カード売り場のある駅は、駅の丸の中にカードの印を描いて見分けられるようにする。
+      if (square.cardShop) squares.append(shopBadge({ x, y }));
       const others = board.squares.filter((s) => s.id !== square.id).map((s) => pointOf(s.id));
       labels.append(stationLabel(square, { x, y }, others));
     }
@@ -134,6 +136,21 @@ export function createBoardMap(board: Board): BoardMap {
   void drawGeography(geography, geoPath(projection));
 
   return { svg, overlay, pointOf, centerOn };
+}
+
+/** カード売り場の印: 駅の丸の中に描く、小さなカード。駅名やほかのマスに重ならない。 */
+function shopBadge(at: Point): SVGGElement {
+  const badge = svgElement('g', {
+    class: 'shop-badge',
+    transform: `translate(${at.x},${at.y}) rotate(15)`,
+  });
+  const label = svgElement('title');
+  label.textContent = 'カード売り場';
+  badge.append(
+    label,
+    svgElement('rect', { class: 'shop-badge-card', x: -3.5, y: -4.75, width: 7, height: 9.5, rx: 1.5 }),
+  );
+  return badge;
 }
 
 /** マスの中心から描く記号の線。プラスは「+」、マイナスは「−」。 */

@@ -15,7 +15,7 @@ function cardName(board: Board, held: HeldCard): string {
  * 手札の一覧。カードの名前と効果を出す。定期券の残り回数は出さない。
  * カードごとに label のボタンを付け、押されたら onPress に手札の中の番号を渡す。
  */
-function cardList(
+export function cardList(
   board: Board,
   hand: HeldCard[],
   label: string,
@@ -107,9 +107,11 @@ export function createHandDialog(
   const blockedReason = (held: HeldCard): string => {
     if (!canUse) return 'カードは、自分の番にサイコロを振る前だけ使えます';
     const definition = cardDefinition(board, held.card);
-    const problem = definition ? cardUseProblem(state, definition) : null;
+    const problem = definition ? cardUseProblem(board, state, definition) : null;
     if (problem === 'noDebt') return '借金がないときは使えません';
     if (problem === 'noKobold') return 'コボルトが付いていないときは使えません';
+    if (problem === 'notAtStation') return '駅にいるときだけ使えます';
+    if (problem === 'nothingToBuy') return 'この駅には、持ち主のいない物件がありません';
     return '';
   };
 
@@ -123,6 +125,12 @@ export function createHandDialog(
       button.setAttribute('aria-pressed', String(chosen));
       button.disabled = blocked !== '';
       button.title = blocked;
+      // 使えない理由は、カードの説明の下にも出す(押せないボタンの説明は、見落としやすい)。
+      item.classList.toggle('is-blocked', blocked !== '' && canUse);
+      item.querySelector('.hand-card-blocked')?.remove();
+      if (blocked !== '' && canUse) {
+        item.querySelector('.hand-card-text')?.append(element('span', 'hand-card-blocked', blocked));
+      }
     }
     const row = rows.find((r) => r.index === selected);
     confirm.hidden = !row;

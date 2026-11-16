@@ -19,3 +19,4 @@
 ## Comments
 
 - 2026-11-16: 12(カード売り場・物件割引)が未実装で、エンジンに売り場で買うコマンドも物件割引の効果もないため、売り場での購入と物件割引カードの使用は残している。12 が済んだら、`src/cpu/cpu.ts` の `planCard` と `keepValueOf` に割引の効果を足し、売り場での購入を足す。ほかの項目は実装済み。
+- 2026-11-16: 12 が済んだ。エンジンに、段階 `shopping`・コマンド `buyCard` / `finishShopping`・効果 `discount` がある。CPU は、いまは売り場で何も買わずに出て(`chooseCommand` の `shopping`)、割引カード・見本市カードは使わない(`planCard` の `discount` が null)。残りの2項目は、ここから足す。割引で買う段階の価格は `buyingPriceOf`、買える件数は `discountOf(state).remaining` で分かる(`propertiesToBuy` は、まだ定価で見積もっている)。

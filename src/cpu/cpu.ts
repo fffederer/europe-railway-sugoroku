@@ -90,6 +90,9 @@ export function chooseCommand(
       return { type: 'sellProperties', properties: propertiesToSell(board, state) };
     case 'discarding':
       return { type: 'discardCard', index: cardToDiscard(board, state) };
+    case 'shopping':
+      // 売り場でカードを買う判断は、まだない(issue 14 で足す)。何も買わずに出る。
+      return { type: 'finishShopping' };
     case 'gameOver':
       throw new Error('ゲームが終わっているので、CPU の出すコマンドはありません');
   }
@@ -120,7 +123,7 @@ function cardToUse(board: Board, state: GameState, settings: CpuSettings): Comma
     const plan = definition && planCard(definition, situation);
     if (!definition || !plan) continue;
     // エンジンが受け付けない使い方(借金がないのに債務免除、など)は、ここで外す。
-    if (cardUseProblem(state, definition, plan.target ?? null) !== null) continue;
+    if (cardUseProblem(board, state, definition, plan.target ?? null) !== null) continue;
     const better =
       !best ||
       plan.rank < best.plan.rank ||
@@ -236,6 +239,9 @@ function planCard(definition: CardDefinition, situation: Situation): CardPlan | 
         Math.abs(dice * situation.perDie - situation.distance);
       return missBy(effect.dice) < missBy(1) ? { rank: 7, fit: -missBy(effect.dice) } : null;
     }
+    case 'discount':
+      // 物件を割引で買うカードを使う判断は、まだない(issue 14 で足す)。
+      return null;
   }
 }
 
@@ -279,6 +285,9 @@ function keepValueOf(definition: CardDefinition): number {
       return 55;
     case 'slow':
       return 50;
+    case 'discount':
+      // 何件でも買えるカードのほうを残す。
+      return effect.limit === undefined ? 35 : 30;
     case 'dice':
       return 20 + effect.dice * 2 + (definition.uses ? 1 : 0);
     case 'steps':

@@ -235,6 +235,13 @@ describe('カードの定義の検証', () => {
     expect(validateBoard(withCards(...cards))).toEqual([]);
   });
 
+  it('物件を割引で買うカードや、売り場での価格のあるカードも、数値に問題がなければ、何も報告しない', () => {
+    const half: CardDefinition = { ...card, id: 'd1', effect: { kind: 'discount', percentOff: 50, limit: 1 } };
+    const fair: CardDefinition = { ...card, id: 'd2', effect: { kind: 'discount', percentOff: 20 } };
+    const priced: CardDefinition = { ...card, id: 'p1', price: 2_000_000 };
+    expect(validateBoard(withCards(half, fair, priced))).toEqual([]);
+  });
+
   it('同じ ID のカードが2つあると報告する', () => {
     expect(validateBoard(withCards(card, card))).toEqual([{ code: 'duplicateCardId', subject: 'k1' }]);
   });
@@ -255,6 +262,12 @@ describe('カードの定義の検証', () => {
     ['使える回数が 0', { uses: { min: 0, max: 3 } }],
     ['使える回数の範囲が逆', { uses: { min: 7, max: 5 } }],
     ['使える回数が整数でない', { uses: { min: 5, max: 6.5 } }],
+    ['割引の割合が 0 の', { effect: { kind: 'discount', percentOff: 0 } }],
+    ['割引の割合が 100 の', { effect: { kind: 'discount', percentOff: 100 } }],
+    ['割引の割合が整数でない', { effect: { kind: 'discount', percentOff: 12.5 } }],
+    ['割引で買える件数が 0 の', { effect: { kind: 'discount', percentOff: 50, limit: 0 } }],
+    ['売り場での価格が 0 の', { price: 0 }],
+    ['売り場での価格が10万円単位でない', { price: 150_000 }],
   ])('%s カードを報告する', (_, change) => {
     const broken: CardDefinition = { ...card, id: 'bad', ...change };
     expect(validateBoard(withCards(card, broken))).toEqual([{ code: 'invalidCard', subject: 'bad' }]);
@@ -269,6 +282,42 @@ describe('カードの定義の検証', () => {
 
   it('カードマスのない盤面では、カードがなくてもよい', () => {
     expect(validateBoard({ ...sound, cards: [] })).toEqual([]);
+  });
+});
+
+describe('カード売り場の検証', () => {
+  const priced: CardDefinition = {
+    id: 'k1',
+    name: '快速きっぷ',
+    description: 'サイコロを2個振る',
+    effect: { kind: 'dice', dice: 2 },
+    weight: 1,
+    price: 2_000_000,
+  };
+  const unpriced: CardDefinition = { ...priced, id: 'k2', price: undefined };
+  /** 駅 C に、品ぞろえが cardShop のカード売り場がある盤面。 */
+  const withShop = (...cardShop: string[]): Board => ({
+    ...sound,
+    squares: sound.squares.map((s) => (s.id === 'C' ? { ...s, cardShop } : s)),
+    cards: [priced, unpriced],
+  });
+  const invalid = [{ code: 'invalidCardShop', subject: 'C' }];
+
+  it('価格のあるカードを置いた売り場では、何も報告しない', () => {
+    expect(validateBoard(withShop('k1'))).toEqual([]);
+  });
+
+  it('盤面にないカードを置いた売り場を報告する', () => {
+    expect(validateBoard(withShop('k1', 'unknown'))).toEqual(invalid);
+  });
+
+  it('売り場での価格がないカードを置いた売り場を報告する', () => {
+    expect(validateBoard(withShop('k1', 'k2'))).toEqual(invalid);
+  });
+
+  it('同じカードを2つ置いた売り場や、品ぞろえが空の売り場を報告する', () => {
+    expect(validateBoard(withShop('k1', 'k1'))).toEqual(invalid);
+    expect(validateBoard(withShop())).toEqual(invalid);
   });
 });
 
@@ -415,7 +464,7 @@ describe('同梱の盤面データ', () => {
     );
   });
 
-  it('遠距離移動・妨害・お金のカードが10種ある', () => {
+  it('遠距離移動・妨害・お金・物件割引のカードが12種ある', () => {
     const others = board.cards.filter((c) => c.effect.kind !== 'dice' && c.effect.kind !== 'steps');
     expect(others.map((c) => [c.name, c.effect])).toEqual([
       ['夜行列車カード', { kind: 'warp', target: 'self' }],
@@ -428,6 +477,8 @@ describe('同梱の盤面データ', () => {
       ['一斉ふっとばしカード', { kind: 'warp', target: 'others' }],
       ['妖精おまかせカード', { kind: 'passKobold' }],
       ['債務免除カード', { kind: 'clearDebt' }],
+      ['割引カード', { kind: 'discount', percentOff: 50, limit: 1 }],
+      ['見本市カード', { kind: 'discount', percentOff: 20 }],
     ]);
   });
 
@@ -443,9 +494,45 @@ describe('同梱の盤面データ', () => {
     }
   });
 
-  it('カードは24種で、どれもカードマスで出る', () => {
-    expect(board.cards).toHaveLength(24);
+  it('カードは26種で、どれもカードマスで出る', () => {
+    expect(board.cards).toHaveLength(26);
     expect(board.cards.every((c) => c.weight > 0)).toBe(true);
+  });
+
+  describe('カード売り場', () => {
+    const shops = stations.flatMap((s) => (s.kind === 'station' && s.cardShop ? [s.cardShop] : []));
+    const notSold = ['信号故障', '全線運休', 'チャーター機', '夜行列車', '一斉夜行', '妖精おまかせ', '債務免除'].map(
+      (name) => board.cards.find((c) => c.name === `${name}カード`)!,
+    );
+
+    it('売り場のある駅は一部だけ', () => {
+      expect(shops.length).toBeGreaterThanOrEqual(2);
+      expect(shops.length).toBeLessThan(stations.length / 2);
+    });
+
+    it('信号故障・全線運休・チャーター機・夜行列車・一斉夜行・妖精おまかせ・債務免除の7種は、売り場に置かない', () => {
+      expect(notSold).toHaveLength(7);
+      for (const card of notSold) {
+        expect(card.price, card.name).toBeUndefined();
+        expect(shops.some((shop) => shop.includes(card.id)), card.name).toBe(false);
+      }
+    });
+
+    it('ほかの19種は、どれも価格があり、どこかの売り場で買える', () => {
+      const sold = board.cards.filter((c) => !notSold.includes(c));
+      expect(sold).toHaveLength(19);
+      for (const card of sold) {
+        expect(card.price, card.name).toBeGreaterThan(0);
+        expect(shops.some((shop) => shop.includes(card.id)), card.name).toBe(true);
+      }
+    });
+
+    it('初期所持金の1000万円で買えるカードが、どの売り場にもある', () => {
+      for (const shop of shops) {
+        const prices = shop.map((id) => board.cards.find((c) => c.id === id)!.price!);
+        expect(Math.min(...prices)).toBeLessThanOrEqual(10_000_000);
+      }
+    });
   });
 
   it('コボルトの悪さは、物件を売る・所持金を持ち出す・カードを捨てる・何もしない・少額を拾ってくる', () => {

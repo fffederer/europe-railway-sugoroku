@@ -29,9 +29,10 @@ export type BoardProblem = {
     | 'duplicateCardId'
     | 'invalidCard'
     | 'noDrawableCard'
+    | 'invalidCardShop'
     | 'invalidMischief';
   /**
-   * 問題のあるマスの ID、物件の ID、カードの ID、路線の両端("a-b")、
+   * 問題のあるマスの ID(カード売り場の問題は、売り場のある駅の ID)、物件の ID、カードの ID、路線の両端("a-b")、
    * 金額の表の場所("plus-7" は7月のプラスマス)、コボルトの悪さの番号("mischief-0" は最初の悪さ)、
    * または盤面全体の問題を表す名前("stations" など)。
    */
@@ -117,6 +118,16 @@ export function validateBoard(board: Board): BoardProblem[] {
     problems.push({ code: 'noDrawableCard', subject: 'cards' });
   }
 
+  // カード売り場に置けるのは、売り場での価格があるカードだけ。品ぞろえは1種以上で、同じカードは重ねない。
+  const sellable = new Set(board.cards.filter((card) => card.price !== undefined).map((c) => c.id));
+  for (const square of board.squares) {
+    if (square.kind !== 'station' || square.cardShop === undefined) continue;
+    const shop = square.cardShop;
+    const sound =
+      shop.length > 0 && new Set(shop).size === shop.length && shop.every((id) => sellable.has(id));
+    if (!sound) problems.push({ code: 'invalidCardShop', subject: square.id });
+  }
+
   board.kobold.mischiefs.forEach((mischief, index) => {
     if (!isSoundMischief(mischief)) {
       problems.push({ code: 'invalidMischief', subject: `mischief-${index}` });
@@ -168,7 +179,10 @@ const isPositiveInteger = (value: number): boolean => Number.isInteger(value) &&
 const isSoundRange = ({ min, max }: { min: number; max: number }): boolean =>
   isPositiveInteger(min) && isPositiveInteger(max) && min <= max;
 
-/** 効果の数値(サイコロの数、進む歩数、マス数、月数、サイコロの目の上限)が、1以上の整数か。 */
+/**
+ * 効果の数値(サイコロの数、進む歩数、マス数、月数、サイコロの目の上限、割引で買える件数)が、1以上の整数か。
+ * 割引の割合は、1〜99 の整数か。
+ */
 function isSoundEffect(effect: CardEffect): boolean {
   switch (effect.kind) {
     case 'dice':
@@ -181,6 +195,12 @@ function isSoundEffect(effect: CardEffect): boolean {
       return isSoundRange(effect.months);
     case 'slow':
       return isPositiveInteger(effect.months) && isPositiveInteger(effect.maxFace);
+    case 'discount':
+      return (
+        isPositiveInteger(effect.percentOff) &&
+        effect.percentOff < 100 &&
+        (effect.limit === undefined || isPositiveInteger(effect.limit))
+      );
     case 'warp':
     case 'clearDebt':
     case 'passKobold':
@@ -190,16 +210,17 @@ function isSoundEffect(effect: CardEffect): boolean {
 
 /**
  * ID・名前・効果の説明があり、出やすさが 0 以上の数で、効果の数値が1以上の整数、
- * 使える回数の範囲があるなら1以上の整数で min ≦ max か。
+ * 使える回数の範囲があるなら1以上の整数で min ≦ max、売り場での価格があるなら10万円単位の正の金額か。
  */
 function isSoundCard(card: CardDefinition): boolean {
-  const { id, name, description, effect, uses, weight } = card;
+  const { id, name, description, effect, uses, weight, price } = card;
   return (
     [id, name, description].every((text) => text.trim() !== '') &&
     Number.isFinite(weight) &&
     weight >= 0 &&
     isSoundEffect(effect) &&
-    (!uses || isSoundRange(uses))
+    (!uses || isSoundRange(uses)) &&
+    (price === undefined || (Number.isInteger(price / MONEY_UNIT) && price > 0))
   );
 }
 
