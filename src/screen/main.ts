@@ -172,7 +172,8 @@ function start(root: HTMLElement): void {
     };
     // カードの効果で移動した社長を見せている間は、その社長と着いたマスを地図の上に示す。
     let warpShown: Extract<GameEvent, { type: 'presidentMoved' }> | null = null;
-    // カードの効果で移動して駅に着いた番の社長には、物件を買う窓の前に、買うかどうかを尋ねる。
+    // 駅に着いた番の社長には、物件を買う窓の前に、買うかどうかを尋ねる
+    // (サイコロで止まったときも、カードの効果で移動したときも)。割引のカードで開く窓の前には尋ねない。
     let askBeforeBuying = false;
 
     /**
@@ -458,9 +459,15 @@ function start(root: HTMLElement): void {
       const windowOpen =
         state.turn.phase === 'buying' || state.turn.phase === 'selling' || state.turn.phase === 'shopping';
       messageOnMap = !result.events.every(isMidMoveStep) && (cpuTurn() || !windowOpen);
-      // 番の社長がカードの効果で移動したら、物件を買う窓の前に、買うかどうかを尋ねる。番が終わったら、尋ねない。
+      // 番の社長が駅に着いて物件を買える段階になったら、物件を買う窓の前に、買うかどうかを尋ねる。
+      // 番が終わったら、尋ねない。
       if (state.turn.phase === 'awaitingRoll' || isOver(state)) askBeforeBuying = false;
-      else if (moved.some((m) => m.president === before.currentIndex)) askBeforeBuying = true;
+      else if (
+        result.events.some((event) => event.type === 'propertiesOffered') ||
+        moved.some((m) => m.president === before.currentIndex)
+      ) {
+        askBeforeBuying = true;
+      }
       const rolled = result.events.find((event) => event.type === 'diceRolled');
       if (rolled && !skipEffects) {
         busy = true;
@@ -660,6 +667,8 @@ function start(root: HTMLElement): void {
             },
           ),
         );
+        // 「はい」を初めから選んでおく(Enter キーで物件を買う窓が開く)。
+        mapArea.querySelector<HTMLElement>('.buying-prompt button.primary')?.focus();
       } else if (state.turn.phase === 'buying') {
         const buying = createBuyingWindow(board, state, dispatch);
         mapArea.append(buying);
