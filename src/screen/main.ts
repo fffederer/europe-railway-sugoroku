@@ -100,6 +100,7 @@ function start(root: HTMLElement): void {
     square: squareName,
     property: (id) => propertyNames.get(id) ?? id,
     card: (id) => cardDefinition(board, id)?.name ?? id,
+    isPass: (id) => cardDefinition(board, id)?.uses !== undefined,
   };
 
   // 地図は最初のゲームで作り、以後のゲームでも使い回す。
@@ -457,6 +458,8 @@ type Names = {
   square(id: SquareId): string;
   property(id: PropertyId): string;
   card(id: CardId): string;
+  /** 何回か使えるカード(定期券)か。 */
+  isPass(id: CardId): boolean;
 };
 
 function describe(event: GameEvent, state: GameState, names: Names): Message | null {
@@ -480,7 +483,12 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     }
     case 'cardUsed': {
       const name = `${state.presidents[event.president]!.name}社長`;
-      const used = `${name}は「${names.card(event.card)}」を使った。`;
+      // 定期券は残り回数を見せないので、使い切ってなくなったときに知らせる。
+      const usedUp =
+        event.usedUp && names.isPass(event.card)
+          ? `「${names.card(event.card)}」は使い切って、なくなった。`
+          : '';
+      const used = `${name}は「${names.card(event.card)}」を使った。${usedUp}`;
       // サイコロを振らないカードは、ここで進める歩数を案内する(振るカードは、出目の案内が続く)。
       return [
         state.turn.phase === 'moving' && state.turn.faces.length === 0
