@@ -148,14 +148,29 @@ export type Board = {
   kobold: KoboldSettings;
 };
 
-/** あるマスと路線でつながっているマスの一覧。 */
-export function neighborsOf(board: Board, id: SquareId): SquareId[] {
-  const result: SquareId[] = [];
+/** 盤面ごとに1度だけ作る、マスごとの隣のマスの一覧。盤面は作ったあとに書き換えない前提。 */
+const neighborTables = new WeakMap<Board, Map<SquareId, SquareId[]>>();
+
+function neighborTableOf(board: Board): Map<SquareId, SquareId[]> {
+  const known = neighborTables.get(board);
+  if (known) return known;
+  const table = new Map<SquareId, SquareId[]>();
+  const add = (from: SquareId, to: SquareId): void => {
+    const list = table.get(from);
+    if (list) list.push(to);
+    else table.set(from, [to]);
+  };
   for (const link of board.links) {
-    if (link.a === id) result.push(link.b);
-    else if (link.b === id) result.push(link.a);
+    add(link.a, link.b);
+    if (link.a !== link.b) add(link.b, link.a);
   }
-  return result;
+  neighborTables.set(board, table);
+  return table;
+}
+
+/** あるマスと路線でつながっているマスの一覧(路線の並び順)。返した配列は書き換えないこと。 */
+export function neighborsOf(board: Board, id: SquareId): readonly SquareId[] {
+  return neighborTableOf(board).get(id) ?? [];
 }
 
 /** マス `from` から、路線をたどって range マス以内にあるマス(from 自身を含む)。盤面のマスの順に並ぶ。 */

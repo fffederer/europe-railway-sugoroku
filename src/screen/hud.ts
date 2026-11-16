@@ -24,7 +24,10 @@ export function createHud(): HTMLElement {
 /** 帯に出す目的地。name は駅名、distance は番の社長がいまいるマスからのマス数。 */
 export type HudDestination = { name: string; distance: number };
 
-/** message が null のときは、メッセージ欄を出さない。openHand は、手札の窓を開く。 */
+/**
+ * message が null のときは、メッセージ欄を出さない。openHand は、手札の窓を開く。
+ * routeChoices は、移動中に経路の結果を選ぶ選択肢(なければ null)。メッセージ欄と同じ中央の列に出す。
+ */
 export function renderHud(
   hud: HTMLElement,
   state: GameState,
@@ -32,6 +35,7 @@ export function renderHud(
   message: Message | null,
   dispatch: (command: Command) => void,
   openHand: () => void,
+  routeChoices: HTMLElement | null = null,
 ): void {
   if (isOver(state)) {
     hud.replaceChildren();
@@ -47,6 +51,7 @@ export function renderHud(
   else if (state.turn.phase === 'awaitingRoll') {
     bottom.append(actionWindow(currentPresident(state).hand.length > 0, dispatch, openHand));
   }
+  if (routeChoices !== null) bottom.append(routeChoices);
   if (message !== null) {
     const bar = document.createElement('p');
     bar.className = 'hud-message';

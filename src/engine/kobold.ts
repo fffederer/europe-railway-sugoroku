@@ -218,22 +218,33 @@ export function doMischief(board: Board, state: GameState, random: RandomSource)
  * 一度も移らなければ空。
  */
 export function koboldHops(state: GameState, entered: readonly SquareId[]): number[] {
-  const mover = state.currentIndex;
   const hops: number[] = [];
   let holder = state.kobold;
   for (const square of entered) {
     if (holder === null) break;
-    let next = holder;
-    if (holder === mover) {
-      const met = state.presidents.findIndex((p, i) => i !== mover && p.position === square);
-      if (met >= 0) next = met;
-    } else if (state.presidents[holder]!.position === square) {
-      next = mover;
-    }
-    if (next !== holder) hops.push(next);
+    const next = koboldAfterEntering(state, holder, square);
+    if (next !== null && next !== holder) hops.push(next);
     holder = next;
   }
   return hops;
+}
+
+/**
+ * コボルトが holder に付いているときに、いまの番の社長がマス square に入ったあと、コボルトが付く社長。
+ * 移らなければ holder のまま。
+ */
+export function koboldAfterEntering(
+  state: GameState,
+  holder: number | null,
+  square: SquareId,
+): number | null {
+  if (holder === null) return null;
+  const mover = state.currentIndex;
+  if (holder === mover) {
+    const met = state.presidents.findIndex((p, i) => i !== mover && p.position === square);
+    return met >= 0 ? met : holder;
+  }
+  return state.presidents[holder]!.position === square ? mover : holder;
 }
 
 /** いまの番の社長が、マス entered に入る移動を確定して、コボルトが移る。移るたびに、出来事を1つ返す。 */

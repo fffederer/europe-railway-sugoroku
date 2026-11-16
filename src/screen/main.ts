@@ -26,6 +26,7 @@ import {
   type Standing,
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
+import { planRoutes, routeCommands, type Route, type RoutePlan, type Stop } from '../engine/route';
 import {
   assetsOverview,
   createAssetsDialog,
@@ -168,8 +169,84 @@ function start(root: HTMLElement): void {
       render();
     };
 
+    // 止まれるマスを押して経路を任せたときの、手で進めたところまでの経路の長さ(turn.path の先頭から何マス分か)。
+    // 任せていなければ null。任せている間は、ここから先の行先を選び直せる。
+    let routedFrom: number | null = null;
+    let planned: { state: GameState; from: number | null; plan: RoutePlan } | null = null;
+    /** いま選べる、止まれるマスと経路。探索は、状態が変わったときだけ行う。 */
+    const currentPlan = (): RoutePlan => {
+      if (planned?.state !== state || planned.from !== routedFrom) {
+        planned = { state, from: routedFrom, plan: planRoutes(board, state, routedFrom ?? undefined) };
+      }
+      return planned.plan;
+    };
+    /** 経路を計画し始めるマス。経路を任せている間は、手で進めたところ。 */
+    const planningSquare = (): SquareId =>
+      state.turn.phase === 'moving' && routedFrom !== null
+        ? (state.turn.path[routedFrom - 1] ?? currentSquare(state))
+        : currentSquare(state);
+
+    /** 止まれるマスまで、経路 route でまとめて進む。確定はしない。 */
+    const takeRoute = (route: Route): void => {
+      if (busy || state.turn.phase !== 'moving') return;
+      const from = routedFrom ?? state.turn.path.length;
+      let next = state;
+      for (const command of routeCommands(state, route, from)) {
+        const result = applyCommand(board, next, command, mulberry32);
+        if (result.events.some((event) => event.type === 'commandRejected')) return;
+        next = result.state;
+      }
+      state = next;
+      routedFrom = from;
+      message = [
+        `「${squareName(currentSquare(state))}」まで進めます。止まるなら「ここに止まる」を、行先を変えるなら、ほかの光っているマスを押してください。`,
+      ];
+      // 行先を見比べられるよう、地図の上のメッセージ欄は出さない(地図の札が「ここに止まる」を出す)。
+      messageOnMap = false;
+      render();
+    };
+
+    /** 同じマスに着く経路で、コボルトの付く社長が違うものがあるときに出す、結果の選択肢。 */
+    const routeChoices = (): HTMLElement | null => {
+      if (routedFrom === null || state.turn.phase !== 'moving') return null;
+      const plan = currentPlan();
+      const stop = plan.stops.find((s) => s.square === currentSquare(state));
+      if (!stop || stop.routes.length < 2) return null;
+      const mover = state.currentIndex;
+      const chosen = koboldOnTheWay(state);
+      const box = document.createElement('div');
+      box.className = 'hud-route-choices';
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', 'コボルトをどうするか');
+      const caption = document.createElement('span');
+      caption.className = 'hud-route-caption';
+      caption.textContent = `${KOBOLD_ICON} コボルト`;
+      box.append(caption);
+      for (const route of stop.routes) {
+        const name = route.kobold === null ? '' : `${state.presidents[route.kobold]!.name}社長`;
+        const label =
+          route.kobold === mover
+            ? plan.kobold === mover
+              ? '自分に残す'
+              : '自分が受け取る'
+            : route.kobold === plan.kobold
+              ? `${name}に付けたまま`
+              : `${name}に移す`;
+        const element = button(label, true, () => takeRoute(route));
+        element.classList.add('hud-route-choice');
+        if (route.kobold === chosen) {
+          element.classList.add('is-selected');
+          element.setAttribute('aria-pressed', 'true');
+        }
+        box.append(element);
+      }
+      return box;
+    };
+
     const dispatch = (command: Command): void => {
       if (busy) return;
+      // 手で操作したら、経路を任せた状態をやめる(止まれるマスは、いまいるマスから数え直す)。
+      routedFrom = null;
       const before = state;
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
@@ -368,9 +445,17 @@ function start(root: HTMLElement): void {
     const render = (): void => {
       // 演出の途中で設定画面へ戻ったあとは、何も描かない。
       if (!mapArea.isConnected) return;
-      renderOverlay(gameMap, state, board, dispatch);
+      const plan = currentPlan();
       // 番の社長がいるマスが、いつも地図の中心に来るようにする。
-      gameMap.centerOn(spotlight ?? currentSquare(state));
+      // 経路を任せている間は、行先を見比べられるよう、手で進めたところを中心にしたまま動かさない。
+      const center = planningSquare();
+      renderOverlay(gameMap, state, board, dispatch, {
+        plan,
+        routed: routedFrom !== null,
+        center,
+        takeRoute,
+      });
+      gameMap.centerOn(spotlight ?? center);
       const destination = {
         name: squareName(state.destination),
         distance: distanceToDestination(board, state, currentSquare(state)),
@@ -379,9 +464,11 @@ function start(root: HTMLElement): void {
         hud,
         state,
         destination,
-        messageOnMap || celebrating ? message : null,
+        // 止まれるマスを選べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
+        (messageOnMap && plan.stops.length === 0) || celebrating ? message : null,
         dispatch,
         openHand,
+        routeChoices(),
       );
       renderPanel(
         panel,
@@ -397,6 +484,7 @@ function start(root: HTMLElement): void {
           render();
         },
         openHand,
+        plan.stops.length > 0,
       );
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
@@ -520,8 +608,8 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     case 'diceRolled':
       return [
         event.faces.length > 1
-          ? `${event.faces.join('・')} で、合計 ${event.value} が出ました。進む方向を選んでください。`
-          : `${event.value} が出ました。進む方向を選んでください。`,
+          ? `${event.faces.join('・')} で、合計 ${event.value} が出ました。光っているマスか、進む方向を選んでください。`
+          : `${event.value} が出ました。光っているマスか、進む方向を選んでください。`,
       ];
     case 'cardGained': {
       const name = `${state.presidents[event.president]!.name}社長`;
@@ -698,11 +786,23 @@ function compass(from: Point, to: Point): string {
   return COMPASS[index]!;
 }
 
+/**
+ * 止まれるマスの描き方。plan は、いま選べる止まれるマスと経路。routed は、経路を任せて進んだところか。
+ * center は、地図の中心にしているマス。takeRoute は、止まれるマスを押したときに、その経路で進む。
+ */
+type StopChoice = {
+  plan: RoutePlan;
+  routed: boolean;
+  center: SquareId;
+  takeRoute: (route: Route) => void;
+};
+
 function renderOverlay(
   map: BoardMap,
   state: GameState,
   board: Board,
   dispatch: (command: Command) => void,
+  choice: StopChoice,
 ): void {
   const { overlay, pointOf } = map;
   overlay.replaceChildren();
@@ -719,7 +819,7 @@ function renderOverlay(
   // 地図は番の社長を中心に動くので、目的地が画面の外にあるときは、その方向を示す。
   const destinationAt = pointOf(state.destination);
   overlay.append(destinationMarker(destinationAt));
-  const pointer = destinationPointer(pointOf(currentSquare(state)), destinationAt);
+  const pointer = destinationPointer(pointOf(choice.center), destinationAt);
   if (pointer) overlay.append(pointer);
 
   // 独占されている駅は、独占している社長の色の輪と星で示す。
@@ -735,6 +835,17 @@ function renderOverlay(
     const target = svgElement('circle', { class: `target target-${effect}`, cx: x, cy: y, r: 15 });
     target.addEventListener('click', () => dispatch({ type: 'step', to }));
     overlay.append(target);
+  }
+
+  // 残りの歩数ちょうどで止まれるマス。押すと、そこまでまとめて進む。
+  // 経路を任せて着いたマスには「ここに止まる」の札が出るので、描かない。
+  for (const stop of choice.plan.stops) {
+    if (choice.routed && stop.square === currentSquare(state)) continue;
+    overlay.append(
+      stopMarker(pointOf(stop.square), stop, state, choice.plan.kobold, () =>
+        choice.takeRoute(stop.routes[0]!),
+      ),
+    );
   }
 
   const over = isOver(state);
@@ -784,6 +895,62 @@ function renderOverlay(
   } else {
     overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
   }
+}
+
+/**
+ * 止まれるマスの目印。目的地は、目的地の色で見分けられるようにする。
+ * コボルトの印は、押したときに選ぶ経路(番の社長に付かない経路が優先)での見込み:
+ * 番の社長に付いていて移せるマスと、ほかの社長に付いていて受け取ってしまうマスに付ける。
+ * holder は、経路を計画し始める時点でコボルトが付いている社長。
+ */
+function stopMarker(
+  at: Point,
+  stop: Stop,
+  state: GameState,
+  holder: number | null,
+  onClick: () => void,
+): SVGGElement {
+  const mover = state.currentIndex;
+  const after = stop.routes[0]!.kobold;
+  const marker = svgElement('g', {
+    class: 'stop',
+    transform: `translate(${at.x},${at.y})`,
+    role: 'button',
+  });
+  const isDestination = stop.square === state.destination;
+  if (isDestination) marker.classList.add('stop-destination');
+  let description = isDestination ? '目的地に止まれる' : '止まれるマス';
+  const label = svgElement('title');
+  marker.append(label, svgElement('circle', { class: 'stop-ring', r: 17 }));
+
+  const kobold =
+    holder === mover && after !== null && after !== mover
+      ? { kind: 'pass', sign: '↗', note: `コボルトを${state.presidents[after]!.name}社長に移せる` }
+      : holder !== null && holder !== mover && after === mover
+        ? { kind: 'catch', sign: '!', note: 'コボルトが付いてしまう' }
+        : null;
+  if (kobold) {
+    description += `(${kobold.note})`;
+    const icon = svgElement('text', { class: 'stop-kobold-icon', x: 16, y: -12 });
+    icon.textContent = KOBOLD_ICON;
+    const sign = svgElement('text', { class: 'stop-kobold-sign', x: 27, y: -19.5 });
+    sign.textContent = kobold.sign;
+    marker.append(
+      svgElement('circle', { class: `stop-kobold stop-kobold-${kobold.kind}`, cx: 16, cy: -16, r: 10 }),
+      icon,
+      svgElement('circle', {
+        class: `stop-kobold-badge stop-kobold-${kobold.kind}`,
+        cx: 27,
+        cy: -23,
+        r: 6,
+      }),
+      sign,
+    );
+  }
+  label.textContent = description;
+  marker.setAttribute('aria-label', `${description}。押すと、ここまで進む`);
+  marker.addEventListener('click', onClick);
+  return marker;
 }
 
 /** 独占の目印: 駅を囲む社長の色の輪と、右上の星。 */
@@ -971,6 +1138,7 @@ function renderPanel(
   quit: () => void,
   openAssets: () => void,
   openHand: () => void,
+  canChooseStop: boolean,
 ): void {
   const moving = state.turn.phase === 'moving';
   const over = isOver(state);
@@ -1046,6 +1214,12 @@ function renderPanel(
     const heading = document.createElement('h2');
     heading.textContent = '進む方向(地図のマスも押せます)';
     directions.append(heading);
+    if (canChooseStop) {
+      const hint = document.createElement('p');
+      hint.className = 'directions-hint';
+      hint.textContent = '地図で光っているマスを押すと、そこまでまとめて進めます。';
+      directions.append(hint);
+    }
     const from = map.pointOf(here);
     for (const { to, effect } of steps) {
       const direction = compass(from, map.pointOf(to));
@@ -1072,9 +1246,13 @@ function renderPanel(
   const destinationSwatch = document.createElement('span');
   destinationSwatch.className = 'swatch swatch-destination';
   destinationItem.append(destinationSwatch, '目的地');
+  const stopItem = document.createElement('li');
+  const stopSwatch = document.createElement('span');
+  stopSwatch.className = 'swatch swatch-stop';
+  stopItem.append(stopSwatch, '止まれるマス');
   const koboldItem = document.createElement('li');
   koboldItem.textContent = `${KOBOLD_ICON} コボルト`;
-  legend.append(destinationItem, koboldItem);
+  legend.append(destinationItem, stopItem, koboldItem);
 
   const restart = button('新しいゲームを始める', true, () => {
     if (over || window.confirm('いまのゲームをやめて、設定画面に戻りますか?')) quit();

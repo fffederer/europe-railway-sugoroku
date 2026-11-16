@@ -11,6 +11,7 @@
   --card: #e8b923;
   --advance: #1e9e5a;
   --undo: #e07b00;
+  --stop: #b45309;
   --destination: #e6007e;
   font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
   color: var(--ink);
@@ -149,6 +150,85 @@ body {
 .target-undo {
   stroke: var(--undo);
   stroke-dasharray: 5 4;
+}
+
+/* 止まれるマス: 残りの歩数ちょうどで着けるマス。押すと、そこまでまとめて進む。 */
+.stop {
+  cursor: pointer;
+}
+
+.stop-ring {
+  fill: rgba(250, 204, 21, 0.45);
+  stroke: var(--stop);
+  stroke-width: 4;
+  animation: stop-glow 1.4s ease-in-out infinite alternate;
+}
+
+.stop:hover .stop-ring {
+  fill: rgba(250, 204, 21, 0.8);
+}
+
+/* 目的地に止まれるときは、目的地の色で、太く囲む。 */
+.stop-destination .stop-ring {
+  fill: rgba(230, 0, 126, 0.3);
+  stroke: var(--destination);
+  stroke-width: 7;
+}
+
+@keyframes stop-glow {
+  from {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop-ring {
+    animation: none;
+  }
+}
+
+/* 止まれるマスに添えるコボルトの印。移せるマスは緑と矢印、受け取ってしまうマスは赤と「!」。 */
+.stop-kobold {
+  fill: #ffffff;
+  stroke-width: 2.5;
+}
+
+.stop-kobold-badge {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.stop-kobold.stop-kobold-pass {
+  stroke: #15803d;
+}
+
+.stop-kobold-badge.stop-kobold-pass {
+  fill: #15803d;
+}
+
+.stop-kobold.stop-kobold-catch {
+  stroke: #b91c1c;
+}
+
+.stop-kobold-badge.stop-kobold-catch {
+  fill: #b91c1c;
+}
+
+.stop-kobold-icon {
+  font-size: 13px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.stop-kobold-sign {
+  fill: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
 }
 
 .president {
@@ -505,6 +585,16 @@ button.step-undo {
   background: var(--card);
 }
 
+.swatch-stop {
+  border: 3px solid var(--stop);
+  background: #fde68a;
+}
+
+.directions-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
 .swatch-destination {
   border: 3px solid var(--destination);
   background: var(--station);
@@ -817,6 +907,42 @@ button.restart {
 
 .hud-message {
   grid-column: 2;
+}
+
+/* 経路の結果(コボルトがだれに付くか)の選択肢。メッセージ欄と同じ中央の列に出す。 */
+.hud-route-choices {
+  grid-column: 2;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 4px solid var(--hud-frame);
+  border-radius: 16px;
+  background: var(--hud-paper);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+  color: var(--hud-ink);
+  pointer-events: auto;
+}
+
+.hud-route-caption {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+button.hud-route-choice {
+  padding: 8px 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+button.hud-route-choice.is-selected {
+  border-color: #15803d;
+  box-shadow: inset 0 0 0 2px #15803d;
+  background: #dcfce7;
 }
 
 .hud-actions,
