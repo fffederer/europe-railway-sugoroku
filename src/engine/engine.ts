@@ -53,9 +53,14 @@ const SETTLEMENT_MONTH = 3;
 /** 1年は4月に始まり、3月に終わる。 */
 const FIRST_MONTH = 4;
 
+/** CPU の強さ(よわい・ふつう・つよい)。強さごとの数値の表は、CPU のモジュール(cpu/cpu.ts)が持つ。 */
+export const CPU_LEVELS = ['weak', 'normal', 'strong'] as const;
+export type CpuLevel = (typeof CPU_LEVELS)[number];
+
 /** ゲームを始めるときの設定。 */
 export type GameSetup = {
-  presidents: { name: string; color: PresidentColor }[];
+  /** cpu は、CPU が操作する社長の強さ。人間が操作する社長は、省くか null。 */
+  presidents: { name: string; color: PresidentColor; cpu?: CpuLevel | null }[];
   /** 遊ぶ年数。 */
   years: number;
 };
@@ -66,6 +71,8 @@ export type SetupProblem = 'presidentCount' | 'years' | 'nameMissing' | 'colorDu
 export type President = {
   name: string;
   color: PresidentColor;
+  /** CPU が操作する社長なら、その強さ。人間が操作する社長は null。 */
+  cpu: CpuLevel | null;
   position: SquareId;
   money: number;
   /** 手札。手に入れた順に並ぶ。 */
@@ -277,9 +284,10 @@ export function startGame(
   const problems = checkSetup(setup);
   if (problems.length > 0) throw new Error(`設定に問題があります: ${problems.join(', ')}`);
   const order = shuffle(setup.presidents, random, seed);
-  const presidents: President[] = order.items.map(({ name, color }) => ({
+  const presidents: President[] = order.items.map(({ name, color, cpu }) => ({
     name: name.trim(),
     color,
+    cpu: cpu ?? null,
     position: board.startStationId,
     money: INITIAL_MONEY,
     hand: [],

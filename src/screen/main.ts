@@ -1,6 +1,7 @@
 import './style.css';
 import { loadBundledBoard } from '../board/bundled';
 import type { Board, CardId, PropertyId, Square, SquareId } from '../board/types';
+import { chooseCommand } from '../cpu/cpu';
 import { cardDefinition, HAND_LIMIT } from '../engine/cards';
 import {
   applyCommand,
@@ -169,6 +170,56 @@ function start(root: HTMLElement): void {
       render();
     };
 
+    /** いまが CPU の社長の番か。CPU の番は、画面からの操作を受け付けず、CPU の決めたコマンドで進める。 */
+    const cpuTurn = (): boolean => !isOver(state) && currentPresident(state).cpu !== null;
+    // CPU の番の早送り。間を詰め、演出を省く。
+    let fastForward = false;
+    // CPU の次のコマンドを待っているタイマー。
+    let cpuTimer: number | null = null;
+    const cpuBar = document.createElement('div');
+    cpuBar.className = 'cpu-bar';
+    // CPU の社長がいるゲームでは、人間の番にも出して、早送りを切り替えられるようにする。
+    cpuBar.hidden = true;
+    const hasCpu = state.presidents.some((president) => president.cpu !== null);
+    const cpuLabel = document.createElement('span');
+    cpuLabel.className = 'cpu-bar-label';
+    const showFastForward = (): void => {
+      fastButton.classList.toggle('is-selected', fastForward);
+      fastButton.setAttribute('aria-pressed', String(fastForward));
+    };
+    const fastButton = button('⏩ 早送り', true, () => {
+      fastForward = !fastForward;
+      showFastForward();
+      // 演出の途中では描き直さない(演出のあとで描く新しい状態が、先に見えてしまう)。次の1手から速さが変わる。
+      if (busy) return;
+      // 待っている途中の1手も、新しい速さで待ち直す。
+      if (cpuTimer !== null) window.clearTimeout(cpuTimer);
+      cpuTimer = null;
+      render();
+    });
+    fastButton.className = 'cpu-bar-fast';
+    cpuBar.append(cpuLabel, fastButton);
+    mapArea.append(cpuBar);
+
+    /** 窓や演出を出している間は、CPU の番を進めない。 */
+    const cpuPaused = (): boolean => busy || settlement !== null || spotlight !== null || assetsOpen;
+
+    /** CPU の番なら、次のコマンドを少し待ってから渡す。行動が見えるように、1手ずつ間を空ける。 */
+    const scheduleCpu = (): void => {
+      if (cpuTimer !== null || !cpuTurn() || cpuPaused()) return;
+      const wait = fastForward
+        ? CPU_FAST_MILLISECONDS
+        : chooseCommand(board, state).type === 'step'
+          ? CPU_STEP_MILLISECONDS
+          : CPU_ACTION_MILLISECONDS;
+      cpuTimer = window.setTimeout(() => {
+        cpuTimer = null;
+        // 待っている間に窓が開いていたら、閉じたときの描き直しで続きを進める。
+        if (!mapArea.isConnected || cpuPaused() || !cpuTurn()) return;
+        execute(chooseCommand(board, state));
+      }, wait);
+    };
+
     // 止まれるマスを押して経路を任せたときの、手で進めたところまでの経路の長さ(turn.path の先頭から何マス分か)。
     // 任せていなければ null。任せている間は、ここから先の行先を選び直せる。
     let routedFrom: number | null = null;
@@ -188,7 +239,7 @@ function start(root: HTMLElement): void {
 
     /** 止まれるマスまで、経路 route でまとめて進む。確定はしない。 */
     const takeRoute = (route: Route): void => {
-      if (busy || state.turn.phase !== 'moving') return;
+      if (busy || cpuTurn() || state.turn.phase !== 'moving') return;
       const from = routedFrom ?? state.turn.path.length;
       let next = state;
       for (const command of routeCommands(state, route, from)) {
@@ -243,11 +294,19 @@ function start(root: HTMLElement): void {
       return box;
     };
 
+    /** 画面からの操作。CPU の番は受け付けない。 */
     const dispatch = (command: Command): void => {
+      if (!cpuTurn()) execute(command);
+    };
+
+    /** コマンドをエンジンに渡し、起きた出来事をメッセージと演出にして、新しい状態を描く。 */
+    const execute = (command: Command): void => {
       if (busy) return;
       // 手で操作したら、経路を任せた状態をやめる(止まれるマスは、いまいるマスから数え直す)。
       routedFrom = null;
       const before = state;
+      // 早送りの間は、CPU の行動の演出を省いて、メッセージだけを出す。
+      const skipEffects = fastForward && currentPresident(before).cpu !== null;
       const result = applyCommand(board, state, command, mulberry32);
       state = result.state;
       const reached = result.events.find((event) => event.type === 'destinationReached');
@@ -332,13 +391,13 @@ function start(root: HTMLElement): void {
         described.push(...description);
       }
       if (described.length > 0) message = described;
-      // 物件を買う窓・売る窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない。
+      // 物件を買う窓・売る窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない
+      // (CPU の番は窓を出さないので、メッセージ欄を出す)。
       messageOnMap =
         !result.events.every(isMidMoveStep) &&
-        state.turn.phase !== 'buying' &&
-        state.turn.phase !== 'selling';
+        (cpuTurn() || (state.turn.phase !== 'buying' && state.turn.phase !== 'selling'));
       const rolled = result.events.find((event) => event.type === 'diceRolled');
-      if (rolled) {
+      if (rolled && !skipEffects) {
         busy = true;
         tumbleDice(hud, rolled.faces.length, () => {
           busy = false;
@@ -429,6 +488,7 @@ function start(root: HTMLElement): void {
           );
         });
       }
+      if (skipEffects) effects.length = 0;
       busy = effects.length > 0;
       const runNext = (): void => {
         const effect = effects.shift();
@@ -445,7 +505,9 @@ function start(root: HTMLElement): void {
     const render = (): void => {
       // 演出の途中で設定画面へ戻ったあとは、何も描かない。
       if (!mapArea.isConnected) return;
-      const plan = currentPlan();
+      // CPU の番は、操作する札や窓を出さない。
+      const locked = cpuTurn();
+      const plan: RoutePlan = locked ? { kobold: state.kobold, stops: [] } : currentPlan();
       // 番の社長がいるマスが、いつも地図の中心に来るようにする。
       // 経路を任せている間は、行先を見比べられるよう、手で進めたところを中心にしたまま動かさない。
       const center = planningSquare();
@@ -454,6 +516,7 @@ function start(root: HTMLElement): void {
         routed: routedFrom !== null,
         center,
         takeRoute,
+        locked,
       });
       gameMap.centerOn(spotlight ?? center);
       const destination = {
@@ -469,6 +532,7 @@ function start(root: HTMLElement): void {
         dispatch,
         openHand,
         routeChoices(),
+        locked,
       );
       renderPanel(
         panel,
@@ -485,11 +549,17 @@ function start(root: HTMLElement): void {
         },
         openHand,
         plan.stops.length > 0,
+        locked,
       );
+      cpuBar.hidden = !hasCpu || isOver(state);
+      cpuLabel.textContent = locked ? `🤖 ${currentPresident(state).name}社長(CPU)の番` : '🤖 CPU の番を';
+      showFastForward();
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
       mapArea.querySelector('.buying')?.remove();
-      if (state.turn.phase === 'buying' && !celebrating) {
+      if (locked) {
+        // CPU は窓を使わずに買う・売るので、結果のメッセージだけを出す。
+      } else if (state.turn.phase === 'buying' && !celebrating) {
         const buying = createBuyingWindow(board, state, dispatch);
         mapArea.append(buying);
         const list = buying.querySelector('.buying-list');
@@ -514,7 +584,7 @@ function start(root: HTMLElement): void {
         );
       } else if (isOver(state)) {
         root.append(createEnding(state, board, showSetup));
-      } else if (state.turn.phase === 'discarding') {
+      } else if (state.turn.phase === 'discarding' && !locked) {
         // 捨てる1枚を選ぶまで、ほかの窓は出さない。
         root.append(
           createDiscardDialog(board, state, (index) => dispatch({ type: 'discardCard', index })),
@@ -526,7 +596,7 @@ function start(root: HTMLElement): void {
             render();
           }),
         );
-      } else if (handOpen) {
+      } else if (handOpen && !locked) {
         root.append(
           createHandDialog(
             board,
@@ -547,6 +617,7 @@ function start(root: HTMLElement): void {
         );
       }
       root.querySelector<HTMLElement>('.dialog button.primary, .ending button.primary')?.focus();
+      scheduleCpu();
     };
 
     // 最初の目的地もルーレットで発表してから、最初の番を始める。
@@ -582,6 +653,7 @@ function calendarLabel({ year, month }: { year: number; month: number }): string
 }
 
 function turnMessage(president: President): string {
+  if (president.cpu !== null) return `${president.name}社長(CPU)の番です。`;
   const action =
     president.hand.length > 0 ? 'サイコロを振るか、カードを使ってください。' : 'サイコロを振ってください。';
   // 徐行の間は、サイコロの目の上限を知らせる。
@@ -604,19 +676,24 @@ type Names = {
 
 function describe(event: GameEvent, state: GameState, names: Names): Message | null {
   const squareName = names.square;
+  // CPU の番は、操作の案内を省いて、行動と結果だけを出す。
+  const byCpu = currentPresident(state).cpu !== null;
   switch (event.type) {
-    case 'diceRolled':
-      return [
+    case 'diceRolled': {
+      const rolled =
         event.faces.length > 1
-          ? `${event.faces.join('・')} で、合計 ${event.value} が出ました。光っているマスか、進む方向を選んでください。`
-          : `${event.value} が出ました。光っているマスか、進む方向を選んでください。`,
-      ];
+          ? `${event.faces.join('・')} で、合計 ${event.value} が出ました。`
+          : `${event.value} が出ました。`;
+      return [byCpu ? rolled : `${rolled}光っているマスか、進む方向を選んでください。`];
+    }
     case 'cardGained': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`カードマス！ ${name}は「${names.card(event.card)}」を手に入れた。`];
     }
     case 'discardRequired':
-      return [`手札が${HAND_LIMIT}枚を超えました。捨てるカードを1枚選んでください。`];
+      return [
+        `手札が${HAND_LIMIT}枚を超えました。${byCpu ? '' : '捨てるカードを1枚選んでください。'}`,
+      ];
     case 'cardDiscarded': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`${name}は「${names.card(event.card)}」を捨てた。`];
@@ -651,7 +728,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
       return [
         event.remaining > 0
           ? `あと ${event.remaining} 歩。`
-          : `「${squareName(event.to)}」に止まれます。確定してください。`,
+          : `「${squareName(event.to)}」に止まれます。${byCpu ? '' : '確定してください。'}`,
       ];
     case 'stepUndone':
       return [`1歩戻しました。あと ${event.remaining} 歩。`];
@@ -672,7 +749,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
       return texts[event.cause];
     }
     case 'propertiesOffered':
-      return [`「${squareName(event.station)}」に止まった。物件を買えます。`];
+      return [`「${squareName(event.station)}」に止まった。${byCpu ? '' : '物件を買えます。'}`];
     case 'propertyBought': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [
@@ -686,7 +763,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     }
     case 'saleRequired': {
       const name = `${state.presidents[event.president]!.name}社長`;
-      return [`${name}の所持金がマイナスになった。売る物件を選んでください。`];
+      return [`${name}の所持金がマイナスになった。${byCpu ? '' : '売る物件を選んでください。'}`];
     }
     case 'propertySold': {
       const name = `${state.presidents[event.president]!.name}社長`;
@@ -789,12 +866,14 @@ function compass(from: Point, to: Point): string {
 /**
  * 止まれるマスの描き方。plan は、いま選べる止まれるマスと経路。routed は、経路を任せて進んだところか。
  * center は、地図の中心にしているマス。takeRoute は、止まれるマスを押したときに、その経路で進む。
+ * locked は、CPU の番で操作を受け付けないか。進める先の輪と、押せる札を出さない。
  */
 type StopChoice = {
   plan: RoutePlan;
   routed: boolean;
   center: SquareId;
   takeRoute: (route: Route) => void;
+  locked: boolean;
 };
 
 function renderOverlay(
@@ -829,7 +908,7 @@ function renderOverlay(
     overlay.append(monopolyMarker(pointOf(square.id), state.presidents[monopolist]!));
   }
 
-  const steps = availableSteps(board, state);
+  const steps = choice.locked ? [] : availableSteps(board, state);
   for (const { to, effect } of steps) {
     const { x, y } = pointOf(to);
     const target = svgElement('circle', { class: `target target-${effect}`, cx: x, cy: y, r: 15 });
@@ -882,7 +961,11 @@ function renderOverlay(
   // 使い切ったら「ここに止まる」。振ると止まるは、札か輪を押して実行できる。
   // 物件を買う段階では、札を出さない。
   const avoid = steps.map((s) => pointOf(s.to));
-  if (state.turn.phase === 'awaitingRoll') {
+  if (choice.locked) {
+    if (remainingSteps(state) > 0) {
+      overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
+    }
+  } else if (state.turn.phase === 'awaitingRoll') {
     overlay.append(
       mapTag('roll', 'サイコロを振る', here, avoid, () => dispatch({ type: 'rollDice' })),
     );
@@ -1028,6 +1111,11 @@ function destinationPointer(center: Point, destination: Point): SVGGElement | nu
   return pointer;
 }
 
+/** CPU が次のコマンドを出すまでの間。1歩進むとき、それ以外の行動のとき、早送りのとき。 */
+const CPU_STEP_MILLISECONDS = 280;
+const CPU_ACTION_MILLISECONDS = 1100;
+const CPU_FAST_MILLISECONDS = 40;
+
 /** 決まった目的地を見せておく時間(地図が動いて、旗が立つまでを含む)。 */
 const DESTINATION_SPOTLIGHT_MILLISECONDS = 2600;
 
@@ -1139,6 +1227,7 @@ function renderPanel(
   openAssets: () => void,
   openHand: () => void,
   canChooseStop: boolean,
+  locked: boolean,
 ): void {
   const moving = state.turn.phase === 'moving';
   const over = isOver(state);
@@ -1186,8 +1275,9 @@ function renderPanel(
   const note = document.createElement('p');
   note.className = 'message';
   note.setAttribute('aria-live', 'polite');
-  const steps = availableSteps(board, state);
-  const stuck = remaining > 0 && steps.every((s) => s.effect === 'undo');
+  // CPU の番は、進む方向を選ぶボタンを出さず、行動のボタンも押せなくする。
+  const steps = locked ? [] : availableSteps(board, state);
+  const stuck = !locked && remaining > 0 && steps.every((s) => s.effect === 'undo');
   renderMessage(
     note,
     stuck
@@ -1200,10 +1290,10 @@ function renderPanel(
   const actions = document.createElement('div');
   actions.className = 'actions';
   actions.append(
-    button('🎲 サイコロを振る', state.turn.phase === 'awaitingRoll', () =>
+    button('🎲 サイコロを振る', state.turn.phase === 'awaitingRoll' && !locked, () =>
       dispatch({ type: 'rollDice' }),
     ),
-    button('このマスに止まる(確定)', moving && remaining === 0, () =>
+    button('このマスに止まる(確定)', moving && remaining === 0 && !locked, () =>
       dispatch({ type: 'confirmMove' }),
     ),
   );
@@ -1271,7 +1361,7 @@ function renderPanel(
       ),
     ),
     button('資産と物件を見る', true, openAssets),
-    button('手札を見る', !over, openHand),
+    button('手札を見る', !over && !locked, openHand),
     status,
     note,
     actions,
@@ -1315,7 +1405,7 @@ function presidentList(
     }
     const name = document.createElement('span');
     name.className = 'president-name';
-    name.append(colorChip(president), `${president.name}社長`);
+    name.append(colorChip(president), `${president.name}社長${president.cpu === null ? '' : '(CPU)'}`);
     const money = moneyElement('president-money', president.money);
     const place = document.createElement('span');
     place.className = 'president-place';

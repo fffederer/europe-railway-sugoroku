@@ -1,4 +1,5 @@
 import {
+  CPU_LEVELS,
   DEFAULT_YEARS,
   INITIAL_MONEY,
   MAX_PRESIDENTS,
@@ -7,6 +8,7 @@ import {
   MIN_YEARS,
   PRESIDENT_COLORS,
   checkSetup,
+  type CpuLevel,
   type GameSetup,
   type PresidentColor,
   type SetupProblem,
@@ -15,6 +17,12 @@ import { COLOR_NAMES, colorCode } from './colors';
 import { formatMoney } from './money';
 
 const DEFAULT_NAMES = ['たろう', 'はなこ', 'じろう', 'さくら'];
+
+const CPU_LEVEL_NAMES: Record<CpuLevel, string> = {
+  weak: 'よわい',
+  normal: 'ふつう',
+  strong: 'つよい',
+};
 
 const PROBLEM_MESSAGES: Record<SetupProblem, string> = {
   presidentCount: `社長は${MIN_PRESIDENTS}〜${MAX_PRESIDENTS}人にしてください。`,
@@ -32,7 +40,7 @@ export function defaultSetup(): GameSetup {
 }
 
 /**
- * 設定画面。社長の人数・名前・色と年数を決めて、ゲームを始める。
+ * 設定画面。社長の人数・名前・色、人間か CPU か(CPU なら強さ)と、年数を決めて、ゲームを始める。
  * initial は最初に出す内容、startStationName は開始駅の名前。
  * 問題のない設定で開始が押されたら onStart を呼ぶ。
  */
@@ -41,10 +49,11 @@ export function createSetupScreen(
   startStationName: string,
   onStart: (setup: GameSetup) => void,
 ): HTMLElement {
-  // 人数を減らしても、入力した名前と色を覚えておく。
+  // 人数を減らしても、入力した名前・色・操作する人を覚えておく。
   const rows = Array.from({ length: MAX_PRESIDENTS }, (_, i) => ({
     name: initial.presidents[i]?.name ?? DEFAULT_NAMES[i]!,
     color: initial.presidents[i]?.color ?? null,
+    cpu: initial.presidents[i]?.cpu ?? null,
   }));
   let count = initial.presidents.length;
   let years = initial.years;
@@ -59,7 +68,9 @@ export function createSetupScreen(
     return row.color;
   };
   const currentSetup = (): GameSetup => ({
-    presidents: rows.slice(0, count).map((row, i) => ({ name: row.name, color: colorOf(i) })),
+    presidents: rows
+      .slice(0, count)
+      .map((row, i) => ({ name: row.name, color: colorOf(i), cpu: row.cpu })),
     years,
   });
 
@@ -115,7 +126,7 @@ export function createSetupScreen(
 
   const renderPresidents = (): void => {
     const legend = document.createElement('legend');
-    legend.textContent = '社長の名前と色';
+    legend.textContent = '社長の名前・色と、操作する人';
     presidentsField.replaceChildren(legend);
     for (let i = 0; i < count; i++) {
       const row = rows[i]!;
@@ -162,7 +173,20 @@ export function createSetupScreen(
         colors.append(label);
       }
 
-      line.append(name, colors);
+      // 人間が操作するか、CPU に任せるか。CPU は強さも選ぶ。
+      const controller = document.createElement('select');
+      controller.className = 'setup-controller';
+      controller.setAttribute('aria-label', `社長${i + 1}を操作する人`);
+      controller.append(new Option('人間', ''));
+      for (const level of CPU_LEVELS) {
+        controller.append(new Option(`CPU(${CPU_LEVEL_NAMES[level]})`, level));
+      }
+      controller.value = row.cpu ?? '';
+      controller.addEventListener('change', () => {
+        row.cpu = CPU_LEVELS.find((level) => level === controller.value) ?? null;
+      });
+
+      line.append(name, colors, controller);
       presidentsField.append(line);
     }
   };

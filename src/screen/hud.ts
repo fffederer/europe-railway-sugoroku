@@ -27,6 +27,7 @@ export type HudDestination = { name: string; distance: number };
 /**
  * message が null のときは、メッセージ欄を出さない。openHand は、手札の窓を開く。
  * routeChoices は、移動中に経路の結果を選ぶ選択肢(なければ null)。メッセージ欄と同じ中央の列に出す。
+ * locked は、CPU の番で操作を受け付けないか。行動を選ぶ窓を出さない。
  */
 export function renderHud(
   hud: HTMLElement,
@@ -36,6 +37,7 @@ export function renderHud(
   dispatch: (command: Command) => void,
   openHand: () => void,
   routeChoices: HTMLElement | null = null,
+  locked = false,
 ): void {
   if (isOver(state)) {
     hud.replaceChildren();
@@ -48,7 +50,7 @@ export function renderHud(
   bottom.className = 'hud-bottom';
   // 物件を買う段階では、行動の窓を出さない(物件を買う窓が代わりに出る)。
   if (state.turn.phase === 'moving') bottom.append(movingWindow(state.turn, destination));
-  else if (state.turn.phase === 'awaitingRoll') {
+  else if (state.turn.phase === 'awaitingRoll' && !locked) {
     bottom.append(actionWindow(currentPresident(state).hand.length > 0, dispatch, openHand));
   }
   if (routeChoices !== null) bottom.append(routeChoices);
