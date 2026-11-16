@@ -175,15 +175,24 @@ function start(root: HTMLElement): void {
     // カードの効果で移動して駅に着いた番の社長には、物件を買う窓の前に、買うかどうかを尋ねる。
     let askBeforeBuying = false;
 
-    /** カードの効果で移動した社長の着いたマスまで地図を動かし、輪と札で場所を見せる。 */
+    /**
+     * カードの効果で移動した社長の着いたマスまで地図を動かし、輪と札で場所を見せる。
+     * view は、この社長が移動したところまでの状態。エンジンが返した新しい状態をそのまま描くと、
+     * あとの演出で発表するもの(着いたマスで増減した所持金、次の目的地、まだ見せていない社長の移動先)が
+     * 先に見えてしまうので、この間だけ view を描く。
+     */
     const showWarp = (
       move: Extract<GameEvent, { type: 'presidentMoved' }>,
+      view: GameState,
       done: () => void,
     ): void => {
       const president = state.presidents[move.president]!;
       warpShown = move;
       spotlight = move.to;
+      const latest = state;
+      state = view;
       render();
+      state = latest;
       const at = gameMap.pointOf(move.to);
       const marker = svgElement('g', { class: 'warp-marker', transform: `translate(${at.x},${at.y})` });
       marker.style.setProperty('--president-color', colorCode(president.color));
@@ -465,7 +474,17 @@ function start(root: HTMLElement): void {
       // 演出を順に出してから、新しい状態を描く。
       const effects: ((done: () => void) => void)[] = [];
       // カードの効果で移動した社長を、1人ずつ、着いたマスまで地図を動かして見せる。
-      for (const move of moved) effects.push((done) => showWarp(move, done));
+      let view = before;
+      for (const move of moved) {
+        view = {
+          ...view,
+          presidents: view.presidents.map((p, i) =>
+            i === move.president ? { ...p, position: move.to } : p,
+          ),
+        };
+        const shown = view;
+        effects.push((done) => showWarp(move, shown, done));
+      }
       for (const event of result.events) {
         if (event.type !== 'moneyChanged') continue;
         if (event.cause !== 'plusSquare' && event.cause !== 'minusSquare') continue;
@@ -563,8 +582,15 @@ function start(root: HTMLElement): void {
     const render = (): void => {
       // 演出の途中で設定画面へ戻ったあとは、何も描かない。
       if (!mapArea.isConnected) return;
-      // CPU の番は、操作する札や窓を出さない。
-      const locked = cpuTurn();
+      // CPU の番と、カードの効果で移動した社長を見せている間は、操作する札や窓を出さない。
+      const cpu = cpuTurn();
+      const locked = cpu || warpShown !== null;
+      // 移動した社長を見せている間は、あとの演出で発表する内容がメッセージで先に見えないよう、移動のことだけを出す。
+      const shownMessage: Message = warpShown
+        ? [
+            `${state.presidents[warpShown.president]!.name}社長は「${squareName(warpShown.to)}」へ移動した。`,
+          ]
+        : message;
       const plan: RoutePlan = locked ? { kobold: state.kobold, stops: [] } : currentPlan();
       // 番の社長がいるマスが、いつも地図の中心に来るようにする。
       // 経路を任せている間は、行先を見比べられるよう、手で進めたところを中心にしたまま動かさない。
@@ -586,7 +612,8 @@ function start(root: HTMLElement): void {
         state,
         destination,
         // 止まれるマスを選べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
-        (messageOnMap && plan.stops.length === 0) || celebrating || warpShown ? message : null,
+        // 移動した社長を見せている間は、地図の上の札が知らせるので、出さない。
+        !warpShown && ((messageOnMap && plan.stops.length === 0) || celebrating) ? message : null,
         dispatch,
         openHand,
         routeChoices(),
@@ -596,7 +623,7 @@ function start(root: HTMLElement): void {
         panel,
         state,
         board,
-        message,
+        shownMessage,
         squareName,
         gameMap,
         dispatch,
@@ -610,7 +637,7 @@ function start(root: HTMLElement): void {
         locked,
       );
       cpuBar.hidden = !hasCpu || isOver(state);
-      cpuLabel.textContent = locked ? `🤖 ${currentPresident(state).name}社長(CPU)の番` : '🤖 CPU の番を';
+      cpuLabel.textContent = cpu ? `🤖 ${currentPresident(state).name}社長(CPU)の番` : '🤖 CPU の番を';
       showFastForward();
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
