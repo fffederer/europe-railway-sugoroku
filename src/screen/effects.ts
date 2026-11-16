@@ -3,7 +3,7 @@ import { formatMoney } from './money';
 
 /**
  * 地図の上に重ねる演出。目的地に着いたときのお祝いと、
- * 次の目的地やプラスマス・マイナスマスの金額を決めるルーレット。
+ * 次の目的地、プラスマス・マイナスマスの金額、カードマスのカードを決めるルーレット。
  * どちらも見た目だけのもので、結果はエンジンが決めている。押すと先へ進める。
  * 動きを減らす設定の利用者には、動きを省いて結果だけを出す。
  */
@@ -87,7 +87,7 @@ function countUp(target: HTMLElement, yen: number, milliseconds: number): () => 
     startedAt ??= now;
     const progress = Math.min((now - startedAt) / milliseconds, 1);
     const eased = 1 - (1 - progress) ** 3;
-    // 画面は万円未満を出さないので、途中の額も万円単位にそろえる。
+    // 途中の額も、ゲームの金額と同じ10万円単位にそろえる。
     target.textContent = formatMoney(Math.round((yen * eased) / MONEY_UNIT) * MONEY_UNIT);
     if (progress < 1) {
       frame = window.requestAnimationFrame(draw);
@@ -237,16 +237,17 @@ const REEL_SLOWDOWN = 1.1;
 /**
  * ルーレットの種類ごとの長さ。steps はリールが止まるまでに上から入ってくる候補の数、
  * decidedMilliseconds は止まったあとに結果を見せておく時間。
- * 目的地は約3秒かけて回す。プラスマス・マイナスマスは何度も止まるので、1秒足らずで止め、結果を見せる時間も短くする。
+ * 目的地は約3秒かけて回す。プラスマス・マイナスマス・カードマスは何度も止まるので、1秒足らずで止め、結果を見せる時間も短くする。
  */
 const REEL_PACES = {
   destination: { steps: 22, decidedMilliseconds: 2000 },
   plus: { steps: 9, decidedMilliseconds: 650 },
   minus: { steps: 9, decidedMilliseconds: 650 },
+  card: { steps: 9, decidedMilliseconds: 900 },
 } as const;
 
 /**
- * ルーレットに出す内容。kind は何を決めるか(目的地、プラスマスの金額、マイナスマスの金額)。
+ * ルーレットに出す内容。kind は何を決めるか(目的地、プラスマスの金額、マイナスマスの金額、カードマスのカード)。
  * heading は見出し、candidates は候補、chosen は決まったもの、result は止まったあとに出す文。
  */
 export type Roulette = {

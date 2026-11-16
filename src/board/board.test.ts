@@ -102,20 +102,21 @@ describe('盤面の整合性検証', () => {
     expect(validateBoard(board)).toEqual([{ code: 'coordinateOutOfRange', subject: 'B' }]);
   });
 
-  it('金額の候補がない月や、1万円に満たない金額を報告する', () => {
+  it('金額の候補がない月や、10万円単位の正の金額でない候補を報告する', () => {
     const { squareAmounts } = sound;
     const board: Board = {
       ...sound,
       squareAmounts: {
         ...squareAmounts,
         plus: { ...squareAmounts.plus, 7: [] },
-        minus: { ...squareAmounts.minus, 1: [1_000_000, -500_000], 2: [9_999] },
+        minus: { ...squareAmounts.minus, 1: [1_000_000, -500_000], 2: [90_000], 3: [1_050_000] },
       },
     };
     expect(validateBoard(board)).toEqual([
       { code: 'invalidSquareAmount', subject: 'plus-7' },
       { code: 'invalidSquareAmount', subject: 'minus-1' },
       { code: 'invalidSquareAmount', subject: 'minus-2' },
+      { code: 'invalidSquareAmount', subject: 'minus-3' },
     ]);
   });
 
@@ -176,8 +177,8 @@ describe('物件の検証', () => {
     ]);
   });
 
-  it('価格が万円単位の正の金額でない物件を報告する', () => {
-    for (const price of [0, -10_000_000, 15_000, Number.NaN]) {
+  it('価格が10万円単位の正の金額でない物件を報告する', () => {
+    for (const price of [0, -10_000_000, 15_000, 1_050_000, Number.NaN]) {
       expect(validateBoard(withProperties({ ...property, price }))).toEqual([
         { code: 'invalidProperty', subject: 'a1' },
       ]);

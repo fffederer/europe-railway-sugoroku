@@ -109,8 +109,11 @@ export type Command =
   | { type: 'buyProperties'; properties: PropertyId[] }
   /** 物件の購入を終えて、番を終える。 */
   | { type: 'finishBuying' }
-  /** 所持金がマイナスのとき、所有物件を1件、定価の半額で売る。 */
-  | { type: 'sellProperty'; property: PropertyId }
+  /**
+   * 所持金がマイナスのとき、選んだ所有物件をまとめて、定価の半額で売る。
+   * 1件でも売れないものがあれば、どれも売らない。
+   */
+  | { type: 'sellProperties'; properties: PropertyId[] }
   /** サイコロを振る代わりに、手札のカードを1枚使う。index は手札の中の番号(0始まり)。 */
   | { type: 'useCard'; index: number }
   /** 手札が上限を超えたとき、手札のカードを1枚捨てる。index は手札の中の番号(0始まり)。 */
@@ -134,6 +137,7 @@ export type RejectionReason =
   | 'selling'
   | 'notSelling'
   | 'notOwned'
+  | 'tooManySelected'
   | 'cardUsedThisMonth'
   | 'noSuchCard'
   | 'discarding'
@@ -301,7 +305,7 @@ export function yearMultiplier(board: Board, state: GameState): number {
 
 /**
  * いまプラスマス・マイナスマスに止まったときに増減する金額の候補(金額の大きさ)。
- * その月の候補に年数の補正値を掛け、万円未満を四捨五入したもの。止まると、この中から1つを抽選する。
+ * その月の候補に年数の補正値を掛け、10万円未満を四捨五入したもの。止まると、この中から1つを抽選する。
  */
 export function squareAmountCandidates(
   board: Board,
@@ -377,7 +381,7 @@ export function monopolistOf(board: Board, state: GameState, station: SquareId):
   return properties.every((p) => ownerOf(state, p.id) === owner) ? owner : null;
 }
 
-/** 物件を売ったときに受け取る金額。定価の半額で、万円未満は四捨五入する。 */
+/** 物件を売ったときに受け取る金額。定価の半額で、10万円未満は四捨五入する。 */
 export function salePriceOf(property: Property): number {
   return Math.round(property.price / 2 / MONEY_UNIT) * MONEY_UNIT;
 }
@@ -404,7 +408,7 @@ export function standings(board: Board, state: GameState): Standing[] {
 
 /**
  * 社長が決算で受け取る収益。物件ごとの価格×収益率の合計で、独占している駅の分は2倍になる。
- * 万円未満は四捨五入する。
+ * 10万円未満は四捨五入する。
  */
 function settlementIncome(board: Board, state: GameState, president: number): number {
   let income = 0;
@@ -460,15 +464,15 @@ export function applyCommand(
       case 'finishBuying':
         // 購入の段階で所持金がマイナスになることはないので、借金があっても前の番からのもの。
         return finishStop(board, state, random, false);
-      case 'sellProperty':
+      case 'sellProperties':
         return rejected(state, 'notSelling');
       default:
         return rejected(state, 'buying');
     }
   }
   if (state.turn.phase === 'selling') {
-    return command.type === 'sellProperty'
-      ? sellProperty(board, state, command.property, random)
+    return command.type === 'sellProperties'
+      ? sellProperties(board, state, command.properties, random)
       : rejected(state, 'selling');
   }
   if (state.turn.phase === 'discarding') {
@@ -490,7 +494,7 @@ export function applyCommand(
     case 'buyProperties':
     case 'finishBuying':
       return rejected(state, 'notBuying');
-    case 'sellProperty':
+    case 'sellProperties':
       return rejected(state, 'notSelling');
   }
 }
@@ -690,15 +694,39 @@ function finishStop(
 }
 
 /**
- * いまの番の社長が、所有物件を定価の半額で売る。売った物件は持ち主なしに戻る。
+ * いまの番の社長が、選んだ所有物件を、渡された順にまとめて定価の半額で売る。売った物件は持ち主なしに戻る。
+ * 1件でも売れないもの(所有していない、所持金が0以上に戻ったあとの分)があれば、どれも売らない。
  * 所持金が0以上に戻るか、売る物件がなくなると、売却が終わって番が進む。
  */
-function sellProperty(
+function sellProperties(
   board: Board,
   state: GameState,
-  id: PropertyId,
+  ids: PropertyId[],
   random: RandomSource,
 ): Result {
+  if (ids.length === 0) return rejected(state, 'nothingSelected');
+  const president = state.currentIndex;
+  let sold = state;
+  const events: GameEvent[] = [];
+  for (const id of ids) {
+    // 売れるのは、所持金がマイナスの間だけ。
+    if (currentPresident(sold).money >= 0) return rejected(state, 'tooManySelected');
+    const result = sellProperty(board, sold, id);
+    const rejection = result.events.find((event) => event.type === 'commandRejected');
+    if (rejection) return rejected(state, rejection.reason);
+    sold = result.state;
+    events.push(...result.events);
+  }
+  // まだマイナスで物件が残っていれば、売却の段階を続ける。
+  if (currentPresident(sold).money < 0 && propertiesOf(board, sold, president).length > 0) {
+    return { state: sold, events };
+  }
+  const finished = finishStop(board, sold, random, true);
+  return { state: finished.state, events: [...events, ...finished.events] };
+}
+
+/** いまの番の社長が、所有物件を1件、定価の半額で売る。 */
+function sellProperty(board: Board, state: GameState, id: PropertyId): Result {
   const president = state.currentIndex;
   const station = board.squares.find(
     (s): s is StationSquare => s.kind === 'station' && s.properties.some((p) => p.id === id),
@@ -717,12 +745,7 @@ function sellProperty(
   if (monopolistOf(board, state, station.id) === president) {
     events.push({ type: 'monopolyLost', president, station: station.id });
   }
-  // まだマイナスで物件が残っていれば、売却の段階を続ける。
-  if (money < 0 && propertiesOf(board, sold, president).length > 0) {
-    return { state: sold, events };
-  }
-  const finished = finishStop(board, sold, random, true);
-  return { state: finished.state, events: [...events, ...finished.events] };
+  return { state: sold, events };
 }
 
 /**
@@ -789,7 +812,7 @@ function stationAt(board: Board, id: SquareId): StationSquare | undefined {
   return square?.kind === 'station' ? square : undefined;
 }
 
-/** 金額に年数の補正値を掛け、万円未満を四捨五入する。 */
+/** 金額に年数の補正値を掛け、10万円未満を四捨五入する。 */
 function adjustForYear(board: Board, state: GameState, amount: number): number {
   return Math.round((amount * yearMultiplier(board, state)) / MONEY_UNIT) * MONEY_UNIT;
 }

@@ -117,7 +117,8 @@ describe('援助金の額', () => {
   it('基準額に年数の補正値を掛けた額になる', () => {
     // 1年目の3月は 1 倍、2年目の4月は 1.5 倍、3年目は 2 倍。
     expect(reward(after(11))).toBe(11250 * MAN);
-    expect(reward(after(12))).toBe(16875 * MAN);
+    // 1億1250万円 × 1.5 = 1億6875万円で、10万円未満を四捨五入して 1億6880万円になる。
+    expect(reward(after(12))).toBe(16880 * MAN);
     expect(reward(after(24))).toBe(22500 * MAN);
   });
 });

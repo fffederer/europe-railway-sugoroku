@@ -61,6 +61,7 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   selling: '先に物件を売ってください。',
   notSelling: 'いまは物件を売れません。',
   notOwned: 'その物件は、所有していません。',
+  tooManySelected: '所持金が 0円以上に戻る分より多く選んでいます。選び直してください。',
   gameOver: 'ゲームは終わっています。',
 };
 
@@ -167,17 +168,20 @@ function start(root: HTMLElement): void {
       state = result.state;
       const reached = result.events.find((event) => event.type === 'destinationReached');
       const bought = result.events.filter((event) => event.type === 'propertyBought');
+      const sold = result.events.filter((event) => event.type === 'propertySold');
       const described: Message = [];
       for (const event of result.events) {
         if (event.type === 'settlementHeld') settlement = event;
-        // まとめて買ったときは、物件ごとの文章の代わりに、最後の1件のところで合計を出す。
-        if (event.type === 'propertyBought' && bought.length > 1) {
-          if (event !== bought.at(-1)) continue;
+        // まとめて買った・売ったときは、物件ごとの文章の代わりに、最後の1件のところで合計を出す。
+        const batch =
+          event.type === 'propertyBought' ? bought : event.type === 'propertySold' ? sold : [];
+        if ((event.type === 'propertyBought' || event.type === 'propertySold') && batch.length > 1) {
+          if (event !== batch.at(-1)) continue;
           if (described.length > 0) described.push(' ');
           described.push(
-            `${state.presidents[event.president]!.name}社長は 物件${bought.length}件を 合計 ${formatMoney(
-              bought.reduce((sum, b) => sum + b.price, 0),
-            )} で買った。\n所持金は `,
+            `${state.presidents[event.president]!.name}社長は 物件${batch.length}件を 合計 ${formatMoney(
+              batch.reduce((sum, b) => sum + b.price, 0),
+            )} で${event.type === 'propertyBought' ? '買った' : '売った'}。\n所持金は `,
             balancePart(event.money),
           );
           continue;
@@ -237,6 +241,23 @@ function start(root: HTMLElement): void {
               candidates: [...new Set(squareAmountCandidates(board, before, kind).map(label))],
               chosen: label(Math.abs(event.amount)),
               result: kind === 'plus' ? 'を手に入れた！' : 'を失った…',
+            },
+            done,
+          ),
+        );
+      }
+      const gained = result.events.find((event) => event.type === 'cardGained');
+      if (gained) {
+        // 止まるまでカードが分からないよう、新しい状態はルーレットのあとで描く。
+        effects.push((done) =>
+          playRoulette(
+            mapArea,
+            {
+              kind: 'card',
+              heading: 'カードマス！',
+              candidates: board.cards.filter((card) => card.weight > 0).map((card) => card.name),
+              chosen: names.card(gained.card),
+              result: 'を手に入れた！',
             },
             done,
           ),

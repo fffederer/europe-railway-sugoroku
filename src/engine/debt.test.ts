@@ -84,7 +84,7 @@ const game = (money: number, owners: Record<string, number>): GameState => {
 
 /** 番の社長が、出目1でマイナスマスに止まる(600万円を失う)。 */
 const hitMinus: Command[] = [roll, step('M'), confirm];
-const sell = (id: string): Command => ({ type: 'sellProperty', property: id });
+const sell = (...ids: string[]): Command => ({ type: 'sellProperties', properties: ids });
 
 describe('所持金がマイナスになったとき', () => {
   it('物件を所有していれば、売る物件を選ぶ段階になる', () => {
@@ -169,16 +169,72 @@ describe('物件の売却', () => {
     expect(events.some((e) => e.type === 'monopolyLost')).toBe(false);
   });
 
-  it('万円未満の端数が出る半額は、万円未満を四捨五入する', () => {
+  it('10万円未満の端数が出る半額は、10万円未満を四捨五入する', () => {
     const odd: Board = {
       ...board,
       squares: board.squares.map((s) =>
-        s.id === 'U' && s.kind === 'station' ? { ...s, properties: [property('u1', 301 * MAN)] } : s,
+        s.id === 'U' && s.kind === 'station' ? { ...s, properties: [property('u1', 310 * MAN)] } : s,
       ),
     };
     const from = play(dice, hitMinus, game(100 * MAN, { u1: 0 }), odd).state;
     const { events } = play(dice, [sell('u1')], from, odd);
-    expect(events[0]).toMatchObject({ type: 'propertySold', price: 151 * MAN });
+    expect(events[0]).toMatchObject({ type: 'propertySold', price: 160 * MAN });
+  });
+});
+
+describe('物件をまとめて売る', () => {
+  /** 1人目が 500万円の借金で、T を独占し、u1 も所有している。売値は t1 が 500万円、t2 が 250万円、u1 が 150万円。 */
+  const selling = (): GameState =>
+    run(hitMinus, game(100 * MAN, { t1: 0, t2: 0, u1: 0 })).state;
+
+  it('選んだ物件を、渡した順にまとめて売れる', () => {
+    const { state, events } = run([sell('u1', 't2', 't1')], selling());
+    expect(events.filter((e) => e.type === 'propertySold')).toEqual([
+      { type: 'propertySold', president: 0, property: 'u1', price: 150 * MAN, money: -350 * MAN },
+      { type: 'propertySold', president: 0, property: 't2', price: 250 * MAN, money: -100 * MAN },
+      { type: 'propertySold', president: 0, property: 't1', price: 500 * MAN, money: 400 * MAN },
+    ]);
+    expect(state.presidents[0]!.money).toBe(400 * MAN);
+    expect(propertiesOf(board, state, 0)).toEqual([]);
+    expect(events.at(-1)).toEqual({ type: 'turnStarted', president: 1 });
+  });
+
+  it('まとめて売っても所持金がまだマイナスなら、売却が続く', () => {
+    const { state } = run([sell('u1', 't2')], selling());
+    expect(state.presidents[0]!.money).toBe(-100 * MAN);
+    expect(state.turn).toEqual({ phase: 'selling' });
+    expect(propertiesOf(board, state, 0).map((p) => p.id)).toEqual(['t1']);
+  });
+
+  it('独占が解けた出来事は、解けたときの1回だけ返る', () => {
+    const { events } = run([sell('t2', 't1')], selling());
+    expect(events.filter((e) => e.type === 'monopolyLost')).toEqual([
+      { type: 'monopolyLost', president: 0, station: 'T' },
+    ]);
+  });
+
+  it('1件でも所有していない物件があれば、どれも売らない', () => {
+    const from = selling();
+    for (const ids of [['u1', 'nothing'], ['u1', 'u1']]) {
+      const { state, events } = run([sell(...ids)], from);
+      expect(events).toEqual([{ type: 'commandRejected', reason: 'notOwned' }]);
+      expect(state).toEqual(from);
+    }
+  });
+
+  it('所持金が 0 以上に戻ったあとの分まで選んでいると、どれも売らない', () => {
+    // t1 だけで 0円に戻るので、t2 は売る必要がない。
+    const from = selling();
+    const { state, events } = run([sell('t1', 't2')], from);
+    expect(events).toEqual([{ type: 'commandRejected', reason: 'tooManySelected' }]);
+    expect(state).toEqual(from);
+  });
+
+  it('1件も選ばなければ、売れない', () => {
+    const from = selling();
+    const { state, events } = run([sell()], from);
+    expect(events).toEqual([{ type: 'commandRejected', reason: 'nothingSelected' }]);
+    expect(state).toEqual(from);
   });
 });
 

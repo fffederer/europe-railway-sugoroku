@@ -1,4 +1,4 @@
-import { MONEY_UNIT, type Industry, type Property, type SquareId } from './types';
+import { MAN, type Industry, type Property, type SquareId } from './types';
 
 /**
  * 同梱の物件データ。駅ごとに、実在の特産品・産業・名所を題材にした物件を書く。
@@ -86,7 +86,7 @@ export function bundledPropertiesOf(station: SquareId): Property[] {
       id: `${station}-${index + 1}`,
       name,
       industry,
-      price: priceInMan * MONEY_UNIT,
+      price: priceInMan * MAN,
       ratePercent,
       description,
       source: WIKIPEDIA + source,

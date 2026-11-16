@@ -41,9 +41,9 @@ const board: Board = {
     plus: monthly((m) =>
       m === 4 ? [100 * MAN, 200 * MAN, 300 * MAN] : m === 7 ? [700 * MAN] : [10 * MAN],
     ),
-    // 4月は候補が2つ。1月は冬で大きい。5月は補正で端数が出る金額。
+    // 4月は候補が2つ。1月は冬で大きい。5月は補正で10万円未満の端数が出る金額。
     minus: monthly((m) =>
-      m === 4 ? [50 * MAN, 150 * MAN] : m === 1 ? [1200 * MAN] : m === 5 ? [5 * MAN] : [10 * MAN],
+      m === 4 ? [50 * MAN, 150 * MAN] : m === 1 ? [1200 * MAN] : m === 5 ? [30 * MAN] : [10 * MAN],
     ),
     yearlyGrowth: 0.5,
   },
@@ -118,13 +118,14 @@ describe('年数の補正値', () => {
     expect(stopAt('P', 0, after(12)).state.presidents[0]!.money).toBe(1150 * MAN);
     expect(yearMultiplier(board, after(27))).toBe(2);
     expect(stopAt('P', 0, after(27)).state.presidents[0]!.money).toBe(2400 * MAN);
-    expect(stopAt('M', 0, after(12)).state.presidents[0]!.money).toBe(925 * MAN);
+    // マイナスは 50万円 × 1.5 = 75万円で、80万円になる。
+    expect(stopAt('M', 0, after(12)).state.presidents[0]!.money).toBe(920 * MAN);
   });
 
-  it('補正後の金額は、万円未満を四捨五入する', () => {
-    // 2年目の5月のマイナスマス: 5万円 × 1.5 = 7.5万円 → 8万円。
+  it('補正後の金額は、10万円未満を四捨五入する', () => {
+    // 2年目の5月のマイナスマス: 30万円 × 1.5 = 45万円 → 50万円。
     const { events } = stopAt('M', 0, after(13));
-    expect(events).toContainEqual(expect.objectContaining({ amount: -8 * MAN }));
+    expect(events).toContainEqual(expect.objectContaining({ amount: -50 * MAN }));
   });
 });
 
@@ -153,14 +154,14 @@ describe('ほかの社長', () => {
 });
 
 describe('金額の候補', () => {
-  it('その月の候補に年数の補正値を掛け、万円未満を四捨五入したものになる', () => {
+  it('その月の候補に年数の補正値を掛け、10万円未満を四捨五入したものになる', () => {
     // 1年目の4月は 1 倍。
     expect(squareAmountCandidates(board, after(0), 'plus')).toEqual([100 * MAN, 200 * MAN, 300 * MAN]);
     expect(squareAmountCandidates(board, after(0), 'minus')).toEqual([50 * MAN, 150 * MAN]);
     // 2年目の4月は 1.5 倍。
     expect(squareAmountCandidates(board, after(12), 'plus')).toEqual([150 * MAN, 300 * MAN, 450 * MAN]);
-    // 2年目の5月のマイナスは 5万円×1.5 = 7万5000円で、8万円になる。
-    expect(squareAmountCandidates(board, after(13), 'minus')).toEqual([8 * MAN]);
+    // 2年目の5月のマイナスは 30万円×1.5 = 45万円で、50万円になる。
+    expect(squareAmountCandidates(board, after(13), 'minus')).toEqual([50 * MAN]);
   });
 
   it('止まったときに増減する金額は、候補のどれかになる', () => {

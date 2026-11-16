@@ -1,7 +1,7 @@
 import { BUNDLED_CARDS } from './cards';
 import { bundledPropertiesOf } from './properties';
 import {
-  MONEY_UNIT,
+  MAN,
   type Board,
   type CardDefinition,
   type Link,
@@ -55,7 +55,7 @@ const SEGMENTS: SegmentDef[] = [
 ];
 
 /** 万円で書いた金額の並びを、円に直す。 */
-const man = (...amounts: number[]): number[] => amounts.map((a) => a * MONEY_UNIT);
+const man = (...amounts: number[]): number[] => amounts.map((a) => a * MAN);
 
 /**
  * プラスマス・マイナスマスの金額(万円で書く)。遊びながら調整する。

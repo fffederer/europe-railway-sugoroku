@@ -86,8 +86,11 @@ export function validateBoard(board: Board): BoardProblem[] {
   for (const kind of ['plus', 'minus'] as const) {
     for (const month of MONTHS) {
       const candidates = squareAmounts[kind][month];
-      // 候補のない月は抽選できない。金額は増減の大きさで、万円未満に丸めても 0 にならない額にする。
-      if (candidates.length === 0 || candidates.some((a) => !Number.isFinite(a) || a < MONEY_UNIT)) {
+      // 候補のない月は抽選できない。金額は増減の大きさで、10万円単位の正の金額にする。
+      if (
+        candidates.length === 0 ||
+        candidates.some((a) => !Number.isInteger(a / MONEY_UNIT) || a < MONEY_UNIT)
+      ) {
         problems.push({ code: 'invalidSquareAmount', subject: `${kind}-${month}` });
       }
     }
@@ -136,7 +139,7 @@ export function validateBoard(board: Board): BoardProblem[] {
   return problems;
 }
 
-/** ID・名称・解説・出典があり、業種が5区分のどれかで、価格が万円単位の正の金額、収益率が 0 以上の整数か。 */
+/** ID・名称・解説・出典があり、業種が5区分のどれかで、価格が10万円単位の正の金額、収益率が 0 以上の整数か。 */
 function isSoundProperty(property: Property): boolean {
   const { id, name, industry, price, ratePercent, description, source } = property;
   return (

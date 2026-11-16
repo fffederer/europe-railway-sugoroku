@@ -211,7 +211,8 @@ export function createBuyingWindow(
 
 /**
  * 所持金がマイナスになった番の社長が、売る物件を選ぶ窓。地図の上に重ねて出す。
- * 物件を1件選び、売ったあとの所持金を確かめてから売る。売る前なら、選択を外せる。
+ * 物件をいくつでも選び、売ったあとの所持金を確かめてから、まとめて売る。売る前なら、選択を外してやめられる。
+ * 所持金が 0円以上に戻る分を選んだら、それ以上は選べない。
  */
 export function createSellingWindow(
   board: Board,
@@ -232,13 +233,14 @@ export function createSellingWindow(
     moneyElement('buying-money', president.money),
   );
 
-  let selected: Property | null = null;
+  // 選んだ物件(選んだ順)。窓を作り直すと、選択は空に戻る。
+  let selected: Property[] = [];
   const summary = element('p', '');
-  const sell = actionButton('売る', 'primary', () => {
-    if (selected) dispatch({ type: 'sellProperty', property: selected.id });
-  });
-  const clear = actionButton('やめる', 'cancel', () => {
-    selected = null;
+  const sell = actionButton('', 'primary', () =>
+    dispatch({ type: 'sellProperties', properties: selected.map((p) => p.id) }),
+  );
+  const clear = actionButton('選択をやめる', 'cancel', () => {
+    selected = [];
     update();
   });
   const confirm = element(
@@ -260,7 +262,9 @@ export function createSellingWindow(
     for (const property of station.properties) {
       if (ownerOf(state, property.id) !== index) continue;
       const toggle = actionButton('選ぶ', 'buy', () => {
-        selected = selected === property ? null : property;
+        selected = selected.includes(property)
+          ? selected.filter((p) => p !== property)
+          : [...selected, property];
         update();
       });
       toggle.setAttribute('aria-label', `${property.name}を選ぶ`);
@@ -280,25 +284,29 @@ export function createSellingWindow(
     }
   }
 
-  /** 選択に合わせて、行の印と確認の表示を直す。 */
+  /** 選択に合わせて、行の印・押せるボタン・合計の表示を直す。 */
   const update = (): void => {
+    const total = selected.reduce((sum, p) => sum + salePriceOf(p), 0);
+    const rest = president.money + total;
     for (const { property, row, toggle } of rows) {
-      const chosen = selected === property;
+      const chosen = selected.includes(property);
       row.classList.toggle('is-selected', chosen);
       toggle.textContent = chosen ? '✓ 選択中' : '選ぶ';
       toggle.setAttribute('aria-pressed', String(chosen));
+      // 売れるのは所持金がマイナスの間だけなので、0円以上に戻る分を選んだら、それ以上は選べない。
+      toggle.disabled = !chosen && rest >= 0;
+      toggle.title = toggle.disabled ? 'これ以上、売る必要はありません' : '';
     }
-    confirm.hidden = selected === null;
-    if (selected === null) return;
-    const price = salePriceOf(selected);
+    const some = selected.length > 0;
+    confirm.hidden = !some;
+    if (!some) return;
+    const what = selected.length === 1 ? `「${selected[0]!.name}」` : `選んだ ${selected.length}件`;
+    const price = selected.length === 1 ? formatMoney(total) : `合計 ${formatMoney(total)}`;
     summary.replaceChildren(
-      `「${selected.name}」を ${formatMoney(price)} で売りますか？`,
-      element(
-        'span',
-        'buying-confirm-rest',
-        `売ったあとの所持金は ${formatMoney(president.money + price)}`,
-      ),
+      `${what}を ${price} で売りますか？`,
+      element('span', 'buying-confirm-rest', `売ったあとの所持金は ${formatMoney(rest)}`),
     );
+    sell.textContent = selected.length === 1 ? '売る' : `${selected.length}件をまとめて売る`;
   };
   update();
 
@@ -307,7 +315,7 @@ export function createSellingWindow(
     element(
       'p',
       'buying-hint',
-      '所持金がマイナスです。所持金が 0円以上になるまで、売る物件を選んでください(定価の半額で売れます)。物件がなくなっても足りない分は、借金として持ち越します。',
+      '所持金がマイナスです。所持金が 0円以上になるまで、売る物件を選んでください(定価の半額で売れます)。いくつでも選んで、まとめて売れます。物件がなくなっても足りない分は、借金として持ち越します。',
     ),
     element('div', 'buying-list', element('table', 'property-table', element('thead', '', head), body)),
     confirm,

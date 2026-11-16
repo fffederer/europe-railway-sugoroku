@@ -398,19 +398,19 @@ describe('決算', () => {
     expect(settlements(events)).toMatchObject([{ year: 2 }]);
   });
 
-  it('収益は万円未満を四捨五入する', () => {
-    // 250万円×3% = 7万5000円。
+  it('収益は10万円未満を四捨五入する', () => {
+    // 250万円×6% = 15万円で、20万円になる。
     const odd: Board = {
       ...board,
       squares: board.squares.map((s) =>
         s.id === 'U' && s.kind === 'station'
-          ? { ...s, properties: [property('u1', 250 * MAN, 3), property('u2', 100 * MAN, 0)] }
+          ? { ...s, properties: [property('u1', 250 * MAN, 6), property('u2', 100 * MAN, 0)] }
           : s,
       ),
     };
     const from = after(11, { ...newGame(twoPresidents, 0, odd), owners: { u1: 0 } });
     const { state } = play(dice, finishMonth, from, odd);
-    expect(state.presidents[0]!.money).toBe(1008 * MAN);
+    expect(state.presidents[0]!.money).toBe(1020 * MAN);
   });
 });
 
