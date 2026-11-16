@@ -31,6 +31,7 @@ import { planRoutes, routeCommands, type Route, type RoutePlan, type Stop } from
 import {
   assetsOverview,
   createAssetsDialog,
+  createBuyingPrompt,
   createBuyingWindow,
   createSellingWindow,
   createSettlementDialog,
@@ -165,6 +166,43 @@ function start(root: HTMLElement): void {
       render();
       gameMap.overlay.querySelector('.destination-marker')?.classList.add('is-planting');
       holdSpotlight(mapArea, DESTINATION_SPOTLIGHT_MILLISECONDS, () => {
+        spotlight = null;
+        done();
+      });
+    };
+    // カードの効果で移動した社長を見せている間は、その社長と着いたマスを地図の上に示す。
+    let warpShown: Extract<GameEvent, { type: 'presidentMoved' }> | null = null;
+    // カードの効果で移動して駅に着いた番の社長には、物件を買う窓の前に、買うかどうかを尋ねる。
+    let askBeforeBuying = false;
+
+    /** カードの効果で移動した社長の着いたマスまで地図を動かし、輪と札で場所を見せる。 */
+    const showWarp = (
+      move: Extract<GameEvent, { type: 'presidentMoved' }>,
+      done: () => void,
+    ): void => {
+      const president = state.presidents[move.president]!;
+      warpShown = move;
+      spotlight = move.to;
+      render();
+      const at = gameMap.pointOf(move.to);
+      const marker = svgElement('g', { class: 'warp-marker', transform: `translate(${at.x},${at.y})` });
+      marker.style.setProperty('--president-color', colorCode(president.color));
+      marker.append(
+        svgElement('circle', { class: 'warp-ring', r: 20 }),
+        svgElement('circle', { class: 'warp-ring warp-ring-late', r: 20 }),
+      );
+      gameMap.overlay.append(marker);
+      const caption = document.createElement('p');
+      caption.className = 'warp-caption';
+      caption.setAttribute('role', 'status');
+      caption.style.setProperty('--president-color', colorCode(president.color));
+      const station = document.createElement('strong');
+      station.textContent = `「${squareName(move.to)}」`;
+      caption.append(colorChip(president), `${president.name}社長は `, station, ' へ！');
+      mapArea.append(caption);
+      holdSpotlight(mapArea, WARP_SPOTLIGHT_MILLISECONDS, () => {
+        caption.remove();
+        warpShown = null;
         spotlight = null;
         done();
       });
@@ -411,6 +449,9 @@ function start(root: HTMLElement): void {
       const windowOpen =
         state.turn.phase === 'buying' || state.turn.phase === 'selling' || state.turn.phase === 'shopping';
       messageOnMap = !result.events.every(isMidMoveStep) && (cpuTurn() || !windowOpen);
+      // 番の社長がカードの効果で移動したら、物件を買う窓の前に、買うかどうかを尋ねる。番が終わったら、尋ねない。
+      if (state.turn.phase === 'awaitingRoll' || isOver(state)) askBeforeBuying = false;
+      else if (moved.some((m) => m.president === before.currentIndex)) askBeforeBuying = true;
       const rolled = result.events.find((event) => event.type === 'diceRolled');
       if (rolled && !skipEffects) {
         busy = true;
@@ -423,6 +464,8 @@ function start(root: HTMLElement): void {
 
       // 演出を順に出してから、新しい状態を描く。
       const effects: ((done: () => void) => void)[] = [];
+      // カードの効果で移動した社長を、1人ずつ、着いたマスまで地図を動かして見せる。
+      for (const move of moved) effects.push((done) => showWarp(move, done));
       for (const event of result.events) {
         if (event.type !== 'moneyChanged') continue;
         if (event.cause !== 'plusSquare' && event.cause !== 'minusSquare') continue;
@@ -543,7 +586,7 @@ function start(root: HTMLElement): void {
         state,
         destination,
         // 止まれるマスを選べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
-        (messageOnMap && plan.stops.length === 0) || celebrating ? message : null,
+        (messageOnMap && plan.stops.length === 0) || celebrating || warpShown ? message : null,
         dispatch,
         openHand,
         routeChoices(),
@@ -572,19 +615,35 @@ function start(root: HTMLElement): void {
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
       mapArea.querySelector('.buying')?.remove();
-      if (locked) {
+      if (locked || celebrating || spotlight !== null) {
         // CPU は窓を使わずに買う・売るので、結果のメッセージだけを出す。
-      } else if (state.turn.phase === 'buying' && !celebrating) {
+        // 到着のお祝いや、地図の上で場所を見せている間も、窓を出さない。
+      } else if (state.turn.phase === 'buying' && askBeforeBuying) {
+        mapArea.append(
+          createBuyingPrompt(
+            currentPresident(state),
+            squareName(currentPresident(state).position),
+            () => {
+              askBeforeBuying = false;
+              render();
+            },
+            () => {
+              askBeforeBuying = false;
+              dispatch({ type: 'finishBuying' });
+            },
+          ),
+        );
+      } else if (state.turn.phase === 'buying') {
         const buying = createBuyingWindow(board, state, dispatch);
         mapArea.append(buying);
         const list = buying.querySelector('.buying-list');
         if (list) list.scrollTop = scrolled;
-      } else if (state.turn.phase === 'selling' && !celebrating) {
+      } else if (state.turn.phase === 'selling') {
         const selling = createSellingWindow(board, state, dispatch);
         mapArea.append(selling);
         const list = selling.querySelector('.buying-list');
         if (list) list.scrollTop = scrolled;
-      } else if (state.turn.phase === 'shopping' && !celebrating) {
+      } else if (state.turn.phase === 'shopping') {
         const shop = createShopWindow(board, state, dispatch);
         mapArea.append(shop);
         const list = shop.querySelector('.buying-list');
@@ -1164,6 +1223,9 @@ const CPU_FAST_MILLISECONDS = 40;
 
 /** 決まった目的地を見せておく時間(地図が動いて、旗が立つまでを含む)。 */
 const DESTINATION_SPOTLIGHT_MILLISECONDS = 2600;
+
+/** カードの効果で移動した社長1人を見せておく時間(地図が動くまでを含む)。押すと先へ進める。 */
+const WARP_SPOTLIGHT_MILLISECONDS = 2200;
 
 const WAITING_TOKEN_SPACING = 22;
 const WAITING_TOKEN_LIFT = 24;

@@ -126,6 +126,33 @@ function propertyTable(
 }
 
 /**
+ * カードの効果で駅に移動した番の社長に、物件を買うかどうかを尋ねる窓。地図の上に重ねて出す。
+ * 「はい」で物件を買う窓を開き(onYes)、「いいえ」で買わずに番を終える(onNo)。
+ */
+export function createBuyingPrompt(
+  president: President,
+  stationName: string,
+  onYes: () => void,
+  onNo: () => void,
+): HTMLElement {
+  const box = element(
+    'section',
+    'buying buying-prompt',
+    element('h2', '', `「${stationName}」に着きました`),
+    element('p', 'buying-prompt-question', presidentLabel(president), ' 物件を買いますか？'),
+    element(
+      'div',
+      'buying-prompt-actions',
+      actionButton('はい', 'primary', onYes),
+      actionButton('いいえ', 'cancel', onNo),
+    ),
+  );
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', '物件を買いますか？');
+  return box;
+}
+
+/**
  * 番の社長が止まった駅で、物件を買う窓。地図の上に重ねて出す。
  * 物件をいくつでも選び、合計を確かめてから、まとめて買う。買う前なら、選択を外してやめられる。
  * 割引のカードを使って開いたときは、割引の価格で買い、買える件数までしか選べない。

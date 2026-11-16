@@ -2055,3 +2055,109 @@ button.buy[aria-pressed='true'] {
   font-size: 12px;
   font-weight: 700;
 }
+
+/* カードの効果で移動した社長を見せる: 着いたマスに広がる輪と、社長と駅の名前の札。 */
+.warp-marker {
+  pointer-events: none;
+}
+
+.warp-ring {
+  fill: none;
+  stroke: var(--president-color);
+  stroke-width: 6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: warp-ring 1.1s ease-out 0.35s infinite both;
+}
+
+.warp-ring-late {
+  animation-delay: 0.9s;
+}
+
+@keyframes warp-ring {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.warp-caption {
+  position: absolute;
+  top: calc(50% - 128px);
+  left: 50%;
+  z-index: 6;
+  margin: 0;
+  padding: 10px 22px;
+  border: 5px solid var(--president-color);
+  border-radius: 999px;
+  background: rgba(255, 253, 245, 0.97);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+  color: #14213d;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: warp-caption-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.warp-caption strong {
+  font-size: 26px;
+}
+
+@keyframes warp-caption-in {
+  from {
+    transform: translateX(-50%) translateY(-24px) scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warp-ring {
+    animation: none;
+    transform: scale(1.6);
+    opacity: 0.6;
+  }
+
+  .warp-ring-late {
+    display: none;
+  }
+
+  .warp-caption {
+    animation: none;
+  }
+}
+
+/* カードの効果で駅に着いたときの、物件を買うかどうかの窓。 */
+.buying.buying-prompt {
+  top: auto;
+  bottom: 24px;
+  width: min(460px, calc(100% - 24px));
+  align-items: center;
+  text-align: center;
+}
+
+.buying-prompt-question {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.buying-prompt-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.buying-prompt-actions button {
+  min-width: 7em;
+  font-size: 18px;
+  text-align: center;
+}
