@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '../board/types';
 import { squareAmountCandidates, yearMultiplier, type GameState } from './engine';
-import { monthly } from '../board/testing';
+import { monthly, noMischief } from '../board/testing';
 import {
   confirm,
   newGame,
@@ -48,6 +48,7 @@ const board: Board = {
     yearlyGrowth: 0.5,
   },
   cards: [],
+  kobold: noMischief,
 };
 
 /** 1年目の4月から months か月たった状態。 */

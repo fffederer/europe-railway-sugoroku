@@ -33,7 +33,7 @@ import {
   createSettlementDialog,
 } from './assets';
 import { colorCode } from './colors';
-import { conditionLabels } from './condition';
+import { conditionLabels, KOBOLD_ICON } from './condition';
 import { holdSpotlight, playCelebration, playRoulette } from './effects';
 import { createDiscardDialog, createHandDialog } from './hand';
 import { createHud, renderHud, tumbleDice } from './hud';
@@ -50,6 +50,7 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   targetRequired: 'カードを使う相手の社長を選んでください。',
   invalidTarget: 'その社長には、カードを使えません。',
   noDebt: '借金がないときは、このカードを使えません。',
+  noKobold: 'コボルトが付いていないときは、このカードを使えません。',
   discarding: '先に、捨てるカードを選んでください。',
   notDiscarding: 'いまはカードを捨てられません。',
   notRolled: '先にサイコロを振ってください。',
@@ -242,6 +243,8 @@ function start(root: HTMLElement): void {
           event.type === 'debtCarried' ||
           event.type === 'discardRequired' ||
           event.type === 'slowStarted' ||
+          event.type === 'koboldMoved' ||
+          event.type === 'koboldMischief' ||
           event.type === 'destinationReached' ||
           (event.type === 'moneyChanged' && event.cause === 'debtCleared') ||
           event.type === 'settlementHeld' ||
@@ -617,6 +620,20 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`${name}、${squareName(event.destination)}一番乗りおめでとうございま～～～～す！`];
     }
+    case 'koboldMoved': {
+      const to = `${state.presidents[event.to]!.name}社長`;
+      if (event.cause === 'farthest') {
+        return [
+          event.from === event.to
+            ? `${KOBOLD_ICON} コボルトは、目的地から最も遠い${to}に付いたまま。`
+            : `${KOBOLD_ICON} 目的地から最も遠い${to}に、コボルトが付いた！`,
+        ];
+      }
+      const from = event.from === null ? '' : `${state.presidents[event.from]!.name}社長から `;
+      return [`${KOBOLD_ICON} コボルトが ${from}${to}に移った！`];
+    }
+    case 'koboldMischief':
+      return describeMischief(event, state, names);
     case 'destinationChosen':
       return [`次の目的地は「${squareName(event.destination)}」です。`];
     case 'turnStarted':
@@ -627,6 +644,42 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
       return [endingMessage(state)];
     case 'commandRejected':
       return [REJECTION_MESSAGES[event.reason]];
+  }
+}
+
+/** コボルトの悪さの内容と結果。 */
+function describeMischief(
+  event: Extract<GameEvent, { type: 'koboldMischief' }>,
+  state: GameState,
+  names: Names,
+): Message {
+  const name = `${state.presidents[event.president]!.name}社長`;
+  const { outcome } = event;
+  const mischief = `${KOBOLD_ICON} コボルトの悪さ！ `;
+  switch (outcome.kind) {
+    case 'propertySold':
+      return [
+        `${mischief}${name}の「${names.property(outcome.property)}」を ${formatMoney(outcome.price)} で勝手に売った。\n所持金は `,
+        balancePart(outcome.money),
+      ];
+    case 'moneyTaken':
+      return [
+        `${mischief}${name}の所持金から `,
+        changePart(-outcome.amount),
+        ' を持ち出した。\n所持金は ',
+        balancePart(outcome.money),
+      ];
+    case 'cardDiscarded':
+      return [`${mischief}${name}の「${names.card(outcome.card)}」を捨ててしまった。`];
+    case 'nothing':
+      return [`${KOBOLD_ICON} コボルトは、${name}のそばで何もしなかった。`];
+    case 'moneyFound':
+      return [
+        `${KOBOLD_ICON} コボルトが `,
+        changePart(outcome.amount),
+        ` を拾ってきた！\n${name}の所持金は `,
+        balancePart(outcome.money),
+      ];
   }
 }
 
@@ -680,24 +733,29 @@ function renderOverlay(
   const here = pointOf(currentSquare(state));
 
   // 番でない社長は小さく描く。止まっているマスが見えるように上へずらし、同じマスにいる社長は横に並べる。
-  const waiting = new Map<SquareId, President[]>();
+  // コボルトが付いている社長の印には、コボルトを添える。
+  const waiting = new Map<SquareId, number[]>();
   state.presidents.forEach((president, index) => {
     if (!over && index === state.currentIndex) return;
     const group = waiting.get(president.position) ?? [];
-    group.push(president);
+    group.push(index);
     waiting.set(president.position, group);
   });
   for (const [squareId, group] of waiting) {
     const at = pointOf(squareId);
-    group.forEach((president, i) => {
+    group.forEach((index, i) => {
       const x = at.x + (i - (group.length - 1) / 2) * WAITING_TOKEN_SPACING;
       const y = at.y - WAITING_TOKEN_LIFT;
-      overlay.append(presidentToken(president, { x, y }, 'waiting'));
+      overlay.append(
+        presidentToken(state.presidents[index]!, { x, y }, 'waiting', state.kobold === index),
+      );
     });
   }
   if (over) return;
 
-  overlay.append(presidentToken(currentPresident(state), here, 'current'));
+  overlay.append(
+    presidentToken(currentPresident(state), here, 'current', state.kobold === state.currentIndex),
+  );
 
   // 社長のいるマスに札を出す。振る前は「サイコロを振る」、移動中は残り歩数、
   // 使い切ったら「ここに止まる」。振ると止まるは、札か輪を押して実行できる。
@@ -799,8 +857,13 @@ const DESTINATION_SPOTLIGHT_MILLISECONDS = 2600;
 const WAITING_TOKEN_SPACING = 22;
 const WAITING_TOKEN_LIFT = 24;
 
-/** 社長の印。番の社長(current)は大きく、広がる輪を付ける。 */
-function presidentToken(president: President, at: Point, role: 'current' | 'waiting'): SVGGElement {
+/** 社長の印。番の社長(current)は大きく、広がる輪を付ける。コボルトが付いていれば、右上にコボルトを添える。 */
+function presidentToken(
+  president: President,
+  at: Point,
+  role: 'current' | 'waiting',
+  hasKobold: boolean,
+): SVGGElement {
   const scale = role === 'current' ? 1 : 0.6;
   const token = svgElement('g', {
     class: `president president-${role}`,
@@ -808,11 +871,16 @@ function presidentToken(president: President, at: Point, role: 'current' | 'wait
   });
   token.style.setProperty('--president-color', colorCode(president.color));
   const label = svgElement('title');
-  label.textContent = `${president.name}社長`;
+  label.textContent = hasKobold ? `${president.name}社長(コボルトが付いている)` : `${president.name}社長`;
   token.append(label);
   if (role === 'current') token.append(svgElement('circle', { class: 'president-pulse', r: 17 }));
   token.append(svgElement('circle', { class: 'president-body', r: 17 }));
   token.append(drawTrainIcon());
+  if (hasKobold) {
+    const kobold = svgElement('text', { class: 'kobold-marker', x: 15, y: -9 });
+    kobold.textContent = KOBOLD_ICON;
+    token.append(svgElement('circle', { class: 'kobold-plate', cx: 15, cy: -15, r: 11 }), kobold);
+  }
   return token;
 }
 
@@ -994,7 +1062,9 @@ function renderPanel(
   const destinationSwatch = document.createElement('span');
   destinationSwatch.className = 'swatch swatch-destination';
   destinationItem.append(destinationSwatch, '目的地');
-  legend.append(destinationItem);
+  const koboldItem = document.createElement('li');
+  koboldItem.textContent = `${KOBOLD_ICON} コボルト`;
+  legend.append(destinationItem, koboldItem);
 
   const restart = button('新しいゲームを始める', true, () => {
     if (over || window.confirm('いまのゲームをやめて、設定画面に戻りますか?')) quit();
@@ -1039,7 +1109,7 @@ function colorChip(president: President): HTMLSpanElement {
 
 /**
  * 全社長を行動順に並べた一覧。番の社長に印を付ける。
- * 各社長の所持金、いるマスと目的地までのマス数、総資産と順位を出す。
+ * 各社長の所持金、いるマスと目的地までのマス数、総資産と順位、コボルトが付いているかを出す。
  */
 function presidentList(
   state: GameState,
@@ -1073,8 +1143,8 @@ function presidentList(
     rank.className = 'president-rank';
     rank.textContent = `${standing.rank}位`;
     item.append(name, money, place, distance, assets, rank);
-    // 休み・徐行の社長は、あと何か月かを出す。
-    const conditions = conditionLabels(president);
+    // コボルトが付いている社長と、休み・徐行の社長(あと何か月か)が分かるようにする。
+    const conditions = conditionLabels(state, index);
     if (conditions.length > 0) {
       const condition = document.createElement('span');
       condition.className = 'president-conditions';

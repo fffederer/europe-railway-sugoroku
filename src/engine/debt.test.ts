@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthly } from '../board/testing';
+import { monthly, noMischief } from '../board/testing';
 import type { Board, Property } from '../board/types';
 import {
   monopolistOf,
@@ -67,6 +67,7 @@ const board: Board = {
     yearlyGrowth: 0,
   },
   cards: [],
+  kobold: noMischief,
 };
 
 const dice = diceSequence(1);

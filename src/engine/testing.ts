@@ -1,4 +1,4 @@
-import { monthly } from '../board/testing';
+import { monthly, noMischief } from '../board/testing';
 import type { Board, Square } from '../board/types';
 import {
   applyCommand,
@@ -50,6 +50,7 @@ export const board: Board = {
     yearlyGrowth: 0,
   },
   cards: [],
+  kobold: noMischief,
 };
 
 /** 社長2人・5年の設定。 */

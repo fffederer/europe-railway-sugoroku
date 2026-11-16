@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthly } from '../board/testing';
+import { monthly, noMischief } from '../board/testing';
 import type { Board, Property } from '../board/types';
 import {
   currentPresident,
@@ -68,6 +68,7 @@ const board: Board = {
     yearlyGrowth: 0,
   },
   cards: [],
+  kobold: noMischief,
 };
 
 const dice = diceSequence(1);
@@ -128,9 +129,10 @@ describe('目的地の駅での購入', () => {
 
   it('止まった時点で到着になり、援助金を受け取ってから物件を買う段階になる', () => {
     const { state, events } = run(stopAt('T'), heading());
-    expect(events.slice(-3).map((e) => e.type)).toEqual([
+    expect(events.slice(-4).map((e) => e.type)).toEqual([
       'destinationReached',
       'moneyChanged',
+      'koboldMoved',
       'propertiesOffered',
     ]);
     expect(state.presidents[0]!.money).toBe(12250 * MAN);

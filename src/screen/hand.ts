@@ -64,7 +64,7 @@ export function createHandDialog(
     });
     button.append(
       presidentLabel(other),
-      ...conditionLabels(other).map((label) => element('span', 'president-condition', label)),
+      ...conditionLabels(state, index).map((label) => element('span', 'president-condition', label)),
     );
     return [{ index, button }];
   });
@@ -108,7 +108,9 @@ export function createHandDialog(
     if (!canUse) return 'カードは、自分の番にサイコロを振る前だけ使えます';
     const definition = cardDefinition(board, held.card);
     const problem = definition ? cardUseProblem(state, definition) : null;
-    return problem === 'noDebt' ? '借金がないときは使えません' : '';
+    if (problem === 'noDebt') return '借金がないときは使えません';
+    if (problem === 'noKobold') return 'コボルトが付いていないときは使えません';
+    return '';
   };
 
   /** 選択に合わせて、行の印と確認の表示を直す。 */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthly } from '../board/testing';
+import { monthly, noMischief } from '../board/testing';
 import { MAN, type Board, type CardDefinition, type Property, type Square } from '../board/types';
 import type { HeldCard } from './cards';
 import { DESTINATION_REWARD_BASE, type Command, type GameSetup, type GameState } from './engine';
@@ -85,6 +85,7 @@ const board: Board = {
     DEBT_RELIEF,
     EXPRESS,
   ],
+  kobold: noMischief,
 };
 
 const threePresidents: GameSetup = {
@@ -151,8 +152,9 @@ describe('夜行列車カード', () => {
 
   it('偶然目的地に着いた場合も、到着として援助金を受け取り、次の目的地が決まる', () => {
     const before = { ...holding(NIGHT_TRAIN), destination: 'A' };
-    // 移動先の抽選は 0(A)。次の目的地は A を除く S・B・C・Z から抽選し、値 0.5 は C。
-    const { state, events } = playWith([0, 0.5], [use(0)], before);
+    // 移動先の抽選は 0(A)。コボルトは、同じ距離の社長1・2から抽選し、値 0.99 は社長2。
+    // 次の目的地は A を除く S・B・C・Z から抽選し、値 0.5 は C。
+    const { state, events } = playWith([0, 0.99, 0.5], [use(0)], before);
     expect(events).toEqual([
       { type: 'cardUsed', president: 0, card: 'nightTrain', usedUp: true },
       { type: 'presidentMoved', president: 0, from: 'S', to: 'A' },
@@ -164,6 +166,7 @@ describe('夜行列車カード', () => {
         amount: DESTINATION_REWARD_BASE,
         money: 1000 * MAN + DESTINATION_REWARD_BASE,
       },
+      { type: 'koboldMoved', from: null, to: 2, cause: 'farthest' },
       { type: 'destinationChosen', destination: 'C' },
       { type: 'turnStarted', president: 1 },
     ]);
@@ -193,9 +196,10 @@ describe('一斉夜行カード', () => {
 
   it('ほかの社長が偶然目的地に着いた場合も、その社長の到着として扱い、すぐに次の目的地が決まる', () => {
     const before = { ...holding(NIGHT_TRAIN_ALL), destination: 'B' };
-    // 社長1は B(目的地)へ。次の目的地は B を除く S・A・C・Z から、値 0.99 で Z。社長2は C、社長0は A へ。
-    const { state, events } = playWith([0.25, 0.99, 0.5, 0], [use(0)], before);
-    expect(events.slice(1, 5)).toEqual([
+    // 社長1は B(目的地)へ。コボルトは、同じ距離の社長0・2から抽選し、値 0 で社長0。
+    // 次の目的地は B を除く S・A・C・Z から、値 0.99 で Z。社長2は C、社長0は A へ。
+    const { state, events } = playWith([0.25, 0, 0.99, 0.5, 0], [use(0)], before);
+    expect(events.slice(1, 6)).toEqual([
       { type: 'presidentMoved', president: 1, from: 'S', to: 'B' },
       { type: 'destinationReached', president: 1, destination: 'B' },
       {
@@ -205,6 +209,7 @@ describe('一斉夜行カード', () => {
         amount: DESTINATION_REWARD_BASE,
         money: 1000 * MAN + DESTINATION_REWARD_BASE,
       },
+      { type: 'koboldMoved', from: null, to: 0, cause: 'farthest' },
       { type: 'destinationChosen', destination: 'Z' },
     ]);
     expect(state.destination).toBe('Z');

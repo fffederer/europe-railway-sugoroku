@@ -33,3 +33,35 @@ export function rollFaces(
   }
   return { faces, rngState };
 }
+
+/** 候補から1つを抽選したものと、抽選後の乱数源の状態を返す。候補は1つ以上いる。 */
+export function pickOne<T>(
+  candidates: readonly T[],
+  random: RandomSource,
+  rngState: number,
+): { item: T; rngState: number } {
+  const drawn = random.next(rngState);
+  return { item: candidates[Math.floor(drawn.value * candidates.length)]!, rngState: drawn.state };
+}
+
+/**
+ * 出やすさ(weight)の割合で、候補から1つを抽選する。出やすさが 0 の候補は選ばれない。
+ * 選べる候補が1つもなければ、乱数を使わずに null を返す。
+ */
+export function pickWeighted<T extends { weight: number }>(
+  candidates: readonly T[],
+  random: RandomSource,
+  rngState: number,
+): { item: T | null; rngState: number } {
+  const drawable = candidates.filter((candidate) => candidate.weight > 0);
+  const total = drawable.reduce((sum, candidate) => sum + candidate.weight, 0);
+  if (total <= 0) return { item: null, rngState };
+  const drawn = random.next(rngState);
+  let rest = drawn.value * total;
+  for (const candidate of drawable) {
+    if (rest < candidate.weight) return { item: candidate, rngState: drawn.state };
+    rest -= candidate.weight;
+  }
+  // 端数の誤差でどれにも当たらなかったときは、最後の候補にする。
+  return { item: drawable[drawable.length - 1]!, rngState: drawn.state };
+}

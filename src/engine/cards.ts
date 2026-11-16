@@ -8,7 +8,8 @@ import {
   type SquareId,
 } from '../board/types';
 import type { GameEvent, GameState, President, RejectionReason, Result } from './engine';
-import { rollFaces, type RandomSource } from './random';
+import { moveKobold } from './kobold';
+import { pickWeighted, rollFaces, type RandomSource } from './random';
 
 /**
  * カードの「効果の処理」の表と、カードマスでの抽選。
@@ -128,6 +129,11 @@ const CARD_EFFECTS: { [K in CardEffect['kind']]: CardEffectHandler<Extract<CardE
       events: [{ type: 'moneyChanged', president, cause: 'debtCleared', amount: debt, money: 0 }],
     };
   },
+  /** 使った社長に付いているコボルトを、選んだ社長1人に移す。 */
+  passKobold(state, _effect, { target }) {
+    const [president] = targetsOf(state, 'one', target);
+    return president === undefined ? { state, events: [] } : moveKobold(state, president, 'card');
+  },
 };
 
 /**
@@ -151,7 +157,7 @@ function targetsOf(state: GameState, target: CardTarget, chosen: number | null):
 
 /** 使うときに、対象の社長を1人選ぶカードか。 */
 export function needsTarget(effect: CardEffect): boolean {
-  if (effect.kind === 'slow') return true;
+  if (effect.kind === 'slow' || effect.kind === 'passKobold') return true;
   return (effect.kind === 'warp' || effect.kind === 'rest') && effect.target === 'one';
 }
 
@@ -166,6 +172,7 @@ export function cardUseProblem(
 ): RejectionReason | null {
   const { effect } = definition;
   if (effect.kind === 'clearDebt' && state.presidents[state.currentIndex]!.money >= 0) return 'noDebt';
+  if (effect.kind === 'passKobold' && state.kobold !== state.currentIndex) return 'noKobold';
   if (target === undefined || !needsTarget(effect)) return null;
   if (target === null) return 'targetRequired';
   const exists = Number.isInteger(target) && target >= 0 && target < state.presidents.length;
@@ -203,23 +210,12 @@ export function drawCard(
   random: RandomSource,
   rngState: number,
 ): { held: HeldCard | null; rngState: number } {
-  const candidates = board.cards.filter((card) => card.weight > 0);
-  const total = candidates.reduce((sum, card) => sum + card.weight, 0);
-  if (total <= 0) return { held: null, rngState };
-  const drawn = random.next(rngState);
-  let rest = drawn.value * total;
-  // 端数の誤差でどれにも当たらなかったときは、最後の候補にする。
-  let chosen = candidates[candidates.length - 1]!;
-  for (const card of candidates) {
-    if (rest < card.weight) {
-      chosen = card;
-      break;
-    }
-    rest -= card.weight;
-  }
-  if (!chosen.uses) return { held: { card: chosen.id, remainingUses: 1 }, rngState: drawn.state };
+  const drawn = pickWeighted(board.cards, random, rngState);
+  const chosen = drawn.item;
+  if (!chosen) return { held: null, rngState };
+  if (!chosen.uses) return { held: { card: chosen.id, remainingUses: 1 }, rngState: drawn.rngState };
   const { min, max } = chosen.uses;
-  const uses = random.next(drawn.state);
+  const uses = random.next(drawn.rngState);
   return {
     held: { card: chosen.id, remainingUses: min + Math.floor(uses.value * (max - min + 1)) },
     rngState: uses.state,

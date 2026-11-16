@@ -7,6 +7,7 @@ import {
   type MovingTurn,
 } from '../engine/engine';
 import { colorCode } from './colors';
+import { KOBOLD_ICON } from './condition';
 import { renderMessage, type Message } from './message';
 import { moneyElement } from './money';
 
@@ -109,7 +110,7 @@ function statusWindow(state: GameState, destination: HudDestination): HTMLElemen
   main.className = 'hud-status-main';
   // 2つの行は、左右の幅をそれぞれで決める。所持金は「99兆9999億9990万円」まで欠けずに出す。
   main.append(
-    row(cell('hud-name', `${president.name}社長`), moneyElement('hud-money', president.money)),
+    row(nameCell(state), moneyElement('hud-money', president.money)),
     row(destinationCell(destination), cell('hud-year', `${year}年目`)),
   );
 
@@ -122,6 +123,21 @@ function statusWindow(state: GameState, destination: HudDestination): HTMLElemen
 
   box.append(main, monthCell);
   return box;
+}
+
+/** 番の社長の名前。コボルトが付いていれば、印を添える。 */
+function nameCell(state: GameState): HTMLElement {
+  const element = cell('hud-name', `${currentPresident(state).name}社長`);
+  if (state.kobold === state.currentIndex) {
+    const kobold = document.createElement('span');
+    kobold.className = 'hud-kobold';
+    kobold.title = 'コボルトが付いています';
+    kobold.setAttribute('role', 'img');
+    kobold.setAttribute('aria-label', 'コボルトが付いています');
+    kobold.textContent = KOBOLD_ICON;
+    element.append(' ', kobold);
+  }
+  return element;
 }
 
 /** 目的地の駅名と、目的地までのマス数。 */

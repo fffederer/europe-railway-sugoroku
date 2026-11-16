@@ -18,7 +18,14 @@ import {
   type HeldCard,
   type Warp,
 } from './cards';
-import { rollFaces, type RandomSource } from './random';
+import {
+  attachToFarthest,
+  doMischief,
+  passOnMeeting,
+  type KoboldMoveCause,
+  type MischiefOutcome,
+} from './kobold';
+import { pickOne, rollFaces, type RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
 export const PRESIDENT_COLORS = ['red', 'blue', 'green', 'orange', 'purple'] as const;
@@ -83,6 +90,8 @@ export type GameState = {
   destination: SquareId;
   /** 物件の所有者(presidents の添字)。持ち主のいない物件は載らない。 */
   owners: Record<PropertyId, number>;
+  /** コボルトが付いている社長(presidents の添字)。まだ誰にも付いていなければ null。 */
+  kobold: number | null;
 };
 
 /**
@@ -158,6 +167,7 @@ export type RejectionReason =
   | 'targetRequired'
   | 'invalidTarget'
   | 'noDebt'
+  | 'noKobold'
   | 'discarding'
   | 'notDiscarding'
   | 'gameOver';
@@ -207,6 +217,17 @@ export type GameEvent =
    * 番でない社長(カードの効果で移動した)ならすぐに返る。
    */
   | { type: 'destinationReached'; president: number; destination: SquareId }
+  /**
+   * コボルトが社長 to に付いた。from は、それまで付いていた社長(誰にも付いていなかったら null)。
+   * cause は理由: farthest は到着された目的地から最も遠かった、passed は付いていた社長が移動して重なったか、すれ違った、
+   * card は妖精おまかせカード。到着のときは、付いていた社長がまた最も遠ければ、from と to が同じになる。
+   */
+  | { type: 'koboldMoved'; from: number | null; to: number; cause: KoboldMoveCause }
+  /**
+   * コボルトが、付いている社長の番の終わりに悪さをした。outcome は悪さの内容と結果。
+   * 物件を売って独占が解けたら、続けて monopolyLost が返る。
+   */
+  | { type: 'koboldMischief'; president: number; outcome: MischiefOutcome }
   /** 次の目的地が決まった。 */
   | { type: 'destinationChosen'; destination: SquareId }
   /** 次の社長の番になった。president は行動順での番号(0始まり)。 */
@@ -274,6 +295,7 @@ export function startGame(
     turn: { phase: 'awaitingRoll' },
     destination: destination.id,
     owners: {},
+    kobold: null,
   };
 }
 
@@ -288,16 +310,6 @@ function drawDestination(
   if (candidates.length === 0) throw new Error('目的地にできる駅がありません');
   const drawn = pickOne(candidates, random, rngState);
   return { id: drawn.item.id, rngState: drawn.rngState };
-}
-
-/** 候補から1つを抽選したものと、抽選後の乱数源の状態を返す。候補は1つ以上いる。 */
-function pickOne<T>(
-  candidates: readonly T[],
-  random: RandomSource,
-  rngState: number,
-): { item: T; rngState: number } {
-  const drawn = random.next(rngState);
-  return { item: candidates[Math.floor(drawn.value * candidates.length)]!, rngState: drawn.state };
 }
 
 /** 並びを抽選で入れ替えたものと、抽選後の乱数源の状態を返す。 */
@@ -606,10 +618,11 @@ function useCard(
   const warped = warpPresidents(board, effect.state, effect.warps ?? [], random);
   events.push(...warped.events);
   // 使った社長が移動したら、止まったマスでの処理をしてから番を終える。
+  const { position } = currentPresident(warped.state);
   const finished =
-    currentPresident(warped.state).position !== currentPresident(state).position
-      ? afterStop(board, warped.state, currentPresident(state).money < 0, random)
-      : endTurn(board, warped.state);
+    position !== currentPresident(state).position
+      ? afterStop(board, warped.state, [position], currentPresident(state).money < 0, random)
+      : endTurn(board, warped.state, random);
   return { state: finished.state, events: [...events, ...finished.events] };
 }
 
@@ -638,7 +651,7 @@ function warpPresidents(
     };
     events.push({ type: 'presidentMoved', president, from, to });
     if (president === next.currentIndex || to !== next.destination) continue;
-    const arrived = arriveAtDestination(board, next, president);
+    const arrived = arriveAtDestination(board, next, random, president);
     const chosen = drawNextDestination(board, arrived.state, random);
     next = chosen.state;
     events.push(...arrived.events, ...chosen.events);
@@ -718,7 +731,9 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
   const wasInDebt = currentPresident(state).money < 0;
-  const stopped = afterStop(board, { ...state, presidents }, wasInDebt, random);
+  // 移動を始めたマスは、経路に数えない。
+  const entered = state.turn.path.slice(1);
+  const stopped = afterStop(board, { ...state, presidents }, entered, wasInDebt, random);
   return {
     state: stopped.state,
     events: [{ type: 'moveConfirmed', president, from, to }, ...stopped.events],
@@ -729,11 +744,14 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
  * いまの番の社長が、いまいるマスに止まったときの処理。サイコロやきっぷで進んで止まったときと、
  * カードの効果で移動したときに行う。マスの効果を受け、目的地なら到着になり、
  * 手札を捨てる段階・物件を買う段階を経て、番が終わる。
+ * entered は、この移動で入ったマス(入った順で、最後が止まったマス)。
+ * コボルトが付いていれば、そこで最初に出会った社長に移る。
  * wasInDebt は、止まる前から借金があったか。
  */
 function afterStop(
   board: Board,
   state: GameState,
+  entered: SquareId[],
   wasInDebt: boolean,
   random: RandomSource,
 ): Result {
@@ -741,7 +759,11 @@ function afterStop(
   const to = currentPresident(state).position;
   const landed = landOnSquare(board, state, random);
   // 目的地に着いたら、先に援助金を受け取る。受け取った援助金で、その駅の物件を買える。
-  const arrived = arriveAtDestination(board, landed.state);
+  const reached = arriveAtDestination(board, landed.state, random);
+  // 到着でコボルトが最も遠い社長へ移っていれば、ここでは移らない。段階をまたいで経路を覚えずに済むよう、
+  // 移る判定は止まった時点で行う(悪さが起きる番の終わりまで、コボルトの相手はほかに影響しない)。
+  const passed = passOnMeeting(reached.state, entered);
+  const arrived = { state: passed.state, events: [...reached.events, ...passed.events] };
   const events: GameEvent[] = [...landed.events, ...arrived.events];
   // 手札が上限を超えたら、捨てる1枚を選んでから番を終える。
   // カードが手に入るのはカードマスだけで、駅ではないので、物件の購入の段階とは重ならない。
@@ -787,7 +809,7 @@ function finishStop(
     if (debtIsNew) events.push({ type: 'debtCarried', president, money });
   }
   const chosen = chooseNextDestination(board, state, random);
-  const next = endTurn(board, chosen.state);
+  const next = endTurn(board, chosen.state, random);
   return { state: next.state, events: [...events, ...chosen.events, ...next.events] };
 }
 
@@ -972,10 +994,12 @@ function isAtDestination(state: GameState): boolean {
 /**
  * 社長(省くと、いまの番の社長)が止まったマスが目的地なら、到着になり、
  * 援助金(基準額に年数の補正値を掛けた額)を受け取る。
+ * 到着した時点で、到着された目的地から最も遠い社長に、コボルトが付く。
  */
 function arriveAtDestination(
   board: Board,
   state: GameState,
+  random: RandomSource,
   president = state.currentIndex,
 ): Result {
   if (state.presidents[president]!.position !== state.destination) return { state, events: [] };
@@ -985,11 +1009,13 @@ function arriveAtDestination(
     adjustForYear(board, state, DESTINATION_REWARD_BASE),
     president,
   );
+  const attached = attachToFarthest(board, rewarded.state, president, random);
   return {
-    state: rewarded.state,
+    state: attached.state,
     events: [
       { type: 'destinationReached', president, destination: state.destination },
       ...rewarded.events,
+      ...attached.events,
     ],
   };
 }
@@ -1010,26 +1036,33 @@ function drawNextDestination(board: Board, state: GameState, random: RandomSourc
 
 /**
  * いまの番を終えて、次に行動できる社長の番にする。
+ * 番を終えた社長にコボルトが付いていれば、悪さが1つ起きる(休みで番が飛ばされたときも起きる)。
  * 番を終えた社長が徐行なら、残りの月数を1つ減らす(休みで番が飛ばされたときも、月が過ぎたものとして減らす)。
  * 休みの社長は、番が来ても行動できず、休みの残りの月数が1つ減って、番が飛ばされる。
  */
-function endTurn(board: Board, state: GameState): Result {
-  const advanced = advanceTurn(board, passSlowMonth(state));
+function endTurn(board: Board, state: GameState, random: RandomSource): Result {
+  const mischief = doMischief(board, state, random);
+  const advanced = advanceTurn(board, passSlowMonth(mischief.state));
+  const events = [...mischief.events, ...advanced.events];
   const president = advanced.state.currentIndex;
   const { restMonths } = currentPresident(advanced.state);
-  if (isOver(advanced.state) || restMonths <= 0) return advanced;
+  if (isOver(advanced.state) || restMonths <= 0) return { state: advanced.state, events };
   const remaining = restMonths - 1;
-  const skipped = endTurn(board, {
-    ...advanced.state,
-    presidents: advanced.state.presidents.map((p, i) =>
-      i === president ? { ...p, restMonths: remaining } : p,
-    ),
-  });
+  const skipped = endTurn(
+    board,
+    {
+      ...advanced.state,
+      presidents: advanced.state.presidents.map((p, i) =>
+        i === president ? { ...p, restMonths: remaining } : p,
+      ),
+    },
+    random,
+  );
   return {
     state: skipped.state,
     events: [
       // 番が始まった出来事(最後の1つ)の代わりに、番が飛ばされた出来事を返す。
-      ...advanced.events.slice(0, -1),
+      ...events.slice(0, -1),
       { type: 'turnSkipped', president, remaining },
       ...skipped.events,
     ],

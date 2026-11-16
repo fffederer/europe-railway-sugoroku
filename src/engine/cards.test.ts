@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthly } from '../board/testing';
+import { monthly, noMischief } from '../board/testing';
 import type { Board, CardDefinition, Square } from '../board/types';
 import { HAND_LIMIT, type HeldCard } from './cards';
 import { remainingSteps, type Command, type GameState } from './engine';
@@ -76,6 +76,7 @@ const board: Board = {
     yearlyGrowth: 0,
   },
   cards: [RAPID, RAPID_PASS, THREE_STEPS, EXPRESS, HIGH_SPEED, TRANSCONTINENTAL],
+  kobold: noMischief,
 };
 
 const held = (card: CardDefinition, remainingUses = 1): HeldCard => ({ card: card.id, remainingUses });

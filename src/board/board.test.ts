@@ -5,10 +5,11 @@ import {
   neighborsOf,
   type Board,
   type CardDefinition,
+  type MischiefDefinition,
   type Property,
   type Square,
 } from './types';
-import { monthly } from './testing';
+import { monthly, noMischief } from './testing';
 import { validateBoard } from './validate';
 
 const station = (id: string): Square => ({
@@ -35,6 +36,7 @@ const sound: Board = {
     yearlyGrowth: 0.25,
   },
   cards: [],
+  kobold: noMischief,
 };
 
 describe('盤面の整合性検証', () => {
@@ -227,6 +229,7 @@ describe('カードの定義の検証', () => {
       { kind: 'rest', target: 'others', months: { min: 3, max: 5 } },
       { kind: 'slow', months: 3, maxFace: 3 },
       { kind: 'clearDebt' },
+      { kind: 'passKobold' },
     ];
     const cards = effects.map((effect, i) => ({ ...card, id: `e${i}`, effect }));
     expect(validateBoard(withCards(...cards))).toEqual([]);
@@ -266,6 +269,45 @@ describe('カードの定義の検証', () => {
 
   it('カードマスのない盤面では、カードがなくてもよい', () => {
     expect(validateBoard({ ...sound, cards: [] })).toEqual([]);
+  });
+});
+
+describe('コボルトの悪さの検証', () => {
+  const withMischiefs = (...mischiefs: MischiefDefinition[]): Board => ({ ...sound, kobold: { mischiefs } });
+  const invalid = (index: number) => [{ code: 'invalidMischief', subject: `mischief-${index}` }];
+
+  it('問題のない悪さでは、何も報告しない', () => {
+    const board = withMischiefs(
+      { effect: { kind: 'sellProperty' }, weight: 3 },
+      { effect: { kind: 'takeMoney', percents: [10, 100] }, weight: 0.5 },
+      { effect: { kind: 'discardCard' }, weight: 0 },
+      { effect: { kind: 'nothing' }, weight: 1 },
+      { effect: { kind: 'findMoney', amounts: [100_000] }, weight: 1 },
+    );
+    expect(validateBoard(board)).toEqual([]);
+  });
+
+  it('出やすさが 0 以上の数でない悪さを報告する', () => {
+    const board = withMischiefs(
+      { effect: { kind: 'nothing' }, weight: 1 },
+      { effect: { kind: 'nothing' }, weight: -1 },
+    );
+    expect(validateBoard(board)).toEqual(invalid(1));
+    expect(validateBoard(withMischiefs({ effect: { kind: 'nothing' }, weight: NaN }))).toEqual(invalid(0));
+  });
+
+  it('持ち出す割合の候補がないか、1〜100 の整数でない悪さを報告する', () => {
+    for (const percents of [[], [0], [101], [12.5]]) {
+      const board = withMischiefs({ effect: { kind: 'takeMoney', percents }, weight: 1 });
+      expect(validateBoard(board)).toEqual(invalid(0));
+    }
+  });
+
+  it('拾ってくる金額の候補がないか、10万円単位の正の金額でない悪さを報告する', () => {
+    for (const amounts of [[], [0], [150_000], [-100_000]]) {
+      const board = withMischiefs({ effect: { kind: 'findMoney', amounts }, weight: 1 });
+      expect(validateBoard(board)).toEqual(invalid(0));
+    }
   });
 });
 
@@ -373,7 +415,7 @@ describe('同梱の盤面データ', () => {
     );
   });
 
-  it('遠距離移動・妨害・お金のカードが9種ある', () => {
+  it('遠距離移動・妨害・お金のカードが10種ある', () => {
     const others = board.cards.filter((c) => c.effect.kind !== 'dice' && c.effect.kind !== 'steps');
     expect(others.map((c) => [c.name, c.effect])).toEqual([
       ['夜行列車カード', { kind: 'warp', target: 'self' }],
@@ -384,13 +426,14 @@ describe('同梱の盤面データ', () => {
       ['徐行カード', { kind: 'slow', months: 3, maxFace: 3 }],
       ['ふっとばしカード', { kind: 'warp', target: 'one' }],
       ['一斉ふっとばしカード', { kind: 'warp', target: 'others' }],
+      ['妖精おまかせカード', { kind: 'passKobold' }],
       ['債務免除カード', { kind: 'clearDebt' }],
     ]);
   });
 
-  it('信号故障・全線運休・チャーター機・夜行列車・一斉夜行・債務免除は、カードマスで低い確率で出る', () => {
+  it('信号故障・全線運休・チャーター機・夜行列車・一斉夜行・妖精おまかせ・債務免除は、カードマスで低い確率で出る', () => {
     const total = board.cards.reduce((sum, c) => sum + c.weight, 0);
-    const rare = ['信号故障', '全線運休', 'チャーター機', '夜行列車', '一斉夜行', '債務免除'].map(
+    const rare = ['信号故障', '全線運休', 'チャーター機', '夜行列車', '一斉夜行', '妖精おまかせ', '債務免除'].map(
       (name) => board.cards.find((c) => c.name === `${name}カード`)!,
     );
     for (const c of rare) {
@@ -400,8 +443,25 @@ describe('同梱の盤面データ', () => {
     }
   });
 
-  it('カードは23種で、どれもカードマスで出る', () => {
-    expect(board.cards).toHaveLength(23);
+  it('カードは24種で、どれもカードマスで出る', () => {
+    expect(board.cards).toHaveLength(24);
     expect(board.cards.every((c) => c.weight > 0)).toBe(true);
+  });
+
+  it('コボルトの悪さは、物件を売る・所持金を持ち出す・カードを捨てる・何もしない・少額を拾ってくる', () => {
+    const { mischiefs } = board.kobold;
+    expect(mischiefs.map((m) => m.effect.kind)).toEqual([
+      'sellProperty',
+      'takeMoney',
+      'discardCard',
+      'nothing',
+      'findMoney',
+    ]);
+    expect(mischiefs.every((m) => m.weight > 0)).toBe(true);
+  });
+
+  it('コボルトが少額を拾ってくるのは、何もしないより少ない', () => {
+    const weightOf = (kind: string) => board.kobold.mischiefs.find((m) => m.effect.kind === kind)!.weight;
+    expect(weightOf('findMoney')).toBeLessThan(weightOf('nothing'));
   });
 });

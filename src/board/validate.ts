@@ -6,6 +6,7 @@ import {
   type Board,
   type CardDefinition,
   type CardEffect,
+  type MischiefDefinition,
   type Property,
 } from './types';
 
@@ -27,10 +28,12 @@ export type BoardProblem = {
     | 'invalidYearlyGrowth'
     | 'duplicateCardId'
     | 'invalidCard'
-    | 'noDrawableCard';
+    | 'noDrawableCard'
+    | 'invalidMischief';
   /**
    * 問題のあるマスの ID、物件の ID、カードの ID、路線の両端("a-b")、
-   * 金額の表の場所("plus-7" は7月のプラスマス)、または盤面全体の問題を表す名前("stations" など)。
+   * 金額の表の場所("plus-7" は7月のプラスマス)、コボルトの悪さの番号("mischief-0" は最初の悪さ)、
+   * または盤面全体の問題を表す名前("stations" など)。
    */
   subject: string;
 };
@@ -114,6 +117,12 @@ export function validateBoard(board: Board): BoardProblem[] {
     problems.push({ code: 'noDrawableCard', subject: 'cards' });
   }
 
+  board.kobold.mischiefs.forEach((mischief, index) => {
+    if (!isSoundMischief(mischief)) {
+      problems.push({ code: 'invalidMischief', subject: `mischief-${index}` });
+    }
+  });
+
   const start = board.squares.find((s) => s.id === board.startStationId);
   if (!start) {
     problems.push({ code: 'unknownStartStation', subject: board.startStationId });
@@ -174,6 +183,7 @@ function isSoundEffect(effect: CardEffect): boolean {
       return isPositiveInteger(effect.months) && isPositiveInteger(effect.maxFace);
     case 'warp':
     case 'clearDebt':
+    case 'passKobold':
       return true;
   }
 }
@@ -191,4 +201,27 @@ function isSoundCard(card: CardDefinition): boolean {
     isSoundEffect(effect) &&
     (!uses || isSoundRange(uses))
   );
+}
+
+/**
+ * 出やすさが 0 以上の数で、持ち出す割合の候補が 1〜100 の整数、
+ * 拾ってくる金額の候補が10万円単位の正の金額か。候補は、どちらも1つ以上いる(ないと抽選できない)。
+ */
+function isSoundMischief({ effect, weight }: MischiefDefinition): boolean {
+  if (!Number.isFinite(weight) || weight < 0) return false;
+  switch (effect.kind) {
+    case 'takeMoney':
+      return (
+        effect.percents.length > 0 && effect.percents.every((p) => isPositiveInteger(p) && p <= 100)
+      );
+    case 'findMoney':
+      return (
+        effect.amounts.length > 0 &&
+        effect.amounts.every((a) => Number.isInteger(a / MONEY_UNIT) && a >= MONEY_UNIT)
+      );
+    case 'sellProperty':
+    case 'discardCard':
+    case 'nothing':
+      return true;
+  }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '../board/types';
-import { monthly } from '../board/testing';
+import { monthly, noMischief } from '../board/testing';
 import { currentSquare, distanceToDestination, startGame, type GameState } from './engine';
 import { mulberry32 } from './random';
 import {
@@ -37,6 +37,7 @@ const twoStations: Board = {
     yearlyGrowth: 0.5,
   },
   cards: [],
+  kobold: noMischief,
 };
 
 const SEEDS = Array.from({ length: 50 }, (_, seed) => seed);
@@ -97,6 +98,7 @@ describe('目的地への到着', () => {
       'moveConfirmed',
       'destinationReached',
       'moneyChanged',
+      'koboldMoved',
       'destinationChosen',
       'turnStarted',
     ]);

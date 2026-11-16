@@ -56,7 +56,8 @@ const SLOW = { months: 3, maxFace: 3 };
 
 /**
  * 遠距離移動・妨害・お金のカード。
- * 夜行列車・一斉夜行・チャーター機・信号故障・全線運休・債務免除は、カードマスで低い確率で出る。
+ * 夜行列車・一斉夜行・チャーター機・信号故障・全線運休・妖精おまかせ・債務免除は、カード売り場には置かず、
+ * カードマスで低い確率で出る。
  * 5か月の休みは非常に強いので、信号故障カードと全線運休カードの出やすさは、特に低く保つ。
  */
 const specials: CardDefinition[] = [
@@ -115,6 +116,13 @@ const specials: CardDefinition[] = [
     description: '自分以外の全社長を、それぞれ、どこかの駅へランダムに移動させる。',
     effect: { kind: 'warp', target: 'others' },
     weight: 2,
+  },
+  {
+    id: 'fairy',
+    name: '妖精おまかせカード',
+    description: '自分に付いているコボルトを、選んだ社長1人に移す。コボルトが付いていないときは使えない。',
+    effect: { kind: 'passKobold' },
+    weight: 1,
   },
   {
     id: 'debt-relief',

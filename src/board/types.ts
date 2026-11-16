@@ -87,6 +87,7 @@ export type CardTarget = 'self' | 'one' | 'others' | 'all';
  * - rest: target の社長を、months の範囲から抽選した月数だけ休みにする。月数は対象の全員で同じ。
  * - slow: 選んだ社長1人のサイコロの目を、months か月の間、1〜maxFace にする。
  * - clearDebt: 使った社長の借金を帳消しにする。借金がないときは使えない。
+ * - passKobold: 使った社長に付いているコボルトを、選んだ社長1人に移す。付いていないときは使えない。
  */
 export type CardEffect =
   | { kind: 'dice'; dice: number }
@@ -95,7 +96,8 @@ export type CardEffect =
   | { kind: 'charter'; range: number }
   | { kind: 'rest'; target: 'one' | 'others'; months: { min: number; max: number } }
   | { kind: 'slow'; months: number; maxFace: number }
-  | { kind: 'clearDebt' };
+  | { kind: 'clearDebt' }
+  | { kind: 'passKobold' };
 
 /** カードの定義。遊びながら調整する数値(出やすさ、使える回数)を含む。 */
 export type CardDefinition = {
@@ -114,6 +116,27 @@ export type CardDefinition = {
   weight: number;
 };
 
+/**
+ * コボルトの悪さの効果。kind ごとの処理は、エンジンの悪さの表(engine/kobold.ts)に登録する。
+ * - sellProperty: 所有物件を1件抽選して、定価の半額で売る。物件がなければ起きない。
+ * - takeMoney: 所持金のうち、percents から抽選した割合(%)を持ち出す。所持金が 0 以下なら起きない。
+ * - discardCard: 手札を1枚抽選して捨てる。手札がなければ起きない。
+ * - nothing: 何もしない。
+ * - findMoney: amounts から抽選した金額(円)を拾ってくる。
+ */
+export type MischiefEffect =
+  | { kind: 'sellProperty' }
+  | { kind: 'takeMoney'; percents: number[] }
+  | { kind: 'discardCard' }
+  | { kind: 'nothing' }
+  | { kind: 'findMoney'; amounts: number[] };
+
+/** コボルトの悪さの定義。weight は出やすさ(0以上)で、そのとき起こせる悪さの合計に対する割合で出る。 */
+export type MischiefDefinition = { effect: MischiefEffect; weight: number };
+
+/** コボルトの決め方。遊びながら調整する数値。mischiefs が空の盤面では、悪さは起きない。 */
+export type KoboldSettings = { mischiefs: MischiefDefinition[] };
+
 /** 盤面: マスを頂点、路線を辺とするグラフ。 */
 export type Board = {
   startStationId: SquareId;
@@ -122,6 +145,7 @@ export type Board = {
   squareAmounts: SquareAmounts;
   /** カードの定義。カードマスがある盤面では、出やすさが 0 より大きいカードが1つ以上いる。 */
   cards: CardDefinition[];
+  kobold: KoboldSettings;
 };
 
 /** あるマスと路線でつながっているマスの一覧。 */
