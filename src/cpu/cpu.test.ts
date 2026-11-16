@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadBundledBoard } from '../board/bundled';
 import { monthly, noMischief } from '../board/testing';
-import type { Board, Property } from '../board/types';
+import type { Board, CardDefinition, CardEffect, Property } from '../board/types';
+import type { HeldCard } from '../engine/cards';
 import {
   applyCommand,
   CPU_LEVELS,
@@ -81,8 +82,14 @@ const cpuSetup = (...levels: CpuLevel[]): GameSetup => ({
   years: 3,
 });
 
-/** 手元に何も残さず、寄り道もしない CPU。 */
-const plain: CpuSettings = { reserve: 0, detour: 0, quizAccuracy: 0 };
+/** 手元に何も残さず、寄り道もしない CPU。目的地まで10マス以上できっぷを使い、目的地から4マス以内の社長を妨害する。 */
+const plain: CpuSettings = {
+  reserve: 0,
+  detour: 0,
+  quizAccuracy: 0,
+  ticketDistance: 10,
+  attackDistance: 4,
+};
 
 /** 番の社長(行動順の最初)を、決めた状態にしたゲーム。 */
 function game(first: Partial<President>, rest: Partial<GameState> = {}): GameState {
@@ -235,7 +242,298 @@ describe('CPU の売却', () => {
   });
 });
 
+const card = (id: string, effect: CardEffect, uses?: CardDefinition['uses']): CardDefinition => ({
+  id,
+  name: id,
+  description: '',
+  effect,
+  weight: 1,
+  ...(uses ? { uses } : {}),
+});
+
+/**
+ * カードのテスト用の盤面。物件のない駅 r0〜r23 が、この順に輪になっている。開始駅は r0。
+ * r0 から r12 までは、どちら回りでも12マス。
+ */
+const ring: Board = {
+  ...board,
+  startStationId: 'r0',
+  squares: Array.from({ length: 24 }, (_, i) => station(`r${i}`)),
+  links: Array.from({ length: 24 }, (_, i) => ({ a: `r${i}`, b: `r${(i + 1) % 24}` })),
+  cards: [
+    card('ticket-2', { kind: 'dice', dice: 2 }),
+    card('ticket-3', { kind: 'dice', dice: 3 }),
+    card('ticket-5', { kind: 'dice', dice: 5 }),
+    card('pass-3', { kind: 'dice', dice: 3 }, { min: 5, max: 7 }),
+    card('steps-2', { kind: 'steps', steps: 2 }),
+    card('steps-3', { kind: 'steps', steps: 3 }),
+    card('steps-5', { kind: 'steps', steps: 5 }),
+    card('night-train', { kind: 'warp', target: 'self' }),
+    card('night-train-all', { kind: 'warp', target: 'all' }),
+    card('charter', { kind: 'charter', range: 3 }),
+    card('signal-failure', { kind: 'rest', target: 'one', months: { min: 3, max: 5 } }),
+    card('suspension', { kind: 'rest', target: 'others', months: { min: 3, max: 5 } }),
+    card('slow', { kind: 'slow', months: 3, maxFace: 3 }),
+    card('blow', { kind: 'warp', target: 'one' }),
+    card('blow-all', { kind: 'warp', target: 'others' }),
+    card('fairy', { kind: 'passKobold' }),
+    card('debt-relief', { kind: 'clearDebt' }),
+  ],
+};
+
+const held = (id: string, remainingUses = 1): HeldCard => ({ card: id, remainingUses });
+
+/**
+ * 輪の盤面でのゲーム。社長を行動順に、決めた状態にする(番は最初の社長)。目的地は r12。
+ * 何も決めない社長は r0 にいて、目的地まで12マス。
+ */
+function cardGame(presidents: Partial<President>[], rest: Partial<GameState> = {}): GameState {
+  const state = newGame(cpuSetup(...presidents.map(() => 'normal' as const)), 0, ring);
+  return {
+    ...state,
+    destination: 'r12',
+    ...rest,
+    presidents: state.presidents.map((p, i) => ({ ...p, ...presidents[i] })),
+  };
+}
+
+/** 手札 cards を持つ番の社長が、次に出すコマンド。others は、ほかの社長の状態。 */
+const choiceWith = (
+  cards: string[],
+  self: Partial<President> = {},
+  others: Partial<President>[] = [{}],
+  rest: Partial<GameState> = {},
+): Command =>
+  chooseCommand(
+    ring,
+    cardGame([{ ...self, hand: cards.map((id) => held(id)) }, ...others], rest),
+    plain,
+  );
+
+const rollDice: Command = { type: 'rollDice' };
+
+describe('CPU の移動のカード', () => {
+  it('目的地まで遠ければ、サイコロを振る代わりにきっぷを使う', () => {
+    expect(choiceWith(['ticket-3'])).toEqual({ type: 'useCard', index: 0 });
+  });
+
+  it('目的地が近ければ、きっぷを使わずにサイコロを振る', () => {
+    expect(choiceWith(['ticket-3'], { position: 'r3' })).toEqual(rollDice);
+  });
+
+  it('きっぷで始めた移動も、最後まで進めて番を終える', () => {
+    const from = cardGame([{ hand: [held('ticket-3')] }, {}]);
+    const { state, commands } = playTurn(ring, from, diceSequence(4), plain);
+    expect(commands[0]).toEqual({ type: 'useCard', index: 0 });
+    // 4 が3個で12マス進み、目的地にぴったり止まる。
+    expect(state.presidents[0]!.position).toBe('r12');
+    expect(state.presidents[0]!.hand).toEqual([]);
+  });
+
+  it('進む数の見込みが、目的地までの距離にいちばん近いカードを選ぶ', () => {
+    // 12マス先。サイコロ2個は7、3個は10.5、5個は17.5 進む見込み。
+    expect(choiceWith(['ticket-2', 'ticket-3', 'ticket-5'])).toEqual({ type: 'useCard', index: 1 });
+  });
+
+  it('目的地を大きく通り過ぎるきっぷは、遠くても使わない', () => {
+    // 7マス先。サイコロ5個は17.5 進む見込みで、サイコロ1個(3.5)より目的地から外れる。
+    const settings = { ...plain, ticketDistance: 7 };
+    const state = (cards: string[]): GameState =>
+      cardGame([{ position: 'r5', hand: cards.map((id) => held(id)) }, {}]);
+    expect(chooseCommand(ring, state(['ticket-5']), settings)).toEqual(rollDice);
+    expect(chooseCommand(ring, state(['ticket-5', 'ticket-2']), settings)).toEqual({
+      type: 'useCard',
+      index: 1,
+    });
+  });
+
+  it('定期券も、きっぷと同じように使う', () => {
+    expect(choiceWith(['pass-3'])).toEqual({ type: 'useCard', index: 0 });
+  });
+
+  it('徐行の間は、出る目が小さいものとして、カードを選ぶ', () => {
+    // 目は最大3なので、サイコロ3個は6、5個は10 進む見込み。
+    const slow = { months: 2, maxFace: 3 };
+    expect(choiceWith(['ticket-3', 'ticket-5'], { slow })).toEqual({ type: 'useCard', index: 1 });
+  });
+
+  it('マスきっぷは、目的地にちょうど届くときに使う', () => {
+    const from = cardGame([{ position: 'r9', hand: [held('steps-2'), held('steps-3')] }, {}]);
+    const { events, commands } = playTurn(ring, from, diceSequence(1), plain);
+    expect(commands[0]).toEqual({ type: 'useCard', index: 1 });
+    expect(events).toContainEqual({ type: 'destinationReached', president: 0, destination: 'r12' });
+  });
+
+  it('マスきっぷは、目的地にちょうど届かなければ使わない', () => {
+    // 3マス先。2マスでは届かず、5マスでは(来た道を戻れないので)通り過ぎる。
+    expect(choiceWith(['steps-2', 'steps-5'], { position: 'r9' })).toEqual(rollDice);
+  });
+
+  it('ちょうど届くマスきっぷは、遠くへ進むきっぷより先に使う', () => {
+    const settings = { ...plain, ticketDistance: 3 };
+    const state = cardGame([{ position: 'r9', hand: [held('ticket-2'), held('steps-3')] }, {}]);
+    expect(chooseCommand(ring, state, settings)).toEqual({ type: 'useCard', index: 1 });
+  });
+});
+
+describe('CPU の遠距離移動のカード', () => {
+  it('目的地まで遠ければ、チャーター機カードを、きっぷより先に使う', () => {
+    expect(choiceWith(['ticket-3', 'charter'])).toEqual({ type: 'useCard', index: 1 });
+  });
+
+  it('目的地が近ければ、チャーター機カードを使わない', () => {
+    expect(choiceWith(['charter'], { position: 'r6' })).toEqual(rollDice);
+  });
+
+  it('ほかの駅のほうが目的地に近い見込みなら、夜行列車カードを使う', () => {
+    expect(choiceWith(['night-train'])).toEqual({ type: 'useCard', index: 0 });
+    expect(choiceWith(['night-train'], { position: 'r8' })).toEqual(rollDice);
+  });
+
+  it('着く駅が抽選の夜行列車カードより、きっぷを先に使う', () => {
+    expect(choiceWith(['night-train', 'ticket-3'])).toEqual({ type: 'useCard', index: 1 });
+  });
+
+  it('一斉夜行カードは、自分が目的地からいちばん遠いときに使う', () => {
+    expect(choiceWith(['night-train-all'], {}, [{ position: 'r5' }])).toEqual({
+      type: 'useCard',
+      index: 0,
+    });
+    // 自分は11マス、相手は12マス。
+    expect(choiceWith(['night-train-all'], { position: 'r1' }, [{}])).toEqual(rollDice);
+  });
+});
+
+describe('CPU の妨害・コボルト・借金のカード', () => {
+  /** 相手1(行動順で1)は目的地まで2マス、相手2(行動順で2)は3マス。 */
+  const near = [{ position: 'r10' }, { position: 'r15' }];
+
+  it.each(['signal-failure', 'slow', 'blow'])(
+    '%s は、目的地に近い社長のうち、いちばん近い1人に使う',
+    (id) => {
+      expect(choiceWith([id], {}, near)).toEqual({ type: 'useCard', index: 0, target: 1 });
+    },
+  );
+
+  it.each(['suspension', 'blow-all'])('%s は、目的地に近い社長がいるときに使う', (id) => {
+    expect(choiceWith([id], {}, near)).toEqual({ type: 'useCard', index: 0 });
+  });
+
+  it.each(['signal-failure', 'suspension', 'slow', 'blow', 'blow-all'])(
+    '%s は、目的地に近い社長がいなければ使わない',
+    (id) => {
+      // 相手は目的地まで8マスで、妨害する距離(4マス)より遠い。
+      expect(choiceWith([id], {}, [{ position: 'r4' }])).toEqual(rollDice);
+    },
+  );
+
+  it('自分のほうが目的地に近ければ、妨害しない', () => {
+    expect(choiceWith(['blow'], { position: 'r11' }, [{ position: 'r10' }])).toEqual(rollDice);
+  });
+
+  it('休みの社長は妨害せず、次に近い社長を選ぶ', () => {
+    const resting = [{ position: 'r10', restMonths: 2 }, { position: 'r15' }];
+    expect(choiceWith(['signal-failure'], {}, resting)).toEqual({
+      type: 'useCard',
+      index: 0,
+      target: 2,
+    });
+    expect(choiceWith(['suspension'], {}, [{ position: 'r10', restMonths: 2 }])).toEqual(rollDice);
+  });
+
+  it('徐行カードは、すでに徐行の社長には使わない', () => {
+    const slowed = [{ position: 'r10', slow: { months: 2, maxFace: 3 } }];
+    expect(choiceWith(['slow'], {}, slowed)).toEqual(rollDice);
+  });
+
+  it('妨害のカードは、きっぷより先に使う', () => {
+    expect(choiceWith(['ticket-3', 'blow'], {}, near)).toEqual({
+      type: 'useCard',
+      index: 1,
+      target: 1,
+    });
+  });
+
+  it('コボルトが付いていたら、妖精おまかせカードで、総資産のいちばん多い社長に移す', () => {
+    const others = [{ money: 2000 * MAN }, { money: 9000 * MAN }];
+    expect(choiceWith(['fairy'], {}, others, { kobold: 0 })).toEqual({
+      type: 'useCard',
+      index: 0,
+      target: 2,
+    });
+  });
+
+  it('コボルトが付いていなければ、妖精おまかせカードを使わない', () => {
+    expect(choiceWith(['fairy'], {}, [{}], { kobold: 1 })).toEqual(rollDice);
+  });
+
+  it('借金があれば、債務免除カードを使う', () => {
+    const from = cardGame([{ money: -500 * MAN, hand: [held('debt-relief')] }, {}]);
+    const { state, commands } = playTurn(ring, from, diceSequence(1), plain);
+    expect(commands).toEqual([{ type: 'useCard', index: 0 }]);
+    expect(state.presidents[0]!.money).toBe(0);
+  });
+
+  it('借金がなければ、債務免除カードを使わない', () => {
+    expect(choiceWith(['debt-relief'])).toEqual(rollDice);
+  });
+
+  it('選んだ妨害のカードを、エンジンが受け付ける', () => {
+    const from = cardGame([{ hand: [held('signal-failure')] }, { position: 'r10' }]);
+    const { state } = playTurn(ring, from, diceSequence(1), plain);
+    expect(state.presidents[1]!.restMonths).toBeGreaterThan(0);
+  });
+});
+
+describe('CPU が捨てるカード', () => {
+  const discarding = (cards: string[]): GameState =>
+    cardGame([{ hand: cards.map((id) => held(id)) }, {}], { turn: { phase: 'discarding' } });
+  const discardFrom = (cards: string[]): Command => chooseCommand(ring, discarding(cards), plain);
+
+  it('手札が上限を超えたら、いちばん値打ちの低いカードを捨てる', () => {
+    // マスきっぷが、きっぷや妨害のカードより値打ちが低く、その中でも進む数の少ないものが低い。
+    expect(
+      discardFrom(['ticket-3', 'blow', 'steps-5', 'steps-2', 'charter', 'pass-3', 'slow', 'fairy', 'ticket-5']),
+    ).toEqual({ type: 'discardCard', index: 3 });
+  });
+
+  it('きっぷは、振るサイコロの少ないものから捨て、同じ数なら定期券を残す', () => {
+    expect(
+      discardFrom(['pass-3', 'ticket-5', 'ticket-3', 'signal-failure', 'suspension', 'charter', 'blow', 'slow', 'fairy']),
+    ).toEqual({ type: 'discardCard', index: 2 });
+  });
+
+  it('捨てたあと、番が進む', () => {
+    const hand = Array.from({ length: 9 }, () => 'ticket-2');
+    const { state } = playTurn(ring, discarding(hand), diceSequence(1), plain);
+    expect(state.presidents[0]!.hand).toHaveLength(8);
+    expect(state.currentIndex).toBe(1);
+  });
+});
+
 describe('CPU の強さ', () => {
+  it('強いほど、近い目的地にもきっぷを使い、目的地から遠い社長も妨害する', () => {
+    const [weak, normal, strong] = CPU_LEVELS.map((level) => CPU_SETTINGS[level]);
+    expect(weak!.ticketDistance).toBeGreaterThan(normal!.ticketDistance);
+    expect(normal!.ticketDistance).toBeGreaterThan(strong!.ticketDistance);
+    expect(weak!.attackDistance).toBeLessThan(normal!.attackDistance);
+    expect(normal!.attackDistance).toBeLessThan(strong!.attackDistance);
+  });
+
+  it('強さによって、同じ手札でもカードを使うかどうかが変わる', () => {
+    // 目的地まで12マス。つよい CPU はきっぷを使い、よわい CPU はサイコロを振る。
+    const start = (level: CpuLevel): GameState => {
+      const state = newGame(cpuSetup(level, level), 0, ring);
+      return {
+        ...state,
+        destination: 'r12',
+        presidents: state.presidents.map((p) => ({ ...p, hand: [held('ticket-3')] })),
+      };
+    };
+    expect(chooseCommand(ring, start('weak'))).toEqual({ type: 'rollDice' });
+    expect(chooseCommand(ring, start('strong'))).toEqual({ type: 'useCard', index: 0 });
+  });
+
   it('3段階は同じ項目の表で、強いほど手元に残す金額が少なく、寄り道の幅が広く、クイズの正答率が高い', () => {
     const [weak, normal, strong] = CPU_LEVELS.map((level) => CPU_SETTINGS[level]);
     expect(Object.keys(weak!)).toEqual(Object.keys(strong!));
@@ -287,6 +585,8 @@ describe('CPU だけのゲーム', () => {
     expect([...seen]).toEqual(
       expect.arrayContaining(['rollDice', 'step', 'confirmMove', 'buyProperties', 'finishBuying']),
     );
+    // 同梱の盤面にはカードマスがあるので、手に入れたカードも使っている。
+    expect(seen).toContain('useCard');
     expect(Object.keys(state.owners).length).toBeGreaterThan(0);
   });
 
