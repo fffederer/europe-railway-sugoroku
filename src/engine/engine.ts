@@ -21,7 +21,7 @@ import {
 import {
   attachToFarthest,
   doMischief,
-  passOnMeeting,
+  meetAlongPath,
   type KoboldMoveCause,
   type MischiefOutcome,
 } from './kobold';
@@ -98,6 +98,8 @@ export type GameState = {
  * roll は今回の移動で進む歩数(サイコロなら目の合計)、faces は振ったサイコロの1個ずつの目(振っていなければ空)。
  * path は今回の移動で通ったマスの列。先頭は移動を始めたマス、末尾が今いるマス。
  * card は、この移動を始めるのに使ったカード。サイコロを振って始めた移動では null。
+ * koboldAtStart は、この移動を始めたときにコボルトが付いていた社長。1歩ごとに、ここから経路をたどって、
+ * コボルトの相手を決め直す。
  */
 export type MovingTurn = {
   phase: 'moving';
@@ -105,6 +107,7 @@ export type MovingTurn = {
   faces: number[];
   path: SquareId[];
   card: CardId | null;
+  koboldAtStart: number | null;
 };
 
 /**
@@ -219,8 +222,8 @@ export type GameEvent =
   | { type: 'destinationReached'; president: number; destination: SquareId }
   /**
    * コボルトが社長 to に付いた。from は、それまで付いていた社長(誰にも付いていなかったら null)。
-   * cause は理由: farthest は到着された目的地から最も遠かった、passed は付いていた社長が移動して重なったか、すれ違った、
-   * card は妖精おまかせカード。到着のときは、付いていた社長がまた最も遠ければ、from と to が同じになる。
+   * cause は理由(KoboldMoveCause)。passed と undone は、移動を確定する前の1歩ごとに返る。
+   * 到着のときは、付いていた社長がまた最も遠ければ、from と to が同じになる。
    */
   | { type: 'koboldMoved'; from: number | null; to: number; cause: KoboldMoveCause }
   /**
@@ -566,6 +569,7 @@ function rollDice(state: GameState, random: RandomSource): Result {
         faces,
         path: [currentPresident(state).position],
         card: null,
+        koboldAtStart: state.kobold,
       },
     },
     events: [{ type: 'diceRolled', value: face, faces }],
@@ -619,11 +623,14 @@ function useCard(
   events.push(...warped.events);
   // 使った社長が移動したら、止まったマスでの処理をしてから番を終える。
   const { position } = currentPresident(warped.state);
-  const finished =
-    position !== currentPresident(state).position
-      ? afterStop(board, warped.state, [position], currentPresident(state).money < 0, random)
-      : endTurn(board, warped.state, random);
-  return { state: finished.state, events: [...events, ...finished.events] };
+  if (position === currentPresident(state).position) {
+    const ended = endTurn(board, warped.state, random);
+    return { state: ended.state, events: [...events, ...ended.events] };
+  }
+  // 着いたマスにほかの社長がいれば、コボルトが移る。
+  const met = meetAlongPath(warped.state, warped.state.kobold, [position], 'passed');
+  const stopped = afterStop(board, met.state, currentPresident(state).money < 0, random);
+  return { state: stopped.state, events: [...events, ...met.events, ...stopped.events] };
 }
 
 /**
@@ -702,25 +709,30 @@ function step(board: Board, state: GameState, to: SquareId): Result {
   if (effect === 'undo') return undoStep(state, state.turn);
   if (effect !== 'advance') return rejected(state, effect);
   const from = headOf(state.turn);
-  const next: GameState = {
-    ...state,
-    turn: { ...state.turn, path: [...state.turn.path, to] },
-  };
+  const turn: MovingTurn = { ...state.turn, path: [...state.turn.path, to] };
+  // 進んだマスにほかの社長がいれば、移動を確定する前でも、コボルトが移る。
+  const met = meetOnTheWay({ ...state, turn }, turn, 'passed');
   return {
-    state: next,
-    events: [{ type: 'stepped', from, to, remaining: remainingSteps(next) }],
+    state: met.state,
+    events: [{ type: 'stepped', from, to, remaining: remainingIn(turn) }, ...met.events],
   };
 }
 
-/** 直前の1歩を取り消す。1歩以上進んでいるときだけ呼ぶ。 */
+/** 直前の1歩を取り消す。1歩以上進んでいるときだけ呼ぶ。その1歩でコボルトが移っていたら、元に戻る。 */
 function undoStep(state: GameState, turn: MovingTurn): Result {
   const from = headOf(turn);
   const to = turn.path[turn.path.length - 2]!;
-  const next: GameState = { ...state, turn: { ...turn, path: turn.path.slice(0, -1) } };
+  const undone: MovingTurn = { ...turn, path: turn.path.slice(0, -1) };
+  const met = meetOnTheWay({ ...state, turn: undone }, undone, 'undone');
   return {
-    state: next,
-    events: [{ type: 'stepUndone', from, to, remaining: remainingSteps(next) }],
+    state: met.state,
+    events: [{ type: 'stepUndone', from, to, remaining: remainingIn(undone) }, ...met.events],
   };
+}
+
+/** 移動中の経路(移動を始めたマスは数えない)から、コボルトの相手を決め直す。 */
+function meetOnTheWay(state: GameState, turn: MovingTurn, cause: KoboldMoveCause): Result {
+  return meetAlongPath(state, turn.koboldAtStart, turn.path.slice(1), cause);
 }
 
 function confirmMove(board: Board, state: GameState, random: RandomSource): Result {
@@ -731,9 +743,7 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
   const wasInDebt = currentPresident(state).money < 0;
-  // 移動を始めたマスは、経路に数えない。
-  const entered = state.turn.path.slice(1);
-  const stopped = afterStop(board, { ...state, presidents }, entered, wasInDebt, random);
+  const stopped = afterStop(board, { ...state, presidents }, wasInDebt, random);
   return {
     state: stopped.state,
     events: [{ type: 'moveConfirmed', president, from, to }, ...stopped.events],
@@ -744,14 +754,11 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
  * いまの番の社長が、いまいるマスに止まったときの処理。サイコロやきっぷで進んで止まったときと、
  * カードの効果で移動したときに行う。マスの効果を受け、目的地なら到着になり、
  * 手札を捨てる段階・物件を買う段階を経て、番が終わる。
- * entered は、この移動で入ったマス(入った順で、最後が止まったマス)。
- * コボルトが付いていれば、そこで最初に出会った社長に移る。
  * wasInDebt は、止まる前から借金があったか。
  */
 function afterStop(
   board: Board,
   state: GameState,
-  entered: SquareId[],
   wasInDebt: boolean,
   random: RandomSource,
 ): Result {
@@ -759,11 +766,7 @@ function afterStop(
   const to = currentPresident(state).position;
   const landed = landOnSquare(board, state, random);
   // 目的地に着いたら、先に援助金を受け取る。受け取った援助金で、その駅の物件を買える。
-  const reached = arriveAtDestination(board, landed.state, random);
-  // 到着でコボルトが最も遠い社長へ移っていれば、ここでは移らない。段階をまたいで経路を覚えずに済むよう、
-  // 移る判定は止まった時点で行う(悪さが起きる番の終わりまで、コボルトの相手はほかに影響しない)。
-  const passed = passOnMeeting(reached.state, entered);
-  const arrived = { state: passed.state, events: [...reached.events, ...passed.events] };
+  const arrived = arriveAtDestination(board, landed.state, random);
   const events: GameEvent[] = [...landed.events, ...arrived.events];
   // 手札が上限を超えたら、捨てる1枚を選んでから番を終える。
   // カードが手に入るのはカードマスだけで、駅ではないので、物件の購入の段階とは重ならない。

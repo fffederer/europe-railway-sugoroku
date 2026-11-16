@@ -24,8 +24,12 @@ import { pickOne, pickWeighted, type RandomSource } from './random';
  * 新しい種類の悪さは、MischiefEffect に種類を足し、MISCHIEFS に処理を足せば使える。
  */
 
-/** コボルトが付いた理由。 */
-export type KoboldMoveCause = 'farthest' | 'passed' | 'card';
+/**
+ * コボルトが付いた理由。farthest は到着された目的地から最も遠かった、
+ * passed は移動した社長がほかの社長と重なったか、すれ違った、
+ * undone は移動の1歩を取り消して、その1歩で移る前の社長に戻った、card は妖精おまかせカード。
+ */
+export type KoboldMoveCause = 'farthest' | 'passed' | 'undone' | 'card';
 
 /** コボルトを社長 to に付ける。 */
 export function moveKobold(state: GameState, to: number, cause: KoboldMoveCause): Result {
@@ -209,17 +213,31 @@ export function doMischief(board: Board, state: GameState, random: RandomSource)
 }
 
 /**
- * 付いている社長の移動で、コボルトが移る。いまの番の社長にコボルトが付いていて、
- * 移動で入ったマス(entered。入った順で、最後が止まったマス)にほかの社長がいれば、
- * 最初に重なったか、すれ違った社長に移る。同じマスに何人もいるときは、行動順の早い社長に移る。
- * 付いていない社長が、付いている社長とすれ違っても、移らない。
+ * いまの番の社長の移動で、コボルトが移る。before は移動の前に付いていた社長、
+ * entered は移動で入ったマス(入った順。移動を始めたマスは含まない)。入ったマスごとに、
+ * 動いた社長に付いていれば、そこにいるほかの社長に移り(何人もいるときは、行動順の早い社長)、
+ * そこにいる社長に付いていれば、動いた社長に移る。受け取ったコボルトを、その先のマスで移すこともある。
+ * 結果がいまの相手と違えば、cause を理由にして付け替える。
+ * 1歩ごとに経路の全体から決め直すので、1歩を取り消すと、その1歩で移ったコボルトは元に戻る。
  */
-export function passOnMeeting(state: GameState, entered: readonly SquareId[]): Result {
-  const holder = state.currentIndex;
-  if (state.kobold !== holder) return { state, events: [] };
+export function meetAlongPath(
+  state: GameState,
+  before: number | null,
+  entered: readonly SquareId[],
+  cause: KoboldMoveCause,
+): Result {
+  const mover = state.currentIndex;
+  let holder = before;
   for (const square of entered) {
-    const met = state.presidents.findIndex((p, i) => i !== holder && p.position === square);
-    if (met >= 0) return moveKobold(state, met, 'passed');
+    if (holder === null) break;
+    if (holder === mover) {
+      const met = state.presidents.findIndex((p, i) => i !== mover && p.position === square);
+      if (met >= 0) holder = met;
+    } else if (state.presidents[holder]!.position === square) {
+      holder = mover;
+    }
   }
-  return { state, events: [] };
+  return holder === null || holder === state.kobold
+    ? { state, events: [] }
+    : moveKobold(state, holder, cause);
 }

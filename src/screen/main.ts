@@ -629,6 +629,9 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
             : `${KOBOLD_ICON} 目的地から最も遠い${to}に、コボルトが付いた！`,
         ];
       }
+      if (event.cause === 'undone') {
+        return [`${KOBOLD_ICON} 1歩戻したので、コボルトは ${to}に戻った。`];
+      }
       const from = event.from === null ? '' : `${state.presidents[event.from]!.name}社長から `;
       return [`${KOBOLD_ICON} コボルトが ${from}${to}に移った！`];
     }
@@ -658,8 +661,11 @@ function describeMischief(
   const mischief = `${KOBOLD_ICON} コボルトの悪さ！ `;
   switch (outcome.kind) {
     case 'propertySold':
+      // 失う物件・カードの名前は、赤文字で目立たせる。
       return [
-        `${mischief}${name}の「${names.property(outcome.property)}」を ${formatMoney(outcome.price)} で勝手に売った。\n所持金は `,
+        `${mischief}${name}の`,
+        { text: `「${names.property(outcome.property)}」`, tone: 'loss' },
+        ` を ${formatMoney(outcome.price)} で勝手に売った。\n所持金は `,
         balancePart(outcome.money),
       ];
     case 'moneyTaken':
@@ -670,7 +676,11 @@ function describeMischief(
         balancePart(outcome.money),
       ];
     case 'cardDiscarded':
-      return [`${mischief}${name}の「${names.card(outcome.card)}」を捨ててしまった。`];
+      return [
+        `${mischief}${name}の`,
+        { text: `「${names.card(outcome.card)}」`, tone: 'loss' },
+        ' を捨ててしまった。',
+      ];
     case 'nothing':
       return [`${KOBOLD_ICON} コボルトは、${name}のそばで何もしなかった。`];
     case 'moneyFound':

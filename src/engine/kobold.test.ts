@@ -414,14 +414,93 @@ describe('コボルトの移り方', () => {
     expect(state.kobold).toBe(0);
   });
 
-  it('付いていない社長が、付いている社長とすれ違っても、重なっても、移らない', () => {
-    const { state } = play(
+  it('付いていない社長が、付いている社長のいるマスに止まると、止まった社長に移る', () => {
+    const { state, events } = play(
+      diceSequence(2),
+      [roll, step('A'), step('B'), confirm],
+      game(['S', 'C', 'B'], { kobold: 2 }),
+      board,
+    );
+    expect(state.kobold).toBe(0);
+    expect(events).toContainEqual({ type: 'koboldMoved', from: 2, to: 0, cause: 'passed' });
+  });
+
+  it('付いていない社長が、付いている社長とすれ違うと、すれ違った社長に移り、その番の終わりに悪さが起きる', () => {
+    const { state, events } = play(
+      valueSequence(0.2, 0),
+      [roll, step('A'), step('B'), confirm, { type: 'finishBuying' }],
+      game(['S', 'A', 'D'], { kobold: 1 }),
+      withMischiefs(NOTHING),
+    );
+    expect(state.kobold).toBe(0);
+    expect(mischiefs(events)).toEqual([
+      { type: 'koboldMischief', president: 0, outcome: { kind: 'nothing' } },
+    ]);
+  });
+
+  it('すれ違って受け取ったコボルトを、その先で出会った社長に移す', () => {
+    // 経路は S → A → B。A で社長1から受け取り、B にいる社長2に移す。
+    const { state, events } = play(
       diceSequence(2),
       [roll, step('A'), step('B'), confirm],
       game(['S', 'A', 'B'], { kobold: 1 }),
       board,
     );
+    expect(state.kobold).toBe(2);
+    expect(events.filter((e) => e.type === 'koboldMoved')).toEqual([
+      { type: 'koboldMoved', from: 1, to: 0, cause: 'passed' },
+      { type: 'koboldMoved', from: 0, to: 2, cause: 'passed' },
+    ]);
+  });
+
+  it('移動を確定する前でも、ほかの社長のいるマスへ進んだ時点で移る', () => {
+    const { state, events } = play(
+      diceSequence(2),
+      [roll, step('A')],
+      game(['S', 'A', 'D'], { kobold: 0 }),
+      board,
+    );
+    expect(state.turn.phase).toBe('moving');
     expect(state.kobold).toBe(1);
+    expect(events.slice(-2)).toEqual([
+      { type: 'stepped', from: 'S', to: 'A', remaining: 1 },
+      { type: 'koboldMoved', from: 0, to: 1, cause: 'passed' },
+    ]);
+  });
+
+  it('来た道を戻って1歩を取り消すと、その1歩で移ったコボルトも元に戻る', () => {
+    const { state, events } = play(
+      diceSequence(2),
+      [roll, step('A'), step('S')],
+      game(['S', 'A', 'D'], { kobold: 0 }),
+      board,
+    );
+    expect(state.kobold).toBe(0);
+    expect(events.slice(-2)).toEqual([
+      { type: 'stepUndone', from: 'A', to: 'S', remaining: 2 },
+      { type: 'koboldMoved', from: 1, to: 0, cause: 'undone' },
+    ]);
+  });
+
+  it('1歩を取り消しても、その前の歩で移ったコボルトは戻らない', () => {
+    // S → A(社長1に移す)→ B と進み、B への1歩だけを取り消す。
+    const { state } = play(
+      diceSequence(3),
+      [roll, step('A'), step('B'), step('A')],
+      game(['S', 'A', 'D'], { kobold: 0 }),
+      board,
+    );
+    expect(state.kobold).toBe(1);
+  });
+
+  it('付いていない社長が、カードの効果で移動した先に付いている社長がいると、移動した社長に移る', () => {
+    const { state } = play(
+      valueSequence(0.2),
+      [{ type: 'useCard', index: 0 }],
+      game(['S', 'D', 'B'], { kobold: 2 }, [{ hand: [{ card: 'nightTrain', remainingUses: 1 }] }]),
+      board,
+    );
+    expect(state.kobold).toBe(0);
   });
 
   it('移したあとの番の終わりには、悪さは起きない', () => {
