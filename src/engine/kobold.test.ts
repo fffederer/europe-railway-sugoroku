@@ -8,7 +8,7 @@ import {
   type Property,
   type Square,
 } from '../board/types';
-import type { GameSetup, GameState, President } from './engine';
+import { koboldOnTheWay, type GameSetup, type GameState, type President } from './engine';
 import { confirm, diceSequence, newGame, play, REMOTE_STATION, roll, step, valueSequence } from './testing';
 
 const property = (id: string, price: number): Property => ({
@@ -453,36 +453,35 @@ describe('コボルトの移り方', () => {
     ]);
   });
 
-  it('移動を確定する前でも、ほかの社長のいるマスへ進んだ時点で移る', () => {
-    const { state, events } = play(
-      diceSequence(2),
-      [roll, step('A')],
-      game(['S', 'A', 'D'], { kobold: 0 }),
-      board,
-    );
-    expect(state.turn.phase).toBe('moving');
-    expect(state.kobold).toBe(1);
-    expect(events.slice(-2)).toEqual([
-      { type: 'stepped', from: 'S', to: 'A', remaining: 1 },
+  it('移動を確定するまでは移らず、出来事も返らない。確定すると移る', () => {
+    const before = play(diceSequence(1), [roll, step('A')], game(['S', 'A', 'D'], { kobold: 0 }), board);
+    expect(before.state.kobold).toBe(0);
+    expect(before.events.some((e) => e.type === 'koboldMoved')).toBe(false);
+    const after = play(diceSequence(1), [confirm], before.state, board);
+    expect(after.state.kobold).toBe(1);
+    expect(after.events.slice(0, 2)).toEqual([
+      { type: 'moveConfirmed', president: 0, from: 'S', to: 'A' },
       { type: 'koboldMoved', from: 0, to: 1, cause: 'passed' },
     ]);
   });
 
-  it('来た道を戻って1歩を取り消すと、その1歩で移ったコボルトも元に戻る', () => {
+  it('移動中は、いまの経路で確定したら誰に付くかが分かる', () => {
+    const { state } = play(diceSequence(2), [roll, step('A')], game(['S', 'A', 'D'], { kobold: 0 }), board);
+    expect(koboldOnTheWay(state)).toBe(1);
+  });
+
+  it('来た道を戻って1歩を取り消すと、その1歩で移るはずだったコボルトは、元の社長のままになる', () => {
     const { state, events } = play(
       diceSequence(2),
       [roll, step('A'), step('S')],
       game(['S', 'A', 'D'], { kobold: 0 }),
       board,
     );
-    expect(state.kobold).toBe(0);
-    expect(events.slice(-2)).toEqual([
-      { type: 'stepUndone', from: 'A', to: 'S', remaining: 2 },
-      { type: 'koboldMoved', from: 1, to: 0, cause: 'undone' },
-    ]);
+    expect(koboldOnTheWay(state)).toBe(0);
+    expect(events.some((e) => e.type === 'koboldMoved')).toBe(false);
   });
 
-  it('1歩を取り消しても、その前の歩で移ったコボルトは戻らない', () => {
+  it('1歩を取り消しても、その前の歩で移る分は残る', () => {
     // S → A(社長1に移す)→ B と進み、B への1歩だけを取り消す。
     const { state } = play(
       diceSequence(3),
@@ -490,7 +489,12 @@ describe('コボルトの移り方', () => {
       game(['S', 'A', 'D'], { kobold: 0 }),
       board,
     );
-    expect(state.kobold).toBe(1);
+    expect(koboldOnTheWay(state)).toBe(1);
+  });
+
+  it('移動中でなければ、いま付いている社長がそのまま分かる', () => {
+    expect(koboldOnTheWay(game(['S', 'A', 'D'], { kobold: 2 }))).toBe(2);
+    expect(koboldOnTheWay(game(['S', 'A', 'D']))).toBeNull();
   });
 
   it('付いていない社長が、カードの効果で移動した先に付いている社長がいると、移動した社長に移る', () => {

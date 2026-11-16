@@ -26,10 +26,9 @@ import { pickOne, pickWeighted, type RandomSource } from './random';
 
 /**
  * コボルトが付いた理由。farthest は到着された目的地から最も遠かった、
- * passed は移動した社長がほかの社長と重なったか、すれ違った、
- * undone は移動の1歩を取り消して、その1歩で移る前の社長に戻った、card は妖精おまかせカード。
+ * passed は移動を確定した社長がほかの社長と重なったか、すれ違った、card は妖精おまかせカード。
  */
-export type KoboldMoveCause = 'farthest' | 'passed' | 'undone' | 'card';
+export type KoboldMoveCause = 'farthest' | 'passed' | 'card';
 
 /** コボルトを社長 to に付ける。 */
 export function moveKobold(state: GameState, to: number, cause: KoboldMoveCause): Result {
@@ -213,31 +212,38 @@ export function doMischief(board: Board, state: GameState, random: RandomSource)
 }
 
 /**
- * いまの番の社長の移動で、コボルトが移る。before は移動の前に付いていた社長、
- * entered は移動で入ったマス(入った順。移動を始めたマスは含まない)。入ったマスごとに、
- * 動いた社長に付いていれば、そこにいるほかの社長に移り(何人もいるときは、行動順の早い社長)、
+ * いまの番の社長が、マス entered(入った順。移動を始めたマスは含まない)に入ったとき、コボルトが移っていく相手の列。
+ * 入ったマスごとに、動いた社長に付いていれば、そこにいるほかの社長に移り(何人もいるときは、行動順の早い社長)、
  * そこにいる社長に付いていれば、動いた社長に移る。受け取ったコボルトを、その先のマスで移すこともある。
- * 結果がいまの相手と違えば、cause を理由にして付け替える。
- * 1歩ごとに経路の全体から決め直すので、1歩を取り消すと、その1歩で移ったコボルトは元に戻る。
+ * 一度も移らなければ空。
  */
-export function meetAlongPath(
-  state: GameState,
-  before: number | null,
-  entered: readonly SquareId[],
-  cause: KoboldMoveCause,
-): Result {
+export function koboldHops(state: GameState, entered: readonly SquareId[]): number[] {
   const mover = state.currentIndex;
-  let holder = before;
+  const hops: number[] = [];
+  let holder = state.kobold;
   for (const square of entered) {
     if (holder === null) break;
+    let next = holder;
     if (holder === mover) {
       const met = state.presidents.findIndex((p, i) => i !== mover && p.position === square);
-      if (met >= 0) holder = met;
+      if (met >= 0) next = met;
     } else if (state.presidents[holder]!.position === square) {
-      holder = mover;
+      next = mover;
     }
+    if (next !== holder) hops.push(next);
+    holder = next;
   }
-  return holder === null || holder === state.kobold
-    ? { state, events: [] }
-    : moveKobold(state, holder, cause);
+  return hops;
+}
+
+/** いまの番の社長が、マス entered に入る移動を確定して、コボルトが移る。移るたびに、出来事を1つ返す。 */
+export function meetAlongPath(state: GameState, entered: readonly SquareId[]): Result {
+  let next = state;
+  const events: GameEvent[] = [];
+  for (const to of koboldHops(state, entered)) {
+    const moved = moveKobold(next, to, 'passed');
+    next = moved.state;
+    events.push(...moved.events);
+  }
+  return { state: next, events };
 }

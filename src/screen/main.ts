@@ -10,6 +10,7 @@ import {
   currentSquare,
   distanceToDestination,
   isOver,
+  koboldOnTheWay,
   monopolistOf,
   remainingSteps,
   squareAmountCandidates,
@@ -629,9 +630,6 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
             : `${KOBOLD_ICON} 目的地から最も遠い${to}に、コボルトが付いた！`,
         ];
       }
-      if (event.cause === 'undone') {
-        return [`${KOBOLD_ICON} 1歩戻したので、コボルトは ${to}に戻った。`];
-      }
       const from = event.from === null ? '' : `${state.presidents[event.from]!.name}社長から `;
       return [`${KOBOLD_ICON} コボルトが ${from}${to}に移った！`];
     }
@@ -743,7 +741,9 @@ function renderOverlay(
   const here = pointOf(currentSquare(state));
 
   // 番でない社長は小さく描く。止まっているマスが見えるように上へずらし、同じマスにいる社長は横に並べる。
-  // コボルトが付いている社長の印には、コボルトを添える。
+  // コボルトが付いている社長の印には、コボルトを添える。移動中は、いまの経路で確定したら付く社長に添える
+  // (メッセージと右の一覧が変わるのは、移動を確定してから)。
+  const kobold = koboldOnTheWay(state);
   const waiting = new Map<SquareId, number[]>();
   state.presidents.forEach((president, index) => {
     if (!over && index === state.currentIndex) return;
@@ -757,14 +757,14 @@ function renderOverlay(
       const x = at.x + (i - (group.length - 1) / 2) * WAITING_TOKEN_SPACING;
       const y = at.y - WAITING_TOKEN_LIFT;
       overlay.append(
-        presidentToken(state.presidents[index]!, { x, y }, 'waiting', state.kobold === index),
+        presidentToken(state.presidents[index]!, { x, y }, 'waiting', kobold === index),
       );
     });
   }
   if (over) return;
 
   overlay.append(
-    presidentToken(currentPresident(state), here, 'current', state.kobold === state.currentIndex),
+    presidentToken(currentPresident(state), here, 'current', kobold === state.currentIndex),
   );
 
   // 社長のいるマスに札を出す。振る前は「サイコロを振る」、移動中は残り歩数、

@@ -182,7 +182,7 @@ export function cardUseProblem(
 /** いまの番の社長が、今いるマスから steps 歩の移動を始める。 */
 function startMoving(state: GameState, steps: number, faces: number[], card: CardId): GameState['turn'] {
   const { position } = state.presidents[state.currentIndex]!;
-  return { phase: 'moving', roll: steps, faces, path: [position], card, koboldAtStart: state.kobold };
+  return { phase: 'moving', roll: steps, faces, path: [position], card };
 }
 
 /** カードの効果を及ぼす。使えるかどうか(cardUseProblem)は、先に確かめておく。 */

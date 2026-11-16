@@ -21,6 +21,7 @@ import {
 import {
   attachToFarthest,
   doMischief,
+  koboldHops,
   meetAlongPath,
   type KoboldMoveCause,
   type MischiefOutcome,
@@ -98,8 +99,6 @@ export type GameState = {
  * roll は今回の移動で進む歩数(サイコロなら目の合計)、faces は振ったサイコロの1個ずつの目(振っていなければ空)。
  * path は今回の移動で通ったマスの列。先頭は移動を始めたマス、末尾が今いるマス。
  * card は、この移動を始めるのに使ったカード。サイコロを振って始めた移動では null。
- * koboldAtStart は、この移動を始めたときにコボルトが付いていた社長。1歩ごとに、ここから経路をたどって、
- * コボルトの相手を決め直す。
  */
 export type MovingTurn = {
   phase: 'moving';
@@ -107,7 +106,6 @@ export type MovingTurn = {
   faces: number[];
   path: SquareId[];
   card: CardId | null;
-  koboldAtStart: number | null;
 };
 
 /**
@@ -222,7 +220,7 @@ export type GameEvent =
   | { type: 'destinationReached'; president: number; destination: SquareId }
   /**
    * コボルトが社長 to に付いた。from は、それまで付いていた社長(誰にも付いていなかったら null)。
-   * cause は理由(KoboldMoveCause)。passed と undone は、移動を確定する前の1歩ごとに返る。
+   * cause は理由(KoboldMoveCause)。移動中のすれ違いで移るのは、移動を確定したとき。
    * 到着のときは、付いていた社長がまた最も遠ければ、from と to が同じになる。
    */
   | { type: 'koboldMoved'; from: number | null; to: number; cause: KoboldMoveCause }
@@ -402,6 +400,15 @@ export function distanceToDestination(board: Board, state: GameState, from: Squa
   return Infinity;
 }
 
+/**
+ * いまの経路で移動を確定したら、コボルトが付く社長(行動順での番号)。移動中でなければ、いま付いている社長。
+ * 移るのは確定したときなので、移動中に地図で見込みを示すのに使う。1歩を取り消せば、見込みも元に戻る。
+ */
+export function koboldOnTheWay(state: GameState): number | null {
+  if (state.turn.phase !== 'moving') return state.kobold;
+  return koboldHops(state, state.turn.path.slice(1)).at(-1) ?? state.kobold;
+}
+
 /** 物件の所有者(行動順での番号)。持ち主がいなければ null。 */
 export function ownerOf(state: GameState, property: PropertyId): number | null {
   return state.owners[property] ?? null;
@@ -569,7 +576,6 @@ function rollDice(state: GameState, random: RandomSource): Result {
         faces,
         path: [currentPresident(state).position],
         card: null,
-        koboldAtStart: state.kobold,
       },
     },
     events: [{ type: 'diceRolled', value: face, faces }],
@@ -628,7 +634,7 @@ function useCard(
     return { state: ended.state, events: [...events, ...ended.events] };
   }
   // 着いたマスにほかの社長がいれば、コボルトが移る。
-  const met = meetAlongPath(warped.state, warped.state.kobold, [position], 'passed');
+  const met = meetAlongPath(warped.state, [position]);
   const stopped = afterStop(board, met.state, currentPresident(state).money < 0, random);
   return { state: stopped.state, events: [...events, ...met.events, ...stopped.events] };
 }
@@ -709,30 +715,25 @@ function step(board: Board, state: GameState, to: SquareId): Result {
   if (effect === 'undo') return undoStep(state, state.turn);
   if (effect !== 'advance') return rejected(state, effect);
   const from = headOf(state.turn);
-  const turn: MovingTurn = { ...state.turn, path: [...state.turn.path, to] };
-  // 進んだマスにほかの社長がいれば、移動を確定する前でも、コボルトが移る。
-  const met = meetOnTheWay({ ...state, turn }, turn, 'passed');
+  const next: GameState = {
+    ...state,
+    turn: { ...state.turn, path: [...state.turn.path, to] },
+  };
   return {
-    state: met.state,
-    events: [{ type: 'stepped', from, to, remaining: remainingIn(turn) }, ...met.events],
+    state: next,
+    events: [{ type: 'stepped', from, to, remaining: remainingSteps(next) }],
   };
 }
 
-/** 直前の1歩を取り消す。1歩以上進んでいるときだけ呼ぶ。その1歩でコボルトが移っていたら、元に戻る。 */
+/** 直前の1歩を取り消す。1歩以上進んでいるときだけ呼ぶ。 */
 function undoStep(state: GameState, turn: MovingTurn): Result {
   const from = headOf(turn);
   const to = turn.path[turn.path.length - 2]!;
-  const undone: MovingTurn = { ...turn, path: turn.path.slice(0, -1) };
-  const met = meetOnTheWay({ ...state, turn: undone }, undone, 'undone');
+  const next: GameState = { ...state, turn: { ...turn, path: turn.path.slice(0, -1) } };
   return {
-    state: met.state,
-    events: [{ type: 'stepUndone', from, to, remaining: remainingIn(undone) }, ...met.events],
+    state: next,
+    events: [{ type: 'stepUndone', from, to, remaining: remainingSteps(next) }],
   };
-}
-
-/** 移動中の経路(移動を始めたマスは数えない)から、コボルトの相手を決め直す。 */
-function meetOnTheWay(state: GameState, turn: MovingTurn, cause: KoboldMoveCause): Result {
-  return meetAlongPath(state, turn.koboldAtStart, turn.path.slice(1), cause);
 }
 
 function confirmMove(board: Board, state: GameState, random: RandomSource): Result {
@@ -743,10 +744,12 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
   const wasInDebt = currentPresident(state).money < 0;
-  const stopped = afterStop(board, { ...state, presidents }, wasInDebt, random);
+  // 確定した経路(移動を始めたマスは数えない)で出会った社長と、コボルトが移る。
+  const met = meetAlongPath({ ...state, presidents }, state.turn.path.slice(1));
+  const stopped = afterStop(board, met.state, wasInDebt, random);
   return {
     state: stopped.state,
-    events: [{ type: 'moveConfirmed', president, from, to }, ...stopped.events],
+    events: [{ type: 'moveConfirmed', president, from, to }, ...met.events, ...stopped.events],
   };
 }
 
