@@ -2,19 +2,24 @@ import {
   MAN,
   type Board,
   type CardDefinition,
+  type CardId,
   type CardTarget,
   type Property,
   type PropertyId,
   type Square,
   type SquareId,
 } from '../board/types';
-import { cardDefinition, cardUseProblem } from '../engine/cards';
+import { cardDefinition, cardUseProblem, HAND_LIMIT } from '../engine/cards';
 import {
+  buyingPriceOf,
+  cardShopAt,
   currentPresident,
+  discountOf,
   distanceToDestination,
   ownerOf,
   propertiesOf,
   salePriceOf,
+  shopPriceOf,
   totalAssets,
   yearMultiplier,
   type Command,
@@ -53,6 +58,11 @@ export type CpuSettings = {
    * 妨害する距離(マス数)。目的地までがこのマス数以内で、自分より目的地に近い社長を、妨害のカードの相手にする。
    */
   attackDistance: number;
+  /**
+   * 売り場でそろえる手札の枚数。手札がこの枚数になるまで、カード売り場でカードを買う。
+   * 手札の上限より多くしても、上限までしか買わない。
+   */
+  shopHandSize: number;
 };
 
 /**
@@ -60,11 +70,33 @@ export type CpuSettings = {
  * 物件は総資産に定価で数えるので、手元に多く残すほど買う物件が減って弱くなる。
  * 寄り道の幅が広いほど、マイナスマスを避けて、物件を買える駅やプラスマスに止まれる。
  * きっぷを使う距離が短いほど、手札をためずに使って速く進み、妨害する距離が長いほど、早めに相手を止める。
+ * 売り場でそろえる手札が多いほど、使えるカードが手元にある。
  */
 export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
-  weak: { reserve: 10_000 * MAN, detour: 0, quizAccuracy: 0.3, ticketDistance: 15, attackDistance: 2 },
-  normal: { reserve: 5000 * MAN, detour: 2, quizAccuracy: 0.6, ticketDistance: 10, attackDistance: 4 },
-  strong: { reserve: 500 * MAN, detour: 4, quizAccuracy: 0.9, ticketDistance: 7, attackDistance: 6 },
+  weak: {
+    reserve: 10_000 * MAN,
+    detour: 0,
+    quizAccuracy: 0.3,
+    ticketDistance: 15,
+    attackDistance: 2,
+    shopHandSize: 2,
+  },
+  normal: {
+    reserve: 5000 * MAN,
+    detour: 2,
+    quizAccuracy: 0.6,
+    ticketDistance: 10,
+    attackDistance: 4,
+    shopHandSize: 4,
+  },
+  strong: {
+    reserve: 500 * MAN,
+    detour: 4,
+    quizAccuracy: 0.9,
+    ticketDistance: 7,
+    attackDistance: 6,
+    shopHandSize: 6,
+  },
 };
 
 /**
@@ -90,9 +122,10 @@ export function chooseCommand(
       return { type: 'sellProperties', properties: propertiesToSell(board, state) };
     case 'discarding':
       return { type: 'discardCard', index: cardToDiscard(board, state) };
-    case 'shopping':
-      // 売り場でカードを買う判断は、まだない(issue 14 で足す)。何も買わずに出る。
-      return { type: 'finishShopping' };
+    case 'shopping': {
+      const card = cardToBuy(board, state, settings);
+      return card === null ? { type: 'finishShopping' } : { type: 'buyCard', card };
+    }
     case 'gameOver':
       throw new Error('ゲームが終わっているので、CPU の出すコマンドはありません');
   }
@@ -110,7 +143,7 @@ type CardPlan = { rank: number; fit?: number; target?: number };
 /**
  * サイコロを振る代わりに使うカード。使うカードがなければ null。
  * 使う順は、目的地にちょうど届くマスきっぷ、債務免除、妖精おまかせ、休みにするカード、ふっとばし、徐行、
- * チャーター機、きっぷ・定期券、夜行列車、一斉夜行。きっぷ・定期券どうしは、進む数の見込みが
+ * 物件を割引で買うカード、チャーター機、きっぷ・定期券、夜行列車、一斉夜行。きっぷ・定期券どうしは、進む数の見込みが
  * 目的地までの距離にいちばん近いものを使い、ほかの同じ順のカードは、手札の先のものを使う。
  */
 function cardToUse(board: Board, state: GameState, settings: CpuSettings): Command | null {
@@ -160,6 +193,8 @@ type Situation = {
   unslowedThreats: number[];
   /** ほかの社長のうち、総資産のいちばん多い社長。 */
   richest: number | undefined;
+  /** いまいる駅に、percentOff(%)引きなら、手元に残す金額を割らずに買える物件があるか。 */
+  canBuyHere(percentOff: number): boolean;
 };
 
 function situationOf(board: Board, state: GameState, settings: CpuSettings): Situation {
@@ -206,6 +241,14 @@ function situationOf(board: Board, state: GameState, settings: CpuSettings): Sit
       .filter((rival) => rival.president.slow === null)
       .map((rival) => rival.index),
     richest: byAssets[0]?.index,
+    canBuyHere(percentOff) {
+      // 割引で買う段階になったものとして、買う物件を選んでみる。1件でも買えるかを見るだけなので、買える件数は決めない。
+      const buying: GameState = {
+        ...state,
+        turn: { phase: 'buying', discount: { percentOff, remaining: null } },
+      };
+      return propertiesToBuy(board, buying, settings).length > 0;
+    },
   };
 }
 
@@ -230,18 +273,18 @@ function planCard(definition: CardDefinition, situation: Situation): CardPlan | 
       return target === undefined ? null : { rank: 5, target };
     }
     case 'charter':
-      return situation.far && situation.distance > effect.range ? { rank: 6 } : null;
+      return situation.far && situation.distance > effect.range ? { rank: 7 } : null;
     case 'dice': {
       if (!situation.far) return null;
       // 進む数の見込みが、目的地までの距離からどれだけ外れるか。
       // サイコロ1個を振るより外れるカード(目的地を大きく通り過ぎるものなど)は使わない。
       const missBy = (dice: number): number =>
         Math.abs(dice * situation.perDie - situation.distance);
-      return missBy(effect.dice) < missBy(1) ? { rank: 7, fit: -missBy(effect.dice) } : null;
+      return missBy(effect.dice) < missBy(1) ? { rank: 8, fit: -missBy(effect.dice) } : null;
     }
     case 'discount':
-      // 物件を割引で買うカードを使う判断は、まだない(issue 14 で足す)。
-      return null;
+      // 移動をやめて買うので、妨害のあと、遠くへ進むカードの前に使う。割引の大きいカードを先に使う。
+      return situation.canBuyHere(effect.percentOff) ? { rank: 6, fit: effect.percentOff } : null;
   }
 }
 
@@ -258,10 +301,10 @@ function planWarp(target: CardTarget, situation: Situation): CardPlan | null {
       return threat === undefined ? null : { rank: 4 };
     case 'self':
       // 着く駅は抽選なので、確実に進めるきっぷがあれば、そちらを先に使う。
-      return worthMoving() ? { rank: 8 } : null;
+      return worthMoving() ? { rank: 9 } : null;
     case 'all':
       // ほかの社長も動かすので、自分がいちばん遠いときだけ。
-      return situation.farthest && worthMoving() ? { rank: 9 } : null;
+      return situation.farthest && worthMoving() ? { rank: 10 } : null;
   }
 }
 
@@ -368,20 +411,45 @@ function chooseRoute(board: Board, state: GameState, settings: CpuSettings): Rou
   return best.stop.routes[0]!;
 }
 
-/** 止まった駅で買う物件。使える金額の範囲で、収益率の高い順(同じなら価格の高い順)に選ぶ。 */
+/**
+ * いまいる駅で買う物件。使える金額の範囲で、収益率の高い順(同じなら価格の高い順)に選ぶ。
+ * 割引のカードで買う段階では、割引の価格で見積もる。買える件数が決まっているときは、
+ * 割引で浮く金額の大きい、定価の高い順に、その件数まで選ぶ。
+ */
 function propertiesToBuy(board: Board, state: GameState, settings: CpuSettings): PropertyId[] {
   const here = board.squares.find((s) => s.id === currentPresident(state).position);
-  const wanted = unownedAt(state, here).sort(
-    (a, b) => b.ratePercent - a.ratePercent || b.price - a.price,
+  const limit = discountOf(state)?.remaining ?? null;
+  const wanted = unownedAt(state, here).sort((a, b) =>
+    limit === null ? b.ratePercent - a.ratePercent || b.price - a.price : b.price - a.price,
   );
   let budget = budgetOf(board, state, settings);
   const chosen: PropertyId[] = [];
   for (const property of wanted) {
-    if (property.price > budget) continue;
-    budget -= property.price;
+    if (limit !== null && chosen.length >= limit) break;
+    const price = buyingPriceOf(state, property);
+    if (price > budget) continue;
+    budget -= price;
     chosen.push(property.id);
   }
   return chosen;
+}
+
+/**
+ * カード売り場で次に買うカード。買わずに出るなら null。
+ * 手札が、売り場でそろえる枚数(手札の上限まで)になるまで、手札にないカードのうち、
+ * 手元に残す金額を割らずに買えるものを、残す値打ちの高い順(同じなら売り場の並びの順)に買う。
+ */
+function cardToBuy(board: Board, state: GameState, settings: CpuSettings): CardId | null {
+  const { hand, position } = currentPresident(state);
+  if (hand.length >= Math.min(settings.shopHandSize, HAND_LIMIT)) return null;
+  const budget = budgetOf(board, state, settings);
+  let best: CardDefinition | null = null;
+  for (const sold of cardShopAt(board, position)) {
+    if (hand.some((held) => held.card === sold.id)) continue;
+    if (shopPriceOf(state, sold) > budget) continue;
+    if (!best || keepValueOf(sold) > keepValueOf(best)) best = sold;
+  }
+  return best?.id ?? null;
 }
 
 /**

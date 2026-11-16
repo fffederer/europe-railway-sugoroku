@@ -89,6 +89,7 @@ const plain: CpuSettings = {
   quizAccuracy: 0,
   ticketDistance: 10,
   attackDistance: 4,
+  shopHandSize: 2,
 };
 
 /** 番の社長(行動順の最初)を、決めた状態にしたゲーム。 */
@@ -511,10 +512,111 @@ describe('CPU が捨てるカード', () => {
   });
 });
 
+/**
+ * 売り場と割引のテスト用の盤面。環状の盤面(board)の H にカード売り場があり、
+ * マスきっぷ(100万円)、きっぷ(200万円)、ふっとばし(300万円)の順に並ぶ。
+ * 割引カードは1件だけ半額、見本市カードは何件でも2割引。
+ */
+const shopBoard: Board = {
+  ...board,
+  squares: board.squares.map((s) =>
+    s.id === 'H' ? { ...station('H'), cardShop: ['steps-2', 'ticket-2', 'blow'] } : s,
+  ),
+  cards: [
+    { ...card('steps-2', { kind: 'steps', steps: 2 }), price: 100 * MAN },
+    { ...card('ticket-2', { kind: 'dice', dice: 2 }), price: 200 * MAN },
+    { ...card('blow', { kind: 'warp', target: 'one' }), price: 300 * MAN },
+    card('discount', { kind: 'discount', percentOff: 50, limit: 1 }),
+    card('fair', { kind: 'discount', percentOff: 20 }),
+  ],
+};
+
 describe('CPU のカード売り場', () => {
-  it('売り場では、何も買わずに出る', () => {
-    const shopping = game({}, { turn: { phase: 'shopping' } });
-    expect(chooseCommand(board, shopping, plain)).toEqual({ type: 'finishShopping' });
+  /** 番の社長が、H の売り場にいる。 */
+  const shopping = (first: Partial<President> = {}): GameState =>
+    game({ position: 'H', ...first }, { turn: { phase: 'shopping' } });
+  const shop = (first: Partial<President>, settings: CpuSettings = plain) =>
+    playTurn(shopBoard, shopping(first), diceSequence(1), settings);
+  const buy = (id: string): Command => ({ type: 'buyCard', card: id });
+  const leave: Command = { type: 'finishShopping' };
+
+  it('手札が決めた枚数になるまで、残す値打ちの高いカードから買う', () => {
+    const { state, commands } = shop({});
+    expect(commands).toEqual([buy('blow'), buy('ticket-2'), leave]);
+    expect(state.presidents[0]!.hand.map((h) => h.card)).toEqual(['blow', 'ticket-2']);
+    expect(state.presidents[0]!.money).toBe(500 * MAN);
+  });
+
+  it('手元に残す金額を割るカードは、買わない', () => {
+    // 1000万円のうち 250万円まで使える: ふっとばし(300万円)は買えず、きっぷを買うと残りは 50万円。
+    const { commands } = shop({}, { ...plain, reserve: 750 * MAN });
+    expect(commands).toEqual([buy('ticket-2'), leave]);
+  });
+
+  it('手札にあるカードは、買わない', () => {
+    const { commands } = shop({ hand: [held('blow')] });
+    expect(commands).toEqual([buy('ticket-2'), leave]);
+  });
+
+  it('手札が決めた枚数あれば、何も買わずに出る', () => {
+    const { commands } = shop({ hand: [held('fair'), held('discount')] });
+    expect(commands).toEqual([leave]);
+  });
+
+  it('買えるカードがなければ、何も買わずに出る', () => {
+    expect(shop({ money: 50 * MAN }).commands).toEqual([leave]);
+  });
+
+  it('決めた枚数が手札の上限より多くても、上限を超えては買わない', () => {
+    const hand = Array.from({ length: 8 }, () => held('fair'));
+    expect(shop({ hand }, { ...plain, shopHandSize: 99 }).commands).toEqual([leave]);
+  });
+});
+
+describe('CPU の物件割引のカード', () => {
+  /** 番の社長が T にいる。T の物件は t1(400万円)と t2(800万円)。 */
+  const atT = (first: Partial<President>): GameState => game({ position: 'T', ...first });
+  const use = (first: Partial<President>, settings: CpuSettings = plain) =>
+    playTurn(shopBoard, atT(first), diceSequence(1), settings);
+
+  it('割引カードで、いちばん高い物件を半額で買う', () => {
+    // 500万円では、定価 800万円の t2 を買えないが、半額の 400万円なら買える。
+    const { state, commands } = use({ money: 500 * MAN, hand: [held('discount')] });
+    expect(commands).toEqual([
+      { type: 'useCard', index: 0 },
+      { type: 'buyProperties', properties: ['t2'] },
+    ]);
+    expect(ownerOf(state, 't2')).toBe(0);
+    expect(state.presidents[0]!.money).toBe(100 * MAN);
+  });
+
+  it('見本市カードで、買える物件を2割引でまとめて買う', () => {
+    // t1 は 320万円、t2 は 640万円になる。
+    const { state, commands } = use({ hand: [held('fair')] });
+    expect(commands.map((c) => c.type)).toEqual(['useCard', 'buyProperties', 'finishBuying']);
+    expect(propertiesOf(shopBoard, state, 0).map((p) => p.id)).toEqual(['t1', 't2']);
+    expect(state.presidents[0]!.money).toBe(40 * MAN);
+  });
+
+  it('割引カードと見本市カードの両方があれば、割引の大きいほうを先に使う', () => {
+    const state = atT({ hand: [held('fair'), held('discount')] });
+    expect(chooseCommand(shopBoard, state, plain)).toEqual({ type: 'useCard', index: 1 });
+  });
+
+  it('割引の価格でも、手元に残す金額を守る', () => {
+    // 500万円のうち 200万円まで使える: 半額で 200万円の t1 だけが買える。
+    const { state } = use({ money: 500 * MAN, hand: [held('discount')] }, { ...plain, reserve: 300 * MAN });
+    expect(propertiesOf(shopBoard, state, 0).map((p) => p.id)).toEqual(['t1']);
+  });
+
+  it('割引しても買える物件がなければ、使わない', () => {
+    const state = atT({ money: 100 * MAN, hand: [held('discount'), held('fair')] });
+    expect(chooseCommand(shopBoard, state, plain)).toEqual(rollDice);
+  });
+
+  it('持ち主のいない物件のない駅では、使わない', () => {
+    const state = game({ hand: [held('discount'), held('fair')] });
+    expect(chooseCommand(shopBoard, state, plain)).toEqual(rollDice);
   });
 });
 
@@ -525,6 +627,8 @@ describe('CPU の強さ', () => {
     expect(normal!.ticketDistance).toBeGreaterThan(strong!.ticketDistance);
     expect(weak!.attackDistance).toBeLessThan(normal!.attackDistance);
     expect(normal!.attackDistance).toBeLessThan(strong!.attackDistance);
+    expect(weak!.shopHandSize).toBeLessThan(normal!.shopHandSize);
+    expect(normal!.shopHandSize).toBeLessThan(strong!.shopHandSize);
   });
 
   it('強さによって、同じ手札でもカードを使うかどうかが変わる', () => {
@@ -594,6 +698,8 @@ describe('CPU だけのゲーム', () => {
     );
     // 同梱の盤面にはカードマスがあるので、手に入れたカードも使っている。
     expect(seen).toContain('useCard');
+    // カード売り場のある駅に止まって、カードを買っている。
+    expect(seen).toContain('buyCard');
     expect(Object.keys(state.owners).length).toBeGreaterThan(0);
   });
 
