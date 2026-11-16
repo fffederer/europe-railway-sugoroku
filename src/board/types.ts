@@ -73,10 +73,29 @@ export type SquareAmounts = {
 export type CardId = string;
 
 /**
- * カードの効果。kind ごとの処理は、エンジンの効果の表(engine/cards.ts)に登録する。
- * dice はサイコロを dice 個振って合計の数だけ進み、steps は steps マスちょうど進む。
+ * カードの効果が及ぶ社長。self は使った社長、one は使った社長が選んだほかの社長1人、
+ * others は使った社長以外の全員、all は全員。
  */
-export type CardEffect = { kind: 'dice'; dice: number } | { kind: 'steps'; steps: number };
+export type CardTarget = 'self' | 'one' | 'others' | 'all';
+
+/**
+ * カードの効果。kind ごとの処理は、エンジンの効果の表(engine/cards.ts)に登録する。
+ * - dice: サイコロを dice 個振って、合計の数だけ進む。
+ * - steps: steps マスちょうど進む。
+ * - warp: target の社長が、それぞれランダムな駅へ移動する。
+ * - charter: 使った社長が、目的地から range マス以内のランダムなマスへ移動する。
+ * - rest: target の社長を、months の範囲から抽選した月数だけ休みにする。月数は対象の全員で同じ。
+ * - slow: 選んだ社長1人のサイコロの目を、months か月の間、1〜maxFace にする。
+ * - clearDebt: 使った社長の借金を帳消しにする。借金がないときは使えない。
+ */
+export type CardEffect =
+  | { kind: 'dice'; dice: number }
+  | { kind: 'steps'; steps: number }
+  | { kind: 'warp'; target: CardTarget }
+  | { kind: 'charter'; range: number }
+  | { kind: 'rest'; target: 'one' | 'others'; months: { min: number; max: number } }
+  | { kind: 'slow'; months: number; maxFace: number }
+  | { kind: 'clearDebt' };
 
 /** カードの定義。遊びながら調整する数値(出やすさ、使える回数)を含む。 */
 export type CardDefinition = {
@@ -113,4 +132,21 @@ export function neighborsOf(board: Board, id: SquareId): SquareId[] {
     else if (link.b === id) result.push(link.a);
   }
   return result;
+}
+
+/** マス `from` から、路線をたどって range マス以内にあるマス(from 自身を含む)。盤面のマスの順に並ぶ。 */
+export function squaresWithin(board: Board, from: SquareId, range: number): SquareId[] {
+  const distances = new Map<SquareId, number>([[from, 0]]);
+  const queue = [from];
+  for (let head = 0; head < queue.length; head++) {
+    const id = queue[head]!;
+    const distance = distances.get(id)!;
+    if (distance >= range) continue;
+    for (const next of neighborsOf(board, id)) {
+      if (distances.has(next)) continue;
+      distances.set(next, distance + 1);
+      queue.push(next);
+    }
+  }
+  return board.squares.filter((s) => distances.has(s.id)).map((s) => s.id);
 }

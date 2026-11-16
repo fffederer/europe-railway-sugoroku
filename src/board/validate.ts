@@ -5,6 +5,7 @@ import {
   neighborsOf,
   type Board,
   type CardDefinition,
+  type CardEffect,
   type Property,
 } from './types';
 
@@ -154,18 +155,40 @@ function isSoundProperty(property: Property): boolean {
 
 const isPositiveInteger = (value: number): boolean => Number.isInteger(value) && value >= 1;
 
+/** 1以上の整数の範囲で、min ≦ max か。 */
+const isSoundRange = ({ min, max }: { min: number; max: number }): boolean =>
+  isPositiveInteger(min) && isPositiveInteger(max) && min <= max;
+
+/** 効果の数値(サイコロの数、進む歩数、マス数、月数、サイコロの目の上限)が、1以上の整数か。 */
+function isSoundEffect(effect: CardEffect): boolean {
+  switch (effect.kind) {
+    case 'dice':
+      return isPositiveInteger(effect.dice);
+    case 'steps':
+      return isPositiveInteger(effect.steps);
+    case 'charter':
+      return isPositiveInteger(effect.range);
+    case 'rest':
+      return isSoundRange(effect.months);
+    case 'slow':
+      return isPositiveInteger(effect.months) && isPositiveInteger(effect.maxFace);
+    case 'warp':
+    case 'clearDebt':
+      return true;
+  }
+}
+
 /**
- * ID・名前・効果の説明があり、出やすさが 0 以上の数で、効果の数値(サイコロの数、進む歩数)が1以上の整数、
+ * ID・名前・効果の説明があり、出やすさが 0 以上の数で、効果の数値が1以上の整数、
  * 使える回数の範囲があるなら1以上の整数で min ≦ max か。
  */
 function isSoundCard(card: CardDefinition): boolean {
   const { id, name, description, effect, uses, weight } = card;
-  const amount = effect.kind === 'dice' ? effect.dice : effect.steps;
   return (
     [id, name, description].every((text) => text.trim() !== '') &&
     Number.isFinite(weight) &&
     weight >= 0 &&
-    isPositiveInteger(amount) &&
-    (!uses || (isPositiveInteger(uses.min) && isPositiveInteger(uses.max) && uses.min <= uses.max))
+    isSoundEffect(effect) &&
+    (!uses || isSoundRange(uses))
   );
 }

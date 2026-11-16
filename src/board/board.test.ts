@@ -220,6 +220,18 @@ describe('カードの定義の検証', () => {
     expect(validateBoard(withCards(card, pass, steps))).toEqual([]);
   });
 
+  it('遠距離移動と妨害のカードも、数値に問題がなければ、何も報告しない', () => {
+    const effects: CardDefinition['effect'][] = [
+      { kind: 'warp', target: 'all' },
+      { kind: 'charter', range: 3 },
+      { kind: 'rest', target: 'others', months: { min: 3, max: 5 } },
+      { kind: 'slow', months: 3, maxFace: 3 },
+      { kind: 'clearDebt' },
+    ];
+    const cards = effects.map((effect, i) => ({ ...card, id: `e${i}`, effect }));
+    expect(validateBoard(withCards(...cards))).toEqual([]);
+  });
+
   it('同じ ID のカードが2つあると報告する', () => {
     expect(validateBoard(withCards(card, card))).toEqual([{ code: 'duplicateCardId', subject: 'k1' }]);
   });
@@ -232,6 +244,11 @@ describe('カードの定義の検証', () => {
     ['サイコロの数が 0', { effect: { kind: 'dice', dice: 0 } }],
     ['サイコロの数が整数でない', { effect: { kind: 'dice', dice: 2.5 } }],
     ['進む歩数が 0', { effect: { kind: 'steps', steps: 0 } }],
+    ['目的地からのマス数が 0', { effect: { kind: 'charter', range: 0 } }],
+    ['休みの月数が 0', { effect: { kind: 'rest', target: 'one', months: { min: 0, max: 5 } } }],
+    ['休みの月数の範囲が逆', { effect: { kind: 'rest', target: 'one', months: { min: 5, max: 3 } } }],
+    ['徐行の月数が 0', { effect: { kind: 'slow', months: 0, maxFace: 3 } }],
+    ['徐行のサイコロの目の上限が 0', { effect: { kind: 'slow', months: 3, maxFace: 0 } }],
     ['使える回数が 0', { uses: { min: 0, max: 3 } }],
     ['使える回数の範囲が逆', { uses: { min: 7, max: 5 } }],
     ['使える回数が整数でない', { uses: { min: 5, max: 6.5 } }],
@@ -356,8 +373,35 @@ describe('同梱の盤面データ', () => {
     );
   });
 
-  it('カードは14種で、どれもカードマスで出る', () => {
-    expect(board.cards).toHaveLength(14);
+  it('遠距離移動・妨害・お金のカードが9種ある', () => {
+    const others = board.cards.filter((c) => c.effect.kind !== 'dice' && c.effect.kind !== 'steps');
+    expect(others.map((c) => [c.name, c.effect])).toEqual([
+      ['夜行列車カード', { kind: 'warp', target: 'self' }],
+      ['一斉夜行カード', { kind: 'warp', target: 'all' }],
+      ['チャーター機カード', { kind: 'charter', range: 3 }],
+      ['信号故障カード', { kind: 'rest', target: 'one', months: { min: 3, max: 5 } }],
+      ['全線運休カード', { kind: 'rest', target: 'others', months: { min: 3, max: 5 } }],
+      ['徐行カード', { kind: 'slow', months: 3, maxFace: 3 }],
+      ['ふっとばしカード', { kind: 'warp', target: 'one' }],
+      ['一斉ふっとばしカード', { kind: 'warp', target: 'others' }],
+      ['債務免除カード', { kind: 'clearDebt' }],
+    ]);
+  });
+
+  it('信号故障・全線運休・チャーター機・夜行列車・一斉夜行・債務免除は、カードマスで低い確率で出る', () => {
+    const total = board.cards.reduce((sum, c) => sum + c.weight, 0);
+    const rare = ['信号故障', '全線運休', 'チャーター機', '夜行列車', '一斉夜行', '債務免除'].map(
+      (name) => board.cards.find((c) => c.name === `${name}カード`)!,
+    );
+    for (const c of rare) {
+      expect(c.weight).toBeGreaterThan(0);
+      // どれも、出る確率は 2% 以下。
+      expect(c.weight / total).toBeLessThanOrEqual(0.02);
+    }
+  });
+
+  it('カードは23種で、どれもカードマスで出る', () => {
+    expect(board.cards).toHaveLength(23);
     expect(board.cards.every((c) => c.weight > 0)).toBe(true);
   });
 });

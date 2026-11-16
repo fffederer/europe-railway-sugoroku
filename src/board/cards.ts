@@ -45,4 +45,84 @@ const fixedSteps: CardDefinition[] = FIXED_STEPS.map((steps) => ({
   weight: FIXED_STEPS_WEIGHT,
 }));
 
-export const BUNDLED_CARDS: CardDefinition[] = [...tickets, ...passes, ...fixedSteps];
+/** 休みの月数の範囲。使うたびに、この中から抽選する。 */
+const REST_MONTHS = { min: 3, max: 5 };
+
+/** チャーター機カードで着くマスの、目的地からのマス数の上限。 */
+const CHARTER_RANGE = 3;
+
+/** 徐行の月数と、その間のサイコロの目の上限。 */
+const SLOW = { months: 3, maxFace: 3 };
+
+/**
+ * 遠距離移動・妨害・お金のカード。
+ * 夜行列車・一斉夜行・チャーター機・信号故障・全線運休・債務免除は、カードマスで低い確率で出る。
+ * 5か月の休みは非常に強いので、信号故障カードと全線運休カードの出やすさは、特に低く保つ。
+ */
+const specials: CardDefinition[] = [
+  {
+    id: 'night-train',
+    name: '夜行列車カード',
+    description: 'どこかの駅へ、ランダムに移動する。着いた駅に止まる。',
+    effect: { kind: 'warp', target: 'self' },
+    weight: 1.5,
+  },
+  {
+    id: 'night-train-all',
+    name: '一斉夜行カード',
+    description: '全社長が、それぞれ、どこかの駅へランダムに移動する。',
+    effect: { kind: 'warp', target: 'all' },
+    weight: 1,
+  },
+  {
+    id: 'charter',
+    name: 'チャーター機カード',
+    description: `目的地から${CHARTER_RANGE}マス以内のどこかのマスへ、ランダムに移動する。着いたマスに止まる。`,
+    effect: { kind: 'charter', range: CHARTER_RANGE },
+    weight: 1,
+  },
+  {
+    id: 'signal-failure',
+    name: '信号故障カード',
+    description: `選んだ社長1人を、${REST_MONTHS.min}〜${REST_MONTHS.max}か月休みにする。`,
+    effect: { kind: 'rest', target: 'one', months: REST_MONTHS },
+    weight: 1,
+  },
+  {
+    id: 'suspension',
+    name: '全線運休カード',
+    description: `自分以外の全社長を、同じ月数だけ、${REST_MONTHS.min}〜${REST_MONTHS.max}か月休みにする。`,
+    effect: { kind: 'rest', target: 'others', months: REST_MONTHS },
+    weight: 0.5,
+  },
+  {
+    id: 'slow',
+    name: '徐行カード',
+    description: `選んだ社長1人のサイコロの目を、${SLOW.months}か月の間、最大${SLOW.maxFace}にする。`,
+    effect: { kind: 'slow', ...SLOW },
+    weight: 3,
+  },
+  {
+    id: 'blow',
+    name: 'ふっとばしカード',
+    description: '選んだ社長1人を、どこかの駅へランダムに移動させる。',
+    effect: { kind: 'warp', target: 'one' },
+    weight: 3,
+  },
+  {
+    id: 'blow-all',
+    name: '一斉ふっとばしカード',
+    description: '自分以外の全社長を、それぞれ、どこかの駅へランダムに移動させる。',
+    effect: { kind: 'warp', target: 'others' },
+    weight: 2,
+  },
+  {
+    id: 'debt-relief',
+    name: '債務免除カード',
+    description: '自分の借金を帳消しにする。借金がないときは使えない。',
+    effect: { kind: 'clearDebt' },
+    weight: 1,
+  },
+];
+
+export const BUNDLED_CARDS: CardDefinition[] = [...tickets, ...passes, ...fixedSteps, ...specials];

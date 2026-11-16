@@ -9,7 +9,15 @@ import {
   type SquareId,
   type StationSquare,
 } from '../board/types';
-import { applyCardEffect, cardDefinition, drawCard, HAND_LIMIT, type HeldCard } from './cards';
+import {
+  applyCardEffect,
+  cardDefinition,
+  cardUseProblem,
+  drawCard,
+  HAND_LIMIT,
+  type HeldCard,
+  type Warp,
+} from './cards';
 import { rollFaces, type RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
@@ -54,6 +62,10 @@ export type President = {
   money: number;
   /** 手札。手に入れた順に並ぶ。 */
   hand: HeldCard[];
+  /** 休みの残りの月数。休みでなければ 0。休みの社長は、番が来ても行動できず、月数が1つ減る。 */
+  restMonths: number;
+  /** 徐行: サイコロの目が 1〜maxFace になる。months は残りの月数で、番が終わるたびに1つ減る。徐行でなければ null。 */
+  slow: { months: number; maxFace: number } | null;
 };
 
 /** ゲーム状態。丸ごとシリアライズできる値で、乱数源の状態も含む。 */
@@ -114,13 +126,16 @@ export type Command =
    * 1件でも売れないものがあれば、どれも売らない。
    */
   | { type: 'sellProperties'; properties: PropertyId[] }
-  /** サイコロを振る代わりに、手札のカードを1枚使う。index は手札の中の番号(0始まり)。 */
-  | { type: 'useCard'; index: number }
+  /**
+   * サイコロを振る代わりに、手札のカードを1枚使う。index は手札の中の番号(0始まり)。
+   * target は、対象の社長を選ぶカードで選んだ社長(行動順での番号)。
+   */
+  | { type: 'useCard'; index: number; target?: number }
   /** 手札が上限を超えたとき、手札のカードを1枚捨てる。index は手札の中の番号(0始まり)。 */
   | { type: 'discardCard'; index: number };
 
 /** 所持金が増減した理由。 */
-export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward';
+export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward' | 'debtCleared';
 
 export type RejectionReason =
   | 'alreadyRolled'
@@ -140,6 +155,9 @@ export type RejectionReason =
   | 'tooManySelected'
   | 'cardUsedThisMonth'
   | 'noSuchCard'
+  | 'targetRequired'
+  | 'invalidTarget'
+  | 'noDebt'
   | 'discarding'
   | 'notDiscarding'
   | 'gameOver';
@@ -155,6 +173,14 @@ export type GameEvent =
   | { type: 'cardDiscarded'; president: number; card: CardId }
   /** 社長がカードを使った。usedUp は、使い切って手札からなくなったか。続けて、カードの効果の出来事が返る。 */
   | { type: 'cardUsed'; president: number; card: CardId; usedUp: boolean }
+  /** 社長が、カードの効果で from から to へ移動した。 */
+  | { type: 'presidentMoved'; president: number; from: SquareId; to: SquareId }
+  /** 社長が休みになった。months は休みの残りの月数。 */
+  | { type: 'restStarted'; president: number; months: number }
+  /** 休みの社長の番が飛ばされた。remaining は休みの残りの月数。 */
+  | { type: 'turnSkipped'; president: number; remaining: number }
+  /** 社長が徐行になった。months か月の間、サイコロの目が 1〜maxFace になる。 */
+  | { type: 'slowStarted'; president: number; months: number; maxFace: number }
   | { type: 'stepped'; from: SquareId; to: SquareId; remaining: number }
   | { type: 'stepUndone'; from: SquareId; to: SquareId; remaining: number }
   /** president は行動順での番号(0始まり)。 */
@@ -176,8 +202,9 @@ export type GameEvent =
   /** 社長が借金になった番に、売る物件がないまま借金を持ち越した。money はいまの所持金(負)。 */
   | { type: 'debtCarried'; president: number; money: number }
   /**
-   * 社長が目的地に出目ぴったりで止まり、到着した。続けて援助金の moneyChanged が返る。
-   * 次の目的地の destinationChosen は、その駅での物件の購入を終えたときに返る。
+   * 社長が目的地に出目ぴったりで止まるか、カードの効果で移動して、到着した。続けて援助金の moneyChanged が返る。
+   * 次の目的地の destinationChosen は、番の社長ならその駅での物件の購入を終えたときに、
+   * 番でない社長(カードの効果で移動した)ならすぐに返る。
    */
   | { type: 'destinationReached'; president: number; destination: SquareId }
   /** 次の目的地が決まった。 */
@@ -234,6 +261,8 @@ export function startGame(
     position: board.startStationId,
     money: INITIAL_MONEY,
     hand: [],
+    restMonths: 0,
+    slow: null,
   }));
   const destination = drawDestination(board, board.startStationId, random, order.rngState);
   return {
@@ -484,7 +513,7 @@ export function applyCommand(
     case 'rollDice':
       return rollDice(state, random);
     case 'useCard':
-      return useCard(board, state, command.index, random);
+      return useCard(board, state, command.index, command.target ?? null, random);
     case 'discardCard':
       return rejected(state, 'notDiscarding');
     case 'step':
@@ -512,7 +541,8 @@ function actionTaken(state: GameState): RejectionReason | null {
 function rollDice(state: GameState, random: RandomSource): Result {
   const taken = actionTaken(state);
   if (taken) return rejected(state, taken);
-  const { faces, rngState } = rollFaces(1, random, state.rngState);
+  const maxFace = currentPresident(state).slow?.maxFace;
+  const { faces, rngState } = rollFaces(1, random, state.rngState, maxFace);
   const face = faces[0]!;
   return {
     state: {
@@ -542,8 +572,15 @@ function withHand(state: GameState, hand: HeldCard[]): GameState {
 /**
  * いまの番の社長が、サイコロを振る代わりに手札のカードを1枚使う。
  * 使える回数を1つ減らし、使い切ったカードは手札からなくなる。効果は、カードの効果の表が及ぼす。
+ * 移動を始めるカード(きっぷなど)でなければ、効果のあとで番が終わる。
  */
-function useCard(board: Board, state: GameState, index: number, random: RandomSource): Result {
+function useCard(
+  board: Board,
+  state: GameState,
+  index: number,
+  target: number | null,
+  random: RandomSource,
+): Result {
   const taken = actionTaken(state);
   if (taken) return rejected(state, taken);
   const president = state.currentIndex;
@@ -551,6 +588,8 @@ function useCard(board: Board, state: GameState, index: number, random: RandomSo
   const held = hand[index];
   const definition = held && cardDefinition(board, held.card);
   if (!held || !definition) return rejected(state, 'noSuchCard');
+  const problem = cardUseProblem(state, definition, target);
+  if (problem) return rejected(state, problem);
   const usedUp = held.remainingUses <= 1;
   const used = withHand(
     state,
@@ -558,11 +597,53 @@ function useCard(board: Board, state: GameState, index: number, random: RandomSo
       ? hand.filter((_, i) => i !== index)
       : hand.map((h, i) => (i === index ? { ...h, remainingUses: h.remainingUses - 1 } : h)),
   );
-  const effect = applyCardEffect(used, definition, random);
-  return {
-    state: effect.state,
-    events: [{ type: 'cardUsed', president, card: held.card, usedUp }, ...effect.events],
-  };
+  const effect = applyCardEffect(used, definition, { board, target, random });
+  const events: GameEvent[] = [
+    { type: 'cardUsed', president, card: held.card, usedUp },
+    ...effect.events,
+  ];
+  if (effect.state.turn.phase === 'moving') return { state: effect.state, events };
+  const warped = warpPresidents(board, effect.state, effect.warps ?? [], random);
+  events.push(...warped.events);
+  // 使った社長が移動したら、止まったマスでの処理をしてから番を終える。
+  const finished =
+    currentPresident(warped.state).position !== currentPresident(state).position
+      ? afterStop(board, warped.state, currentPresident(state).money < 0, random)
+      : endTurn(board, warped.state);
+  return { state: finished.state, events: [...events, ...finished.events] };
+}
+
+/**
+ * カードの効果で、社長を順に、候補から抽選したマスへ移動させる。
+ * 番でない社長が偶然目的地に着いたら、その社長の到着として援助金を渡し、すぐに次の目的地を抽選する。
+ * 番の社長の到着は、止まったマスでの処理(afterStop)で扱う。
+ */
+function warpPresidents(
+  board: Board,
+  state: GameState,
+  warps: Warp[],
+  random: RandomSource,
+): Result {
+  let next = state;
+  const events: GameEvent[] = [];
+  for (const { president, candidates } of warps) {
+    if (candidates.length === 0) continue;
+    const drawn = pickOne(candidates, random, next.rngState);
+    const from = next.presidents[president]!.position;
+    const to = drawn.item;
+    next = {
+      ...next,
+      rngState: drawn.rngState,
+      presidents: next.presidents.map((p, i) => (i === president ? { ...p, position: to } : p)),
+    };
+    events.push({ type: 'presidentMoved', president, from, to });
+    if (president === next.currentIndex || to !== next.destination) continue;
+    const arrived = arriveAtDestination(board, next, president);
+    const chosen = drawNextDestination(board, arrived.state, random);
+    next = chosen.state;
+    events.push(...arrived.events, ...chosen.events);
+  }
+  return { state: next, events };
 }
 
 /** 手札が上限を超えたいまの番の社長が、カードを1枚捨てる。捨てると番が進む。 */
@@ -636,14 +717,32 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
   const from = currentPresident(state).position;
   const to = headOf(state.turn);
   const presidents = state.presidents.map((p, i) => (i === president ? { ...p, position: to } : p));
-  const landed = landOnSquare(board, { ...state, presidents }, random);
+  const wasInDebt = currentPresident(state).money < 0;
+  const stopped = afterStop(board, { ...state, presidents }, wasInDebt, random);
+  return {
+    state: stopped.state,
+    events: [{ type: 'moveConfirmed', president, from, to }, ...stopped.events],
+  };
+}
+
+/**
+ * いまの番の社長が、いまいるマスに止まったときの処理。サイコロやきっぷで進んで止まったときと、
+ * カードの効果で移動したときに行う。マスの効果を受け、目的地なら到着になり、
+ * 手札を捨てる段階・物件を買う段階を経て、番が終わる。
+ * wasInDebt は、止まる前から借金があったか。
+ */
+function afterStop(
+  board: Board,
+  state: GameState,
+  wasInDebt: boolean,
+  random: RandomSource,
+): Result {
+  const president = state.currentIndex;
+  const to = currentPresident(state).position;
+  const landed = landOnSquare(board, state, random);
   // 目的地に着いたら、先に援助金を受け取る。受け取った援助金で、その駅の物件を買える。
   const arrived = arriveAtDestination(board, landed.state);
-  const events: GameEvent[] = [
-    { type: 'moveConfirmed', president, from, to },
-    ...landed.events,
-    ...arrived.events,
-  ];
+  const events: GameEvent[] = [...landed.events, ...arrived.events];
   // 手札が上限を超えたら、捨てる1枚を選んでから番を終える。
   // カードが手に入るのはカードマスだけで、駅ではないので、物件の購入の段階とは重ならない。
   if (currentPresident(arrived.state).hand.length > HAND_LIMIT) {
@@ -659,7 +758,6 @@ function confirmMove(board: Board, state: GameState, random: RandomSource): Resu
       events: [...events, { type: 'propertiesOffered', president, station: to }],
     };
   }
-  const wasInDebt = currentPresident(state).money < 0;
   const finished = finishStop(board, arrived.state, random, !wasInDebt);
   return { state: finished.state, events: [...events, ...finished.events] };
 }
@@ -817,10 +915,14 @@ function adjustForYear(board: Board, state: GameState, amount: number): number {
   return Math.round((amount * yearMultiplier(board, state)) / MONEY_UNIT) * MONEY_UNIT;
 }
 
-/** いまの番の社長の所持金を amount だけ増減する(減らすときは負)。 */
-function changeMoney(state: GameState, cause: MoneyCause, amount: number): Result {
-  const president = state.currentIndex;
-  const money = currentPresident(state).money + amount;
+/** 社長(省くと、いまの番の社長)の所持金を amount だけ増減する(減らすときは負)。 */
+function changeMoney(
+  state: GameState,
+  cause: MoneyCause,
+  amount: number,
+  president = state.currentIndex,
+): Result {
+  const money = state.presidents[president]!.money + amount;
   return {
     state: {
       ...state,
@@ -868,28 +970,37 @@ function isAtDestination(state: GameState): boolean {
 }
 
 /**
- * いまの番の社長が止まったマスが目的地なら、到着になり、
+ * 社長(省くと、いまの番の社長)が止まったマスが目的地なら、到着になり、
  * 援助金(基準額に年数の補正値を掛けた額)を受け取る。
  */
-function arriveAtDestination(board: Board, state: GameState): Result {
-  if (!isAtDestination(state)) return { state, events: [] };
+function arriveAtDestination(
+  board: Board,
+  state: GameState,
+  president = state.currentIndex,
+): Result {
+  if (state.presidents[president]!.position !== state.destination) return { state, events: [] };
   const rewarded = changeMoney(
     state,
     'destinationReward',
     adjustForYear(board, state, DESTINATION_REWARD_BASE),
+    president,
   );
   return {
     state: rewarded.state,
     events: [
-      { type: 'destinationReached', president: state.currentIndex, destination: state.destination },
+      { type: 'destinationReached', president, destination: state.destination },
       ...rewarded.events,
     ],
   };
 }
 
-/** いまの番の社長が目的地に着いていたら、到着した目的地を除く全駅から次の目的地を抽選する。 */
+/** いまの番の社長が目的地に着いていたら、次の目的地を抽選する。 */
 function chooseNextDestination(board: Board, state: GameState, random: RandomSource): Result {
-  if (!isAtDestination(state)) return { state, events: [] };
+  return isAtDestination(state) ? drawNextDestination(board, state, random) : { state, events: [] };
+}
+
+/** 到着した目的地を除く全駅から、次の目的地を抽選する。 */
+function drawNextDestination(board: Board, state: GameState, random: RandomSource): Result {
   const next = drawDestination(board, state.destination, random, state.rngState);
   return {
     state: { ...state, rngState: next.rngState, destination: next.id },
@@ -898,10 +1009,51 @@ function chooseNextDestination(board: Board, state: GameState, random: RandomSou
 }
 
 /**
- * 番を次の社長へ移す。全社長が行動し終えていたら月を進める。
- * 3月の終わりには決算を行い、設定した年数の3月が終わっていたらゲームを終える。
+ * いまの番を終えて、次に行動できる社長の番にする。
+ * 番を終えた社長が徐行なら、残りの月数を1つ減らす(休みで番が飛ばされたときも、月が過ぎたものとして減らす)。
+ * 休みの社長は、番が来ても行動できず、休みの残りの月数が1つ減って、番が飛ばされる。
  */
 function endTurn(board: Board, state: GameState): Result {
+  const advanced = advanceTurn(board, passSlowMonth(state));
+  const president = advanced.state.currentIndex;
+  const { restMonths } = currentPresident(advanced.state);
+  if (isOver(advanced.state) || restMonths <= 0) return advanced;
+  const remaining = restMonths - 1;
+  const skipped = endTurn(board, {
+    ...advanced.state,
+    presidents: advanced.state.presidents.map((p, i) =>
+      i === president ? { ...p, restMonths: remaining } : p,
+    ),
+  });
+  return {
+    state: skipped.state,
+    events: [
+      // 番が始まった出来事(最後の1つ)の代わりに、番が飛ばされた出来事を返す。
+      ...advanced.events.slice(0, -1),
+      { type: 'turnSkipped', president, remaining },
+      ...skipped.events,
+    ],
+  };
+}
+
+/** いまの番の社長が徐行なら、残りの月数を1つ減らす。0 になったら、もとに戻る。 */
+function passSlowMonth(state: GameState): GameState {
+  const president = state.currentIndex;
+  const { slow } = currentPresident(state);
+  if (!slow) return state;
+  const next = slow.months > 1 ? { ...slow, months: slow.months - 1 } : null;
+  return {
+    ...state,
+    presidents: state.presidents.map((p, i) => (i === president ? { ...p, slow: next } : p)),
+  };
+}
+
+/**
+ * 番を次の社長へ移す。全社長が行動し終えていたら月を進める。
+ * 3月の終わりには決算を行い、設定した年数の3月が終わっていたらゲームを終える。
+ * ゲームが終わらなければ、最後の出来事は turnStarted。
+ */
+function advanceTurn(board: Board, state: GameState): Result {
   const awaitingRoll: Turn = { phase: 'awaitingRoll' };
   if (state.currentIndex + 1 < state.presidents.length) {
     const currentIndex = state.currentIndex + 1;

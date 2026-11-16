@@ -1,5 +1,13 @@
-import type { Board, CardDefinition, CardEffect, CardId } from '../board/types';
-import type { GameState, Result } from './engine';
+import {
+  squaresWithin,
+  type Board,
+  type CardDefinition,
+  type CardEffect,
+  type CardId,
+  type CardTarget,
+  type SquareId,
+} from '../board/types';
+import type { GameEvent, GameState, President, RejectionReason, Result } from './engine';
 import { rollFaces, type RandomSource } from './random';
 
 /**
@@ -17,6 +25,18 @@ export const HAND_LIMIT = 8;
  */
 export type HeldCard = { card: CardId; remainingUses: number };
 
+/** カードの使い方。target は、使った社長が選んだ対象の社長(行動順での番号)。選んでいなければ null。 */
+export type CardUse = { board: Board; card: CardId; target: number | null; random: RandomSource };
+
+/** 社長 president を、candidates から抽選したマスへ移動させる指示。抽選と移動は、エンジンが順に行う。 */
+export type Warp = { president: number; candidates: SquareId[] };
+
+/**
+ * 効果の結果。warps があれば、エンジンが並びの順に社長を移動させる
+ * (移動先で到着になることがあるので、移動はエンジンの進行の側で扱う)。
+ */
+export type CardEffectResult = Result & { warps?: Warp[] };
+
 /**
  * 効果の処理。いまの番の社長がカードを使ったあとの状態(手札からは、もう減らしてある)を受け取り、
  * 効果を及ぼした状態と、起きた出来事を返す。
@@ -24,14 +44,14 @@ export type HeldCard = { card: CardId; remainingUses: number };
 type CardEffectHandler<E extends CardEffect> = (
   state: GameState,
   effect: E,
-  card: CardId,
-  random: RandomSource,
-) => Result;
+  use: CardUse,
+) => CardEffectResult;
 
 const CARD_EFFECTS: { [K in CardEffect['kind']]: CardEffectHandler<Extract<CardEffect, { kind: K }>> } = {
   /** サイコロを dice 個振って、合計の数だけ進む。 */
-  dice(state, effect, card, random) {
-    const rolled = rollFaces(effect.dice, random, state.rngState);
+  dice(state, effect, { card, random }) {
+    const maxFace = state.presidents[state.currentIndex]!.slow?.maxFace;
+    const rolled = rollFaces(effect.dice, random, state.rngState, maxFace);
     const value = rolled.faces.reduce((sum, face) => sum + face, 0);
     return {
       state: {
@@ -43,10 +63,114 @@ const CARD_EFFECTS: { [K in CardEffect['kind']]: CardEffectHandler<Extract<CardE
     };
   },
   /** サイコロを振らずに、steps マスちょうど進む。 */
-  steps(state, effect, card) {
+  steps(state, effect, { card }) {
     return { state: { ...state, turn: startMoving(state, effect.steps, [], card) }, events: [] };
   },
+  /** 対象の社長が、それぞれ、いまいる駅を除くランダムな駅へ移動する。 */
+  warp(state, effect, { board, target }) {
+    const stations = board.squares.filter((s) => s.kind === 'station').map((s) => s.id);
+    const warps = targetsOf(state, effect.target, target).map((president) => ({
+      president,
+      candidates: stations.filter((id) => id !== state.presidents[president]!.position),
+    }));
+    return { state, events: [], warps };
+  },
+  /** 使った社長が、目的地から range マス以内の、いまいるマスを除くランダムなマスへ移動する。 */
+  charter(state, effect, { board }) {
+    const president = state.currentIndex;
+    const here = state.presidents[president]!.position;
+    const candidates = squaresWithin(board, state.destination, effect.range).filter((id) => id !== here);
+    return { state, events: [], warps: [{ president, candidates }] };
+  },
+  /** 対象の社長を休みにする。月数は1回だけ抽選し、対象の全員に同じ値を使う。すでに休みなら、長いほうが残る。 */
+  rest(state, effect, { target, random }) {
+    const { min, max } = effect.months;
+    const drawn = random.next(state.rngState);
+    const months = min + Math.floor(drawn.value * (max - min + 1));
+    const targets = targetsOf(state, effect.target, target);
+    const rested = (p: President): President => ({ ...p, restMonths: Math.max(p.restMonths, months) });
+    const presidents = state.presidents.map((p, i) => (targets.includes(i) ? rested(p) : p));
+    return {
+      state: { ...state, rngState: drawn.state, presidents },
+      events: targets.map(
+        (president): GameEvent => ({
+          type: 'restStarted',
+          president,
+          months: presidents[president]!.restMonths,
+        }),
+      ),
+    };
+  },
+  /** 選んだ社長1人のサイコロの目を、months か月の間、1〜maxFace にする。 */
+  slow(state, effect, { target }) {
+    const { months, maxFace } = effect;
+    const [president] = targetsOf(state, 'one', target);
+    if (president === undefined) return { state, events: [] };
+    return {
+      state: {
+        ...state,
+        presidents: state.presidents.map((p, i) =>
+          i === president ? { ...p, slow: { months, maxFace } } : p,
+        ),
+      },
+      events: [{ type: 'slowStarted', president, months, maxFace }],
+    };
+  },
+  /** 使った社長の借金を帳消しにする。 */
+  clearDebt(state) {
+    const president = state.currentIndex;
+    const debt = -state.presidents[president]!.money;
+    return {
+      state: {
+        ...state,
+        presidents: state.presidents.map((p, i) => (i === president ? { ...p, money: 0 } : p)),
+      },
+      events: [{ type: 'moneyChanged', president, cause: 'debtCleared', amount: debt, money: 0 }],
+    };
+  },
 };
+
+/**
+ * 効果が及ぶ社長(行動順での番号)。使った社長は、いつも最後に並ぶ
+ * (使った社長の移動は、止まったマスでの処理が続くので、最後に行う)。
+ */
+function targetsOf(state: GameState, target: CardTarget, chosen: number | null): number[] {
+  const self = state.currentIndex;
+  const others = state.presidents.map((_, i) => i).filter((i) => i !== self);
+  switch (target) {
+    case 'self':
+      return [self];
+    case 'one':
+      return chosen === null ? [] : [chosen];
+    case 'others':
+      return others;
+    case 'all':
+      return [...others, self];
+  }
+}
+
+/** 使うときに、対象の社長を1人選ぶカードか。 */
+export function needsTarget(effect: CardEffect): boolean {
+  if (effect.kind === 'slow') return true;
+  return (effect.kind === 'warp' || effect.kind === 'rest') && effect.target === 'one';
+}
+
+/**
+ * いまの番の社長が、このカードを target に向けて使えない理由。使えるなら null。
+ * target を省くと、対象の選び方は確かめない(対象を選ぶ前に、使えるカードかを確かめるとき)。
+ */
+export function cardUseProblem(
+  state: GameState,
+  definition: CardDefinition,
+  target?: number | null,
+): RejectionReason | null {
+  const { effect } = definition;
+  if (effect.kind === 'clearDebt' && state.presidents[state.currentIndex]!.money >= 0) return 'noDebt';
+  if (target === undefined || !needsTarget(effect)) return null;
+  if (target === null) return 'targetRequired';
+  const exists = Number.isInteger(target) && target >= 0 && target < state.presidents.length;
+  return exists && target !== state.currentIndex ? null : 'invalidTarget';
+}
 
 /** いまの番の社長が、今いるマスから steps 歩の移動を始める。 */
 function startMoving(state: GameState, steps: number, faces: number[], card: CardId): GameState['turn'] {
@@ -54,15 +178,15 @@ function startMoving(state: GameState, steps: number, faces: number[], card: Car
   return { phase: 'moving', roll: steps, faces, path: [position], card };
 }
 
-/** カードの効果を及ぼす。 */
+/** カードの効果を及ぼす。使えるかどうか(cardUseProblem)は、先に確かめておく。 */
 export function applyCardEffect(
   state: GameState,
   definition: CardDefinition,
-  random: RandomSource,
-): Result {
+  use: Omit<CardUse, 'card'>,
+): CardEffectResult {
   const { effect } = definition;
   const handler = CARD_EFFECTS[effect.kind] as CardEffectHandler<typeof effect>;
-  return handler(state, effect, definition.id, random);
+  return handler(state, effect, { ...use, card: definition.id });
 }
 
 /** カードの定義。盤面データにない ID なら undefined。 */

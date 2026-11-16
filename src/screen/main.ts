@@ -33,6 +33,7 @@ import {
   createSettlementDialog,
 } from './assets';
 import { colorCode } from './colors';
+import { conditionLabels } from './condition';
 import { holdSpotlight, playCelebration, playRoulette } from './effects';
 import { createDiscardDialog, createHandDialog } from './hand';
 import { createHud, renderHud, tumbleDice } from './hud';
@@ -46,6 +47,9 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   alreadyRolled: 'サイコロはもう振っています。',
   cardUsedThisMonth: 'この月は、もうカードを使っています。',
   noSuchCard: 'そのカードは、手札にありません。',
+  targetRequired: 'カードを使う相手の社長を選んでください。',
+  invalidTarget: 'その社長には、カードを使えません。',
+  noDebt: '借金がないときは、このカードを使えません。',
   discarding: '先に、捨てるカードを選んでください。',
   notDiscarding: 'いまはカードを捨てられません。',
   notRolled: '先にサイコロを振ってください。',
@@ -171,8 +175,44 @@ function start(root: HTMLElement): void {
       const bought = result.events.filter((event) => event.type === 'propertyBought');
       const sold = result.events.filter((event) => event.type === 'propertySold');
       const described: Message = [];
+      const moved = result.events.filter((event) => event.type === 'presidentMoved');
+      const rested = result.events.filter((event) => event.type === 'restStarted');
+      const skipped = result.events.filter((event) => event.type === 'turnSkipped');
+      const presidentName = (index: number): string => `${state.presidents[index]!.name}社長`;
+      /** 何人かにまとめて起きた出来事は、最後の1件のところで、1つの文章にまとめて出す。 */
+      const summarized = (event: GameEvent): string | null | undefined => {
+        if (event.type === 'presidentMoved') {
+          if (event !== moved.at(-1)) return null;
+          const each = moved.map((m) => `${presidentName(m.president)}は「${squareName(m.to)}」へ`);
+          return `${each.join('、')}移動した。`;
+        }
+        if (event.type === 'restStarted') {
+          if (event !== rested.at(-1)) return null;
+          // 休みの月数が人によって違う(すでに、もっと長く休みだった)ときは、1人ずつ書く。
+          return rested.every((r) => r.months === event.months)
+            ? `${rested.map((r) => presidentName(r.president)).join('・')}は ${event.months}か月休みになった。`
+            : rested.map((r) => `${presidentName(r.president)}は ${r.months}か月`).join('、') +
+                '休みになった。';
+        }
+        if (event.type === 'turnSkipped') {
+          if (event !== skipped.at(-1)) return null;
+          const each = skipped.map(
+            (s) =>
+              `${presidentName(s.president)}(${s.remaining > 0 ? `あと${s.remaining}か月` : '今月まで'})`,
+          );
+          return `${each.join('・')}は休みです。`;
+        }
+        return undefined;
+      };
       for (const event of result.events) {
         if (event.type === 'settlementHeld') settlement = event;
+        const summary = summarized(event);
+        if (summary === null) continue;
+        if (summary !== undefined) {
+          if (described.length > 0) described.push('\n');
+          described.push(summary);
+          continue;
+        }
         // まとめて買った・売ったときは、物件ごとの文章の代わりに、最後の1件のところで合計を出す。
         const batch =
           event.type === 'propertyBought' ? bought : event.type === 'propertySold' ? sold : [];
@@ -201,6 +241,9 @@ function start(root: HTMLElement): void {
           event.type === 'monopolyLost' ||
           event.type === 'debtCarried' ||
           event.type === 'discardRequired' ||
+          event.type === 'slowStarted' ||
+          event.type === 'destinationReached' ||
+          (event.type === 'moneyChanged' && event.cause === 'debtCleared') ||
           event.type === 'settlementHeld' ||
           event.type === 'gameEnded' ||
           event.type === 'monthStarted';
@@ -286,7 +329,8 @@ function start(root: HTMLElement): void {
           );
         });
       }
-      const chosen = result.events.find((event) => event.type === 'destinationChosen');
+      // カードの効果で何人かが続けて到着したときは、最後に決まった目的地を発表する。
+      const chosen = result.events.filter((event) => event.type === 'destinationChosen').at(-1);
       if (chosen) {
         effects.push((done) => {
           // 止まるまで次の目的地が分からないよう、新しい状態はルーレットのあとで描く。
@@ -296,7 +340,7 @@ function start(root: HTMLElement): void {
             {
               kind: 'destination',
               heading: '次の目的地は…',
-              candidates: candidateNames(before.destination),
+              candidates: candidateNames(chosen.destination === before.destination ? '' : before.destination),
               chosen: squareName(chosen.destination),
               result: 'に決定！',
             },
@@ -395,11 +439,13 @@ function start(root: HTMLElement): void {
           createHandDialog(
             board,
             state,
-            (index) => {
+            (index, target) => {
               // 窓を閉じてから使う(サイコロを振るカードは、左下の窓でサイコロが転がる)。
               handOpen = false;
               render();
-              dispatch({ type: 'useCard', index });
+              dispatch(
+                target === undefined ? { type: 'useCard', index } : { type: 'useCard', index, target },
+              );
             },
             () => {
               handOpen = false;
@@ -446,7 +492,9 @@ function calendarLabel({ year, month }: { year: number; month: number }): string
 function turnMessage(president: President): string {
   const action =
     president.hand.length > 0 ? 'サイコロを振るか、カードを使ってください。' : 'サイコロを振ってください。';
-  return `${president.name}社長の番です。${action}`;
+  // 徐行の間は、サイコロの目の上限を知らせる。
+  const slow = president.slow ? `\n徐行中: サイコロの目は最大${president.slow.maxFace}です。` : '';
+  return `${president.name}社長の番です。${action}${slow}`;
 }
 
 function endingMessage(state: GameState): string {
@@ -496,6 +544,17 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
           : used,
       ];
     }
+    case 'presidentMoved':
+    case 'restStarted':
+    case 'turnSkipped':
+      // 何人かにまとめて起きるので、dispatch が1つの文章にまとめて出す。
+      return null;
+    case 'slowStarted': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [
+        `${name}は徐行になった。${event.months}か月の間、サイコロの目が最大${event.maxFace}になる。`,
+      ];
+    }
     case 'stepped':
       return [
         event.remaining > 0
@@ -516,6 +575,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
         plusSquare: [`プラスマス！ ${name}は `, change, ' を手に入れた。\n所持金は ', balance],
         minusSquare: [`マイナスマス… ${name}は `, change, ' を失った。\n所持金は ', balance],
         destinationReward: ['援助金 ', change, ' を受け取りました。\n所持金は ', balance, ' です。'],
+        debtCleared: [`${name}の借金 `, change, ' が帳消しになった。\n所持金は ', balance],
       };
       return texts[event.cause];
     }
@@ -1013,6 +1073,19 @@ function presidentList(
     rank.className = 'president-rank';
     rank.textContent = `${standing.rank}位`;
     item.append(name, money, place, distance, assets, rank);
+    // 休み・徐行の社長は、あと何か月かを出す。
+    const conditions = conditionLabels(president);
+    if (conditions.length > 0) {
+      const condition = document.createElement('span');
+      condition.className = 'president-conditions';
+      for (const label of conditions) {
+        const badge = document.createElement('span');
+        badge.className = 'president-condition';
+        badge.textContent = label;
+        condition.append(badge);
+      }
+      item.append(condition);
+    }
     list.append(item);
   });
   return list;
