@@ -1,7 +1,15 @@
 import './style.css';
 import { loadBundledBoard } from '../board/bundled';
 import { applyEdits, loadEdits } from '../edit/edits';
-import type { Board, CardId, PropertyId, Square, SquareId, StationSquare } from '../board/types';
+import {
+  sectionSquares,
+  type Board,
+  type CardId,
+  type PropertyId,
+  type Square,
+  type SquareId,
+  type StationSquare,
+} from '../board/types';
 import { chooseCommand } from '../cpu/cpu';
 import { cardDefinition, HAND_LIMIT } from '../engine/cards';
 import {
@@ -54,6 +62,7 @@ import {
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
 import { createShopWindow, createTimetableDialog } from './shop';
+import { createRandomEventDialog, EVENT_ICON, eventDefinition } from './random-event';
 import { balancePart, changePart, renderMessage, type Message } from './message';
 import { formatMoney, moneyElement } from './money';
 import { clearSlot, loadSlots, saveGame, type SaveStorage } from '../save/save';
@@ -82,6 +91,7 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   discountLimit: '割引で買える件数を超えています。選び直してください。',
   notRolled: '先にサイコロを振ってください。',
   notAdjacent: 'そのマスへは路線がつながっていません。',
+  sectionClosed: 'その区間は、ランダムイベントで今月は通れません。',
   noStepsRemaining: '歩数を使い切りました。確定するか、来た道を戻ってやり直せます。',
   stepsRemaining: '歩数が残っています。出目の数だけ進んでください。',
   buying: '先に物件の購入を終えてください。',
@@ -177,6 +187,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     property: (id) => propertyNames.get(id) ?? id,
     card: (id) => cardDefinition(board, id)?.name ?? id,
     isPass: (id) => cardDefinition(board, id)?.uses !== undefined,
+    event: (id) => eventDefinition(board, id)?.name ?? id,
   };
 
   // 地図は最初のゲームで作り、以後のゲームでも使い回す。
@@ -317,6 +328,8 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     let settlement: Extract<GameEvent, { type: 'settlementHeld' }> | null = null;
     // ダイヤ改正の告知は、決算の窓のあとに、閉じるまで窓で出す。
     let revision: Extract<GameEvent, { type: 'timetableRevised' }> | null = null;
+    // 月の初めに起きたランダムイベントは、ダイヤ改正の窓のあとに、閉じるまで窓で出す。
+    let randomEvent: Extract<GameEvent, { type: 'randomEvent' }> | null = null;
     let assetsOpen = false;
     let handOpen = false;
     // 人間の社長が初めて止まった駅の解説を、閉じるまで窓で出す。ボタンで開いた解説も、ここに入る。
@@ -368,6 +381,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       busy ||
       settlement !== null ||
       revision !== null ||
+      randomEvent !== null ||
       spotlight !== null ||
       assetsOpen ||
       stationInfo !== null ||
@@ -531,6 +545,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           };
         }
         if (event.type === 'timetableRevised') revision = event;
+        if (event.type === 'randomEvent') randomEvent = event;
         const summary = summarized(event);
         if (summary === null) continue;
         if (summary !== undefined) {
@@ -569,6 +584,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           event.type === 'cardShopOpened' ||
           event.type === 'discountOffered' ||
           event.type === 'timetableRevised' ||
+          event.type === 'randomEvent' ||
           event.type === 'slowStarted' ||
           event.type === 'koboldMoved' ||
           event.type === 'koboldMischief' ||
@@ -897,6 +913,18 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
             render();
           }),
         );
+      } else if (randomEvent) {
+        const definition = eventDefinition(board, randomEvent.eventId);
+        if (definition) {
+          root.append(
+            createRandomEventDialog(definition, state, randomEvent.changes, () => {
+              randomEvent = null;
+              render();
+            }),
+          );
+        } else {
+          randomEvent = null;
+        }
       } else if (isOver(state)) {
         root.append(createEnding(state, board, showStart));
       } else if (state.turn.phase === 'discarding' && !locked) {
@@ -992,6 +1020,8 @@ type Names = {
   card(id: CardId): string;
   /** 何回か使えるカード(定期券)か。 */
   isPass(id: CardId): boolean;
+  /** ランダムイベントの名前。 */
+  event(id: string): string;
 };
 
 function describe(event: GameEvent, state: GameState, names: Names): Message | null {
@@ -1160,6 +1190,19 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
       return [turnMessage(state.presidents[event.president]!)];
     case 'monthStarted':
       return [`${calendarLabel(event)}になりました。`];
+    case 'randomEvent': {
+      const message: Message = [`${EVENT_ICON} ランダムイベント「${names.event(event.eventId)}」が起きた！`];
+      for (const change of event.changes) {
+        message.push(
+          `
+${state.presidents[change.president]!.name}社長は `,
+          changePart(change.amount),
+          ` を${change.amount < 0 ? '払った' : '受け取った'}。所持金は `,
+          balancePart(change.money),
+        );
+      }
+      return message;
+    }
     case 'gameEnded':
       return [endingMessage(state)];
     case 'commandRejected':
@@ -1246,6 +1289,31 @@ function renderOverlay(
       return `${x},${y}`;
     });
     overlay.append(svgElement('polyline', { class: 'trail', points: points.join(' ') }));
+  }
+
+  // ランダムイベントで通れない区間は、赤い破線でなぞり、まん中に通行止めの印を出す。
+  for (const section of state.closedSections) {
+    const squares = sectionSquares(board, section);
+    if (!squares) continue;
+    const path = [section.from, ...squares, section.to].map(pointOf);
+    overlay.append(
+      svgElement('polyline', {
+        class: 'closed-section',
+        points: path.map(({ x, y }) => `${x},${y}`).join(' '),
+      }),
+    );
+    const a = path[Math.floor((path.length - 1) / 2)]!;
+    const b = path[Math.ceil((path.length - 1) / 2)]!;
+    const sign = svgElement('text', {
+      class: 'closed-section-sign',
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+    });
+    sign.textContent = '⛔';
+    const title = svgElement('title');
+    title.textContent = 'ランダムイベントで、今月は通れません';
+    sign.append(title);
+    overlay.append(sign);
   }
 
   // 目的地の目印は、進める先の輪や社長の印の下に描く。

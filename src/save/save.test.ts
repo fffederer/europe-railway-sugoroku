@@ -147,6 +147,22 @@ describe('保存データの形式', () => {
     expect(slots[1]).toEqual({ kind: 'broken', problem: 'unsupportedVersion' });
   });
 
+  it('ランダムイベントの前の版2で保存されたデータは、どの区間も通れるものとして読み込める', () => {
+    const { slots, state } = loadAfter((text) => {
+      const data = JSON.parse(text);
+      delete data.state.closedSections;
+      return JSON.stringify({ ...data, version: 2 });
+    });
+    expect(slots[1]).toEqual({ kind: 'saved', state: { ...state, closedSections: [] }, savedAt: 1 });
+  });
+
+  it('通れない区間も保存して読み込める', () => {
+    const storage = memoryStorage();
+    const state: GameState = { ...newGame(), closedSections: [{ from: 'B', to: 'C' }] };
+    saveGame(storage, 0, state, 0);
+    expect(loadSlots(storage, board)[0]).toEqual({ kind: 'saved', state, savedAt: 0 });
+  });
+
   it('新しい版の形式で保存されたデータは、読めない版としてエラーになる', () => {
     const { slots } = loadAfter((text) =>
       JSON.stringify({ ...JSON.parse(text), version: SAVE_FORMAT_VERSION + 1 }),
@@ -182,6 +198,8 @@ describe('保存データの形式', () => {
     ['訪れた駅が重なっている', withState((s) => (s.presidents[0].visited = ['B', 'B']))],
     ['正解の数が出題の数より多い', withState((s) => (s.presidents[0].quizzesCorrect = 1))],
     ['出題の数が整数でない', withState((s) => (s.presidents[0].quizzesAsked = 0.5))],
+    ['通れない区間の記録がない', withState((s) => delete s.closedSections)],
+    ['通れない区間が盤面にない区間', withState((s) => (s.closedSections = [{ from: 'A', to: 'D' }]))],
   ])('形式の合わないデータ(%s)は、壊れているとしてエラーになる', (_name, rewrite) => {
     const { slots, state } = loadAfter(rewrite);
     expect(slots[1]).toEqual({ kind: 'broken', problem: 'corrupted' });

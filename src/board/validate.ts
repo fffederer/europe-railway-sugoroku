@@ -5,12 +5,14 @@ import {
   MONTHS,
   neighborsOf,
   QUIZ_CHOICES,
+  sectionSquares,
   QUIZ_TOPICS,
   type Board,
   type CardDefinition,
   type CardEffect,
   type MischiefDefinition,
   type Property,
+  type RandomEventDefinition,
   type Quiz,
   type StationInfo,
 } from './types';
@@ -39,12 +41,14 @@ export type BoardProblem = {
     | 'noDrawableCard'
     | 'invalidCardShop'
     | 'invalidMischief'
+    | 'invalidEvent'
     | 'invalidStationInfo'
     | 'invalidQuiz';
   /**
    * 問題のあるマスの ID(カード売り場・解説の問題は、その駅の ID)、物件の ID、カードの ID、路線の両端("a-b")、
    * クイズの場所("paris-quiz-0" はパリの最初のクイズ)、
    * 金額の表の場所("plus-7" は7月のプラスマス)、コボルトの悪さの番号("mischief-0" は最初の悪さ)、
+   * ランダムイベントの番号("event-0" は最初のイベント)、
    * または盤面全体の問題を表す名前("stations" など)。
    */
   subject: string;
@@ -170,6 +174,14 @@ export function validateBoard(board: Board): BoardProblem[] {
     if (!isSoundMischief(mischief)) {
       problems.push({ code: 'invalidMischief', subject: `mischief-${index}` });
     }
+  });
+
+  const eventIds = new Set<string>();
+  (board.events ?? []).forEach((event, index) => {
+    if (eventIds.has(event.id) || !isSoundEvent(board, propertyIds, event)) {
+      problems.push({ code: 'invalidEvent', subject: `event-${index}` });
+    }
+    eventIds.add(event.id);
   });
 
   const start = board.squares.find((s) => s.id === board.startStationId);
@@ -308,4 +320,36 @@ function isSoundMischief({ effect, weight }: MischiefDefinition): boolean {
     case 'nothing':
       return true;
   }
+}
+
+/**
+ * ランダムイベントの定義が正しいか。名前と説明があり、月が1つ以上あって重ならず、確率が 0〜1。
+ * 通れなくする区間は盤面にある区間で、物件の対象は盤面にある駅(か物件)を1つ以上挙げ、割合は 0 より大きい。
+ */
+function isSoundEvent(board: Board, propertyIds: Set<string>, event: RandomEventDefinition): boolean {
+  const { id, name, description, lesson, months, chance, effect, sources } = event;
+  const texts =
+    sources.length > 0 && [id, name, description, lesson, ...sources].every((text) => text.trim() !== '');
+  const monthsSound =
+    months.length > 0 &&
+    new Set(months).size === months.length &&
+    months.every((month) => MONTHS.includes(month));
+  if (!texts || !monthsSound || !(chance >= 0 && chance <= 1)) return false;
+  if (effect.kind === 'closeSections') {
+    return (
+      effect.sections.length > 0 &&
+      effect.sections.every((section) => sectionSquares(board, section) !== undefined)
+    );
+  }
+  if (!(effect.percent > 0 && Number.isFinite(effect.percent))) return false;
+  const { target } = effect;
+  if ('properties' in target) {
+    return target.properties.length > 0 && target.properties.every((id) => propertyIds.has(id));
+  }
+  const stations = new Set(board.squares.filter((s) => s.kind === 'station').map((s) => s.id));
+  return (
+    target.stations.length > 0 &&
+    target.stations.every((id) => stations.has(id)) &&
+    (target.industry === undefined || INDUSTRIES.includes(target.industry))
+  );
 }

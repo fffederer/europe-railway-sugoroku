@@ -194,6 +194,51 @@ export type MischiefDefinition = { effect: MischiefEffect; weight: number };
 /** コボルトの決め方。遊びながら調整する数値。mischiefs が空の盤面では、悪さは起きない。 */
 export type KoboldSettings = { mischiefs: MischiefDefinition[] };
 
+/**
+ * 区間: 2つの駅(from と to)と、その間にある駅以外のマスの並び。
+ * 盤面では、区間の途中のマスは駅以外のマスだけで、2つの駅の間を1本の道でつなぐ。
+ */
+export type Section = { from: SquareId; to: SquareId };
+
+/**
+ * ランダムイベントの効果で、金額が動く物件。
+ * stations の駅の物件(industry があれば、その業種のものだけ)か、properties に挙げた物件。
+ */
+export type EventPropertyTarget =
+  | { stations: SquareId[]; industry?: Industry }
+  | { properties: PropertyId[] };
+
+/**
+ * ランダムイベントの効果。kind ごとの処理は、エンジンのイベントの表(engine/events.ts)に登録する。
+ * - closeSections: sections の区間が、その月の終わりまで通れない。
+ * - ownersPay: target の物件の持ち主が、持っている対象の物件の定価の合計の percent(%)を払う。
+ * - ownersEarn: target の物件の持ち主が、持っている対象の物件の定価の合計の percent(%)を受け取る。
+ * 金額には年数の補正値を掛けず、社長ごとに10万円未満を四捨五入する。
+ */
+export type RandomEventEffect =
+  | { kind: 'closeSections'; sections: Section[] }
+  | { kind: 'ownersPay'; target: EventPropertyTarget; percent: number }
+  | { kind: 'ownersEarn'; target: EventPropertyTarget; percent: number };
+
+/**
+ * ランダムイベントの定義。months の月の初めに、chance(0〜1)の確率で起きる。
+ * 1か月に起きるのは1つまでで、表の上のものから順に抽選し、当たったところで止める。
+ */
+export type RandomEventDefinition = {
+  /** 盤面の中で重複しない ID。 */
+  id: string;
+  name: string;
+  /** 起きたときに出す、何が起きたかの説明。 */
+  description: string;
+  /** 学べる内容: 地理・気候上の理由。 */
+  lesson: string;
+  months: Month[];
+  chance: number;
+  effect: RandomEventEffect;
+  /** 地理・気候上の根拠の出典。英語版 Wikipedia の記事名(URL の末尾)を1つ以上。 */
+  sources: string[];
+};
+
 /** 盤面: マスを頂点、路線を辺とするグラフ。 */
 export type Board = {
   startStationId: SquareId;
@@ -203,6 +248,8 @@ export type Board = {
   /** カードの定義。カードマスがある盤面では、出やすさが 0 より大きいカードが1つ以上いる。 */
   cards: CardDefinition[];
   kobold: KoboldSettings;
+  /** ランダムイベントの定義。省くか空なら、イベントは起きず、抽選で乱数も使わない。 */
+  events?: RandomEventDefinition[];
 };
 
 /** 盤面ごとに1度だけ作る、マスごとの隣のマスの一覧。盤面は作ったあとに書き換えない前提。 */
@@ -228,6 +275,32 @@ function neighborTableOf(board: Board): Map<SquareId, SquareId[]> {
 /** あるマスと路線でつながっているマスの一覧(路線の並び順)。返した配列は書き換えないこと。 */
 export function neighborsOf(board: Board, id: SquareId): readonly SquareId[] {
   return neighborTableOf(board).get(id) ?? [];
+}
+
+/**
+ * 区間の途中のマス(from の側から順に)。駅どうしが直接つながる区間なら空。
+ * from から、駅以外のマスだけを1本道でたどって to に着けなければ、そういう区間はないので undefined。
+ */
+export function sectionSquares(board: Board, section: Section): SquareId[] | undefined {
+  const { from, to } = section;
+  const kindOf = (id: SquareId) => board.squares.find((s) => s.id === id)?.kind;
+  if (kindOf(from) !== 'station' || kindOf(to) !== 'station' || from === to) return undefined;
+  for (const first of neighborsOf(board, from)) {
+    if (first === to) return [];
+    const squares: SquareId[] = [];
+    let previous = from;
+    let current = first;
+    while (kindOf(current) !== undefined && kindOf(current) !== 'station') {
+      squares.push(current);
+      const onward = neighborsOf(board, current).filter((id) => id !== previous);
+      // 途中で枝分かれしたり、行き止まりになったりするなら、1本道の区間ではない。
+      if (onward.length !== 1) break;
+      previous = current;
+      current = onward[0]!;
+      if (current === to) return squares;
+    }
+  }
+  return undefined;
 }
 
 /** マス `from` から、路線をたどって range マス以内にあるマス(from 自身を含む)。盤面のマスの順に並ぶ。 */

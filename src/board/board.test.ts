@@ -6,12 +6,14 @@ import {
   INDUSTRIES,
   neighborsOf,
   QUIZ_TOPICS,
+  sectionSquares,
   squaresWithin,
   type Board,
   type CardDefinition,
   type MischiefDefinition,
   type Property,
   type Quiz,
+  type RandomEventDefinition,
   type Square,
   type StationInfo,
   type StationSquare,
@@ -447,6 +449,73 @@ describe('コボルトの悪さの検証', () => {
   });
 });
 
+describe('ランダムイベントの検証', () => {
+  /** A - B - C の盤面で、C に物件 c1 がある。 */
+  const base: Board = {
+    ...sound,
+    squares: sound.squares.map((s) =>
+      s.id === 'C' && s.kind === 'station'
+        ? {
+            ...s,
+            properties: [
+              { id: 'c1', name: 'c1', industry: 'food', price: 1_000_000, ratePercent: 10, description: 'd', source: 's' },
+            ],
+          }
+        : s,
+    ),
+  };
+  const event = (change: Partial<RandomEventDefinition> = {}): RandomEventDefinition => ({
+    id: 'e',
+    name: '名前',
+    description: '説明',
+    lesson: '学べる内容',
+    months: [12],
+    chance: 0.3,
+    effect: { kind: 'closeSections', sections: [{ from: 'A', to: 'C' }] },
+    sources: ['出典'],
+    ...change,
+  });
+  const withEvents = (...events: RandomEventDefinition[]): Board => ({ ...base, events });
+  const invalid = (index: number) => [{ code: 'invalidEvent', subject: `event-${index}` }];
+  type MoneyTarget = Extract<RandomEventDefinition['effect'], { kind: 'ownersPay' }>['target'];
+  const paying = (target: MoneyTarget) => withEvents(event({ effect: { kind: 'ownersPay', target, percent: 5 } }));
+  const closing = (sections: { from: string; to: string }[]) =>
+    withEvents(event({ effect: { kind: 'closeSections', sections } }));
+
+  it('問題のないイベントでは、何も報告しない', () => {
+    const board = withEvents(
+      event(),
+      event({ id: 'pay', effect: { kind: 'ownersPay', target: { stations: ['C'], industry: 'food' }, percent: 5 } }),
+      event({ id: 'earn', effect: { kind: 'ownersEarn', target: { properties: ['c1'] }, percent: 30 } }),
+    );
+    expect(validateBoard(board)).toEqual([]);
+  });
+
+  it('盤面にない区間を通れなくするイベントを報告する', () => {
+    expect(validateBoard(closing([{ from: 'A', to: 'B' }]))).toEqual(invalid(0));
+    expect(validateBoard(closing([]))).toEqual(invalid(0));
+  });
+
+  it('盤面にない駅や物件を対象にするイベントを報告する', () => {
+    expect(validateBoard(paying({ stations: ['X'] }))).toEqual(invalid(0));
+    expect(validateBoard(paying({ stations: ['B'] }))).toEqual(invalid(0));
+    expect(validateBoard(paying({ properties: ['ghost'] }))).toEqual(invalid(0));
+    expect(validateBoard(paying({ stations: [] }))).toEqual(invalid(0));
+  });
+
+  it('確率が 0〜1 でないか、月がないか、割合が正でないイベントを報告する', () => {
+    expect(validateBoard(withEvents(event({ chance: 1.5 })))).toEqual(invalid(0));
+    expect(validateBoard(withEvents(event({ chance: NaN })))).toEqual(invalid(0));
+    expect(validateBoard(withEvents(event({ months: [] })))).toEqual(invalid(0));
+    const earn = event({ effect: { kind: 'ownersEarn', target: { properties: ['c1'] }, percent: 0 } });
+    expect(validateBoard(withEvents(earn))).toEqual(invalid(0));
+  });
+
+  it('ID が重なるイベントを報告する', () => {
+    expect(validateBoard(withEvents(event(), event()))).toEqual(invalid(1));
+  });
+});
+
 /** 2点の間の大円距離(km)。 */
 const kilometers = (a: Square, b: Square): number => {
   const rad = Math.PI / 180;
@@ -786,6 +855,110 @@ describe('同梱の盤面データ', () => {
       'findMoney',
     ]);
     expect(mischiefs.every((m) => m.weight > 0)).toBe(true);
+  });
+
+  describe('ランダムイベント', () => {
+    const events = board.events ?? [];
+    const byId = (id: string) => events.find((e) => e.id === id)!;
+    const stationName = (id: string) => stations.find((s) => s.id === id)?.nameKana;
+    const propertyName = (id: string) =>
+      stations.flatMap((s) => (s.kind === 'station' ? s.properties : [])).find((p) => p.id === id)?.name;
+    const closedBy = (id: string) => {
+      const { effect } = byId(id);
+      if (effect.kind !== 'closeSections') throw new Error(id);
+      return effect.sections;
+    };
+
+    it('チケット16で承認された8種が、表の順に並ぶ', () => {
+      expect(events.map((e) => e.name)).toEqual([
+        'アルプスの大雪',
+        'バルト海の結氷',
+        '北大西洋の冬の嵐',
+        'ドナウ川の増水',
+        'バラの谷の花摘み',
+        '黒土地帯の豊作',
+        '地中海の夏のバカンス',
+        '北欧の白夜',
+      ]);
+    });
+
+    it('起きる月と確率は、承認された一覧のとおり', () => {
+      expect(events.map((e) => [e.months, e.chance])).toEqual([
+        [[12, 1, 2], 0.3],
+        [[1, 2, 3], 0.3],
+        [[11, 12, 1, 2], 0.2],
+        [[5, 6, 7, 8], 0.1],
+        [[5, 6], 0.4],
+        [[7, 8], 0.4],
+        [[7, 8], 0.4],
+        [[6], 0.5],
+      ]);
+    });
+
+    it('通れなくなる区間は、承認された一覧の区間', () => {
+      const names = (id: string) => closedBy(id).map(({ from, to }) => `${stationName(from)}–${stationName(to)}`);
+      expect(names('alpine-snow')).toEqual(['チューリッヒ–ミラノ', 'マルセイユ–ミラノ', 'ウィーン–リュブリャナ']);
+      expect(names('baltic-ice')).toEqual(['ストックホルム–ヘルシンキ', 'ヘルシンキ–タリン']);
+      expect(names('atlantic-storm')).toEqual(['ロンドン–ダブリン', 'コペンハーゲン–レイキャビク', 'コペンハーゲン–オスロ']);
+    });
+
+    it('結氷と嵐で通れなくなるのは、航路だけ', () => {
+      const isSeaLink = (x: string, y: string) =>
+        board.links.some((l) => l.sea && ((l.a === x && l.b === y) || (l.a === y && l.b === x)));
+      for (const section of [...closedBy('baltic-ice'), ...closedBy('atlantic-storm')]) {
+        const path = [section.from, ...sectionSquares(board, section)!, section.to];
+        const sea = path.slice(1).every((to, i) => isSeaLink(path[i]!, to));
+        expect(sea, `${section.from}–${section.to}`).toBe(true);
+      }
+    });
+
+    it('お金が動くイベントの対象と割合は、承認された一覧のとおり', () => {
+      const money = (id: string) => {
+        const { effect } = byId(id);
+        if (effect.kind === 'closeSections') throw new Error(id);
+        const { target } = effect;
+        return 'properties' in target
+          ? { kind: effect.kind, percent: effect.percent, properties: target.properties.map(propertyName) }
+          : {
+              kind: effect.kind,
+              percent: effect.percent,
+              stations: target.stations.map(stationName),
+              industry: target.industry,
+            };
+      };
+      expect(money('danube-flood')).toEqual({
+        kind: 'ownersPay',
+        percent: 5,
+        stations: ['ウィーン', 'ブラチスラバ', 'ブダペスト', 'ベオグラード'],
+        industry: undefined,
+      });
+      expect(money('rose-harvest')).toEqual({ kind: 'ownersEarn', percent: 30, properties: ['バラの香油の工房'] });
+      expect(money('chernozem-harvest')).toEqual({ kind: 'ownersEarn', percent: 30, properties: ['穀物の倉庫'] });
+      expect(money('mediterranean-vacation')).toEqual({
+        kind: 'ownersEarn',
+        percent: 10,
+        stations: ['マルセイユ', 'バルセロナ', 'ローマ', 'ナポリ', 'バレッタ', 'アテネ', 'イスタンブール'],
+        industry: 'tourism',
+      });
+      expect(money('white-nights')).toEqual({
+        kind: 'ownersEarn',
+        percent: 10,
+        stations: ['コペンハーゲン', 'ストックホルム', 'ヘルシンキ', 'タリン', 'リガ', 'サンクトペテルブルク', 'レイキャビク'],
+        industry: 'tourism',
+      });
+    });
+
+    it('観光の物件を対象にするイベントの駅には、どれも観光の物件がある', () => {
+      for (const id of ['mediterranean-vacation', 'white-nights']) {
+        const { effect } = byId(id);
+        if (effect.kind === 'closeSections' || !('stations' in effect.target)) throw new Error(id);
+        for (const stationId of effect.target.stations) {
+          const found = stations.find((s) => s.id === stationId);
+          const tourism = found?.kind === 'station' && found.properties.some((p) => p.industry === 'tourism');
+          expect(tourism, stationId).toBe(true);
+        }
+      }
+    });
   });
 
   it('コボルトが少額を拾ってくるのは、何もしないより少ない', () => {

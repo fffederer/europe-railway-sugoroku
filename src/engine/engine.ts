@@ -7,6 +7,7 @@ import {
   type Month,
   type Property,
   type PropertyId,
+  type Section,
   type SquareId,
   type StationSquare,
 } from '../board/types';
@@ -28,6 +29,7 @@ import {
   type KoboldMoveCause,
   type MischiefOutcome,
 } from './kobold';
+import { canEnter, drawMonthlyEvent, type EventMoneyChange } from './events';
 import { pickOne, rollFaces, type RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
@@ -128,6 +130,8 @@ export type GameState = {
   kobold: number | null;
   /** クイズを出すか(設定)。 */
   quiz: boolean;
+  /** ランダムイベントで、いま通れない区間。月の初めに空に戻る。 */
+  closedSections: Section[];
 };
 
 /**
@@ -219,6 +223,7 @@ export type RejectionReason =
   | 'alreadyRolled'
   | 'notRolled'
   | 'notAdjacent'
+  | 'sectionClosed'
   | 'noStepsRemaining'
   | 'stepsRemaining'
   | 'buying'
@@ -353,6 +358,11 @@ export type GameEvent =
   | { type: 'turnStarted'; president: number }
   /** 全社長が1回ずつ行動して、新しい月が始まった。続けて turnStarted が返る。 */
   | { type: 'monthStarted'; year: number; month: number }
+  /**
+   * 月の初めに、ランダムイベント eventId(盤面データのイベントの ID)が起きた。monthStarted に続けて返る。
+   * changes は、イベントで所持金が動いた社長ごとの結果(行動順)。区間が通れなくなるイベントでは空。
+   */
+  | { type: 'randomEvent'; eventId: string; changes: EventMoneyChange[] }
   /** year 年目の決算が行われ、収益が所持金に加わった。results は行動順に並ぶ。 */
   | { type: 'settlementHeld'; year: number; results: SettlementResult[] }
   /** 設定した年数の3月が終わった。最後の決算の settlementHeld に続けて返る。 */
@@ -420,6 +430,7 @@ export function startGame(
     owners: {},
     kobold: null,
     quiz: setup.quiz ?? true,
+    closedSections: [],
   };
 }
 
@@ -530,10 +541,23 @@ export function currentSquare(state: GameState): SquareId {
 
 /**
  * マス `from` から目的地までの、路線をたどった最短のマス数。目的地にいるときは 0。
+ * ランダムイベントで通れない区間は避けて数える。目的地までの道がすべて閉ざされているときは、
+ * 通れない区間も通れるものとして数える(その月は、動ける範囲で目的地に近づくため)。
  * 検証を通った盤面ではどのマスからも目的地へ行けるが、行けない場合は Infinity。
  */
 export function distanceToDestination(board: Board, state: GameState, from: SquareId): number {
-  // 目的地から幅優先でたどり、from に着いたところで止める。
+  const passable = shortestDistance(board, state, from, true);
+  return passable === Infinity ? shortestDistance(board, state, from, false) : passable;
+}
+
+/** マス from から目的地までの最短のマス数。avoidClosed なら、通れない区間を避ける。 */
+function shortestDistance(
+  board: Board,
+  state: GameState,
+  from: SquareId,
+  avoidClosed: boolean,
+): number {
+  // 目的地から逆向きに幅優先でたどり、from に着いたところで止める。next から id へ進めるかを調べる。
   const distances = new Map<SquareId, number>([[state.destination, 0]]);
   const queue = [state.destination];
   for (let head = 0; head < queue.length; head++) {
@@ -542,6 +566,7 @@ export function distanceToDestination(board: Board, state: GameState, from: Squa
     if (id === from) return distance;
     for (const next of neighborsOf(board, id)) {
       if (distances.has(next)) continue;
+      if (avoidClosed && !canEnter(board, state, next, id)) continue;
       distances.set(next, distance + 1);
       queue.push(next);
     }
@@ -655,7 +680,7 @@ export function availableSteps(board: Board, state: GameState): AvailableStep[] 
   if (turn.phase !== 'moving') return [];
   const steps: AvailableStep[] = [];
   for (const to of neighborsOf(board, headOf(turn))) {
-    const effect = classifyStep(board, turn, to);
+    const effect = classifyStep(board, state, turn, to);
     if (effect === 'advance' || effect === 'undo') steps.push({ to, effect });
   }
   return steps;
@@ -885,21 +910,24 @@ function discardCard(board: Board, state: GameState, index: number, random: Rand
  *
  * 直前のマスへ戻る操作は、いつでも1歩の取り消し。行き止まりでも例外はなく、
  * 往復で出目を消費することはできない。
+ * ランダムイベントで通れない区間には、駅から入れない(区間の途中からは、どちら向きにも進める)。
  */
 function classifyStep(
   board: Board,
+  state: GameState,
   turn: MovingTurn,
   to: SquareId,
 ): 'advance' | 'undo' | RejectionReason {
   const previous = turn.path[turn.path.length - 2];
   if (!neighborsOf(board, headOf(turn)).includes(to)) return 'notAdjacent';
   if (to === previous) return 'undo';
+  if (!canEnter(board, state, headOf(turn), to)) return 'sectionClosed';
   return remainingIn(turn) > 0 ? 'advance' : 'noStepsRemaining';
 }
 
 function step(board: Board, state: GameState, to: SquareId): Result {
   if (state.turn.phase !== 'moving') return rejected(state, 'notRolled');
-  const effect = classifyStep(board, state.turn, to);
+  const effect = classifyStep(board, state, state.turn, to);
   if (effect === 'undo') return undoStep(state, state.turn);
   if (effect !== 'advance') return rejected(state, effect);
   const from = headOf(state.turn);
@@ -1464,7 +1492,7 @@ function drawNextDestination(board: Board, state: GameState, random: RandomSourc
  */
 function endTurn(board: Board, state: GameState, random: RandomSource): Result {
   const mischief = doMischief(board, state, random);
-  const advanced = advanceTurn(board, passSlowMonth(mischief.state));
+  const advanced = advanceTurn(board, passSlowMonth(mischief.state), random);
   const events = [...mischief.events, ...advanced.events];
   const president = advanced.state.currentIndex;
   const { restMonths } = currentPresident(advanced.state);
@@ -1506,9 +1534,11 @@ function passSlowMonth(state: GameState): GameState {
 /**
  * 番を次の社長へ移す。全社長が行動し終えていたら月を進める。
  * 3月の終わりには決算を行い、設定した年数の3月が終わっていたらゲームを終える。
+ * 新しい月の初めには、前の月に通れなかった区間を元に戻し、その月のランダムイベントを抽選する
+ * (1年目の4月は、月の変わり目がないので抽選しない)。
  * ゲームが終わらなければ、最後の出来事は turnStarted。
  */
-function advanceTurn(board: Board, state: GameState): Result {
+function advanceTurn(board: Board, state: GameState, random: RandomSource): Result {
   const awaitingRoll: Turn = { phase: 'awaitingRoll' };
   if (state.currentIndex + 1 < state.presidents.length) {
     const currentIndex = state.currentIndex + 1;
@@ -1532,18 +1562,21 @@ function advanceTurn(board: Board, state: GameState): Result {
     elapsedMonths: state.elapsedMonths + 1,
     currentIndex: 0,
     turn: awaitingRoll,
+    closedSections: [],
   };
   const { year, month } = calendar(next);
   const revised: GameEvent[] =
     month === FIRST_MONTH && TIMETABLE_REVISION_YEARS.includes(year)
       ? [{ type: 'timetableRevised', year, factor: shopPriceFactor(next) }]
       : [];
+  const happened = drawMonthlyEvent(board, next, random);
   return {
-    state: next,
+    state: happened.state,
     events: [
       ...settled.events,
       { type: 'monthStarted', year, month },
       ...revised,
+      ...happened.events,
       { type: 'turnStarted', president: next.currentIndex },
     ],
   };

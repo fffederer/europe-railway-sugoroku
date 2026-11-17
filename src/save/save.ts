@@ -1,4 +1,4 @@
-import type { Board } from '../board/types';
+import { sectionSquares, type Board } from '../board/types';
 import {
   CPU_LEVELS,
   MAX_PRESIDENTS,
@@ -18,7 +18,15 @@ import {
 export const SLOT_COUNT = 3;
 
 /** 保存データの形式の版番号。保存する形(ゲーム状態の持ち方を含む)を変えたら上げる。 */
-export const SAVE_FORMAT_VERSION = 2;
+export const SAVE_FORMAT_VERSION = 3;
+
+/**
+ * 読み込める古い版と、いまの形に直す方法。
+ * 2: ランダムイベントの前の版。通れない区間(closedSections)を持たないので、どの区間も通れるものとして読む。
+ */
+const MIGRATIONS: Record<number, (state: unknown) => unknown> = {
+  2: (state) => (isRecord(state) ? { closedSections: [], ...state } : state),
+};
 
 /** 保存領域。ブラウザの localStorage を渡す。 */
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -92,8 +100,10 @@ function loadSlot(storage: SaveStorage, board: Board, slot: number): SlotContent
     return { kind: 'broken', problem: 'corrupted' };
   }
   if (!isRecord(data) || !isNonNegativeInteger(data.version)) return { kind: 'broken', problem: 'corrupted' };
-  if (data.version !== SAVE_FORMAT_VERSION) return { kind: 'broken', problem: 'unsupportedVersion' };
-  const { savedAt, state } = data;
+  const migrate = data.version === SAVE_FORMAT_VERSION ? (s: unknown) => s : MIGRATIONS[data.version];
+  if (!migrate) return { kind: 'broken', problem: 'unsupportedVersion' };
+  const { savedAt } = data;
+  const state = migrate(data.state);
   if (typeof savedAt !== 'number' || !Number.isFinite(savedAt) || !isGameState(board, state)) {
     return { kind: 'broken', problem: 'corrupted' };
   }
@@ -126,6 +136,7 @@ function isGameState(board: Board, value: unknown): value is GameState {
     owners,
     kobold,
     quiz,
+    closedSections,
   } = value;
   if (!isNonNegativeInteger(rngState)) return false;
   if (typeof quiz !== 'boolean') return false;
@@ -186,6 +197,18 @@ function isGameState(board: Board, value: unknown): value is GameState {
   if (!isRecord(owners)) return false;
   for (const [property, owner] of Object.entries(owners)) {
     if (!properties.has(property) || !isPresidentIndex(owner)) return false;
+  }
+  if (
+    !Array.isArray(closedSections) ||
+    !closedSections.every(
+      (section) =>
+        isRecord(section) &&
+        typeof section.from === 'string' &&
+        typeof section.to === 'string' &&
+        sectionSquares(board, { from: section.from, to: section.to }) !== undefined,
+    )
+  ) {
+    return false;
   }
   return kobold === null || isPresidentIndex(kobold);
 }

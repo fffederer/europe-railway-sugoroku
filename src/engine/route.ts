@@ -1,5 +1,6 @@
-import { neighborsOf, type Board, type SquareId } from '../board/types';
+import { type Board, type SquareId } from '../board/types';
 import { type Command, type GameState } from './engine';
+import { passableNeighborsOf } from './events';
 import { koboldAfterEntering } from './kobold';
 
 /**
@@ -63,7 +64,7 @@ export function planRoutes(board: Board, state: GameState, from?: number): Route
     const seen = new Set<number>();
     const next: Node[] = [];
     for (const node of layer) {
-      for (const to of neighborsOf(board, node.head)) {
+      for (const to of passableNeighborsOf(board, state, node.head)) {
         if (to === node.previous) continue;
         const entered: Node = {
           head: to,

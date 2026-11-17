@@ -251,6 +251,40 @@ body {
   stroke-linejoin: round;
 }
 
+/* ランダムイベントで通れない区間。赤い破線でなぞり、まん中に通行止めの印を出す。 */
+.closed-section {
+  fill: none;
+  stroke: var(--minus);
+  stroke-width: 8;
+  stroke-opacity: 0.75;
+  stroke-dasharray: 14 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.closed-section-sign {
+  font-size: 26px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.random-event-heading {
+  margin: 0.8em 0 0.2em;
+  font-size: 1rem;
+}
+
+.random-event-lesson {
+  margin-top: 0;
+  padding: 0.5em 0.75em;
+  border-left: 4px solid var(--sea-route);
+  background: var(--sea);
+}
+
+.random-event-changes {
+  padding-left: 1.2em;
+}
+
 .target {
   fill: rgba(255, 255, 255, 0.35);
   stroke-width: 4;

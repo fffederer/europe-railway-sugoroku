@@ -8,6 +8,7 @@ import {
   type SquareId,
 } from '../board/types';
 import type { GameEvent, GameState, President, RejectionReason, Result } from './engine';
+import { closedSquares } from './events';
 import { moveKobold } from './kobold';
 import { pickWeighted, rollFaces, type RandomSource } from './random';
 
@@ -76,11 +77,17 @@ const CARD_EFFECTS: { [K in CardEffect['kind']]: CardEffectHandler<Extract<CardE
     }));
     return { state, events: [], warps };
   },
-  /** 使った社長が、目的地から range マス以内の、いまいるマスを除くランダムなマスへ移動する。 */
+  /**
+   * 使った社長が、目的地から range マス以内の、いまいるマスを除くランダムなマスへ移動する。
+   * ランダムイベントで通れない区間の途中のマスには移動しない。
+   */
   charter(state, effect, { board }) {
     const president = state.currentIndex;
     const here = state.presidents[president]!.position;
-    const candidates = squaresWithin(board, state.destination, effect.range).filter((id) => id !== here);
+    const closed = closedSquares(board, state);
+    const candidates = squaresWithin(board, state.destination, effect.range).filter(
+      (id) => id !== here && !closed.has(id),
+    );
     return { state, events: [], warps: [{ president, candidates }] };
   },
   /** 対象の社長を休みにする。月数は1回だけ抽選し、対象の全員に同じ値を使う。すでに休みなら、長いほうが残る。 */
