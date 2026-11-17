@@ -47,8 +47,7 @@ export type CpuSettings = {
    * このマス数まで遠いマスを、止まる候補にする。
    */
   detour: number;
-  /** クイズの正答率(0〜1)。CPU の番では出題せず、この確率で正否を決める。 */
-  quizAccuracy: number;
+  // クイズの正答率は、CPU の番の出題をエンジンが代わりに判定するので、エンジンの CPU_QUIZ_ACCURACY にある。
   /**
    * きっぷを使う距離(マス数)。目的地までがこのマス数以上のときに、サイコロを振る代わりに、
    * きっぷ・定期券・遠距離移動のカードを使う。
@@ -76,7 +75,6 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
   weak: {
     reserve: 10_000 * MAN,
     detour: 0,
-    quizAccuracy: 0.3,
     ticketDistance: 15,
     attackDistance: 2,
     shopHandSize: 2,
@@ -84,7 +82,6 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
   normal: {
     reserve: 5000 * MAN,
     detour: 2,
-    quizAccuracy: 0.6,
     ticketDistance: 10,
     attackDistance: 4,
     shopHandSize: 4,
@@ -92,7 +89,6 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
   strong: {
     reserve: 500 * MAN,
     detour: 4,
-    quizAccuracy: 0.9,
     ticketDistance: 7,
     attackDistance: 6,
     shopHandSize: 6,
@@ -126,6 +122,9 @@ export function chooseCommand(
       const card = cardToBuy(board, state, settings);
       return card === null ? { type: 'finishShopping' } : { type: 'buyCard', card };
     }
+    case 'quiz':
+      // CPU の番では、エンジンが出題せずに正否を決めるので、答える段階にはならない。
+      throw new Error('CPU の番では、クイズに答える段階になりません');
     case 'gameOver':
       throw new Error('ゲームが終わっているので、CPU の出すコマンドはありません');
   }

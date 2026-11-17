@@ -2438,3 +2438,119 @@ button.buy[aria-pressed='true'] {
   font-size: 18px;
   text-align: center;
 }
+
+/* 駅の解説・クイズ・学習の記録の窓。 */
+.learning-kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+  color: #52606d;
+}
+
+.dialog-card h2 .station-name-en {
+  margin-left: 10px;
+  font-size: 15px;
+  font-weight: normal;
+  color: #52606d;
+}
+
+.station-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.station-facts dt {
+  font-weight: bold;
+  color: #52606d;
+}
+
+.station-facts dd {
+  margin: 0;
+}
+
+.dialog-card p.learning-source {
+  font-size: 12px;
+  color: #7b8794;
+  overflow-wrap: anywhere;
+}
+
+.dialog-card h2.quiz-question {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.dialog-card p.quiz-reward {
+  font-size: 14px;
+  color: var(--plus);
+}
+
+.quiz-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+button.quiz-choice {
+  min-height: 52px;
+  padding: 10px 14px;
+  font-size: 16px;
+  text-align: left;
+}
+
+.dialog-card p.quiz-verdict {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.quiz-verdict.is-correct {
+  color: var(--advance);
+}
+
+.quiz-verdict.is-wrong {
+  color: var(--minus);
+}
+
+.quiz-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.quiz-answers li {
+  padding: 8px 12px;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+}
+
+.quiz-answers li.is-answer {
+  border-color: var(--advance);
+  background: #e3f6ec;
+  font-weight: bold;
+}
+
+.quiz-answers li.is-chosen {
+  border-color: var(--minus);
+  background: #fde8e8;
+}
+
+.quiz-mark {
+  font-size: 13px;
+}
+
+.learning-record h3 {
+  margin: 8px 0 6px;
+  font-size: 17px;
+}
+
+.learning-table td:nth-child(n + 2),
+.learning-table th:nth-child(n + 2) {
+  text-align: right;
+}

@@ -1,6 +1,7 @@
 import { BUNDLED_CARDS } from './cards';
 import { BUNDLED_KOBOLD } from './kobold';
 import { bundledPropertiesOf } from './properties';
+import { bundledInfoOf } from './station-info';
 import {
   MAN,
   type Board,
@@ -16,7 +17,8 @@ import { validateBoard } from './validate';
 
 /**
  * 同梱の盤面データ(約40駅の版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
- * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、カードの定義は cards.ts に、コボルトの悪さは kobold.ts に書く。
+ * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
+ * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に書く。
  * 区間の途中には、駅の間の実際の距離に比例した数の駅以外のマスを、等間隔で置く。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
  * カード売り場のある駅には、品ぞろえ(cardShop)を書く。売り場での価格は、カードの定義の側にある。
  */
@@ -337,6 +339,7 @@ function buildBoard(
     ...s,
     kind: 'station',
     properties: bundledPropertiesOf(s.id),
+    ...bundledInfoOf(s.id),
   }));
   const links: Link[] = [];
   const byId = new Map(stations.map((s) => [s.id, s]));

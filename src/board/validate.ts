@@ -4,11 +4,15 @@ import {
   MONEY_UNIT,
   MONTHS,
   neighborsOf,
+  QUIZ_CHOICES,
+  QUIZ_TOPICS,
   type Board,
   type CardDefinition,
   type CardEffect,
   type MischiefDefinition,
   type Property,
+  type Quiz,
+  type StationInfo,
 } from './types';
 
 export type BoardProblem = {
@@ -34,9 +38,12 @@ export type BoardProblem = {
     | 'invalidCard'
     | 'noDrawableCard'
     | 'invalidCardShop'
-    | 'invalidMischief';
+    | 'invalidMischief'
+    | 'invalidStationInfo'
+    | 'invalidQuiz';
   /**
-   * 問題のあるマスの ID(カード売り場の問題は、売り場のある駅の ID)、物件の ID、カードの ID、路線の両端("a-b")、
+   * 問題のあるマスの ID(カード売り場・解説の問題は、その駅の ID)、物件の ID、カードの ID、路線の両端("a-b")、
+   * クイズの場所("paris-quiz-0" はパリの最初のクイズ)、
    * 金額の表の場所("plus-7" は7月のプラスマス)、コボルトの悪さの番号("mischief-0" は最初の悪さ)、
    * または盤面全体の問題を表す名前("stations" など)。
    */
@@ -64,6 +71,14 @@ export function validateBoard(board: Board): BoardProblem[] {
       }
       propertyIds.add(property.id);
       if (!isSoundProperty(property)) problems.push({ code: 'invalidProperty', subject: property.id });
+    }
+    if (square.kind === 'station') {
+      if (square.info && !isSoundStationInfo(square.info)) {
+        problems.push({ code: 'invalidStationInfo', subject: square.id });
+      }
+      (square.quizzes ?? []).forEach((quiz, index) => {
+        if (!isSoundQuiz(quiz)) problems.push({ code: 'invalidQuiz', subject: `${square.id}-quiz-${index}` });
+      });
     }
     const inRange =
       Number.isFinite(square.lat) &&
@@ -197,6 +212,31 @@ function isSoundProperty(property: Property): boolean {
 }
 
 const isPositiveInteger = (value: number): boolean => Number.isInteger(value) && value >= 1;
+
+const isFilled = (text: string): boolean => text.trim() !== '';
+
+/** 人口が1以上の整数で、一言の解説・歴史上の出来事・出典があるか。 */
+function isSoundStationInfo({ population, description, history, source }: StationInfo): boolean {
+  return isPositiveInteger(population) && [description, history, source].every(isFilled);
+}
+
+/**
+ * 正解がちょうど1つの4択か: 選択肢がちょうど4つで、どれも空でなく、互いに違い、正解の番号が選択肢のどれかを指す。
+ * 問題文と出典があり、題材が5区分のどれかか。
+ */
+function isSoundQuiz({ question, choices, answer, topic, source }: Quiz): boolean {
+  return (
+    choices.length === QUIZ_CHOICES &&
+    choices.every(isFilled) &&
+    new Set(choices.map((c) => c.trim())).size === choices.length &&
+    Number.isInteger(answer) &&
+    answer >= 0 &&
+    answer < choices.length &&
+    isFilled(question) &&
+    isFilled(source) &&
+    QUIZ_TOPICS.includes(topic)
+  );
+}
 
 /** 1以上の整数の範囲で、min ≦ max か。 */
 const isSoundRange = ({ min, max }: { min: number; max: number }): boolean =>

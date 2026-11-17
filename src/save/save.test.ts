@@ -142,6 +142,11 @@ describe('保存データの形式', () => {
     ]);
   });
 
+  it('古い版(訪れた駅とクイズの記録がない版1)の形式で保存されたデータも、読めない版としてエラーになる', () => {
+    const { slots } = loadAfter((text) => JSON.stringify({ ...JSON.parse(text), version: 1 }));
+    expect(slots[1]).toEqual({ kind: 'broken', problem: 'unsupportedVersion' });
+  });
+
   it('新しい版の形式で保存されたデータは、読めない版としてエラーになる', () => {
     const { slots } = loadAfter((text) =>
       JSON.stringify({ ...JSON.parse(text), version: SAVE_FORMAT_VERSION + 1 }),
@@ -171,6 +176,12 @@ describe('保存データの形式', () => {
     ['コボルトがいない社長に付いている', withState((s) => (s.kobold = 5))],
     ['終わった月が年数を超えている', withState((s) => (s.elapsedMonths = s.years * 12))],
     ['年数が整数でない', withState((s) => (s.years = 2.5))],
+    ['クイズの設定がない', withState((s) => delete s.quiz)],
+    ['訪れた駅の記録がない', withState((s) => delete s.presidents[0].visited)],
+    ['訪れた駅に盤面にない駅がある', withState((s) => (s.presidents[0].visited = ['nowhere']))],
+    ['訪れた駅が重なっている', withState((s) => (s.presidents[0].visited = ['B', 'B']))],
+    ['正解の数が出題の数より多い', withState((s) => (s.presidents[0].quizzesCorrect = 1))],
+    ['出題の数が整数でない', withState((s) => (s.presidents[0].quizzesAsked = 0.5))],
   ])('形式の合わないデータ(%s)は、壊れているとしてエラーになる', (_name, rewrite) => {
     const { slots, state } = loadAfter(rewrite);
     expect(slots[1]).toEqual({ kind: 'broken', problem: 'corrupted' });

@@ -6,7 +6,8 @@
 
 ## 1. 下書き(作る AI)
 
-- 駅は `src/board/bundled.ts`、物件は `src/board/properties.ts` に書く。
+- 駅は `src/board/bundled.ts`、物件は `src/board/properties.ts`、駅の解説とクイズは `src/board/station-info.ts` に書く。
+- クイズは、正解がちょうど1つになるよう、不正解の選択肢に「見方によっては正しい」ものを入れない。
 - 1つの項目には、確かめられる事実だけを書く。解説は1〜2文で、年・数値・固有名詞を含めてよいが、出典に書いてあることに限る。
 - 各項目に出典を付ける。出典は英語版 Wikipedia の記事名(`properties.ts` では URL の末尾だけを書く)。日本語・英語の表記ゆれは、英語版の記事の内容で確かめる。
 - 「世界一」「最古」などの最上級の表現は、出典にそう書いてあるときだけ使う。出典が「最大級の1つ」なら、そのとおりに書く。
@@ -34,3 +35,4 @@
 ## 照合の結果
 
 - [07: 約40駅の物件](data-review/07-properties.md)
+- [08: 約40駅の解説とクイズ](data-review/08-station-info-and-quiz.md)

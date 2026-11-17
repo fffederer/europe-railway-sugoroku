@@ -18,7 +18,7 @@ import {
 export const SLOT_COUNT = 3;
 
 /** 保存データの形式の版番号。保存する形(ゲーム状態の持ち方を含む)を変えたら上げる。 */
-export const SAVE_FORMAT_VERSION = 1;
+export const SAVE_FORMAT_VERSION = 2;
 
 /** 保存領域。ブラウザの localStorage を渡す。 */
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -115,9 +115,20 @@ function isNonNegativeInteger(value: unknown): value is number {
  */
 function isGameState(board: Board, value: unknown): value is GameState {
   if (!isRecord(value)) return false;
-  const { rngState, years, presidents, elapsedMonths, currentIndex, turn, destination, owners, kobold } =
-    value;
+  const {
+    rngState,
+    years,
+    presidents,
+    elapsedMonths,
+    currentIndex,
+    turn,
+    destination,
+    owners,
+    kobold,
+    quiz,
+  } = value;
   if (!isNonNegativeInteger(rngState)) return false;
+  if (typeof quiz !== 'boolean') return false;
   if (!isNonNegativeInteger(years) || years < MIN_YEARS || years > MAX_YEARS) return false;
   if (!isNonNegativeInteger(elapsedMonths) || elapsedMonths >= years * 12) return false;
 
@@ -135,8 +146,15 @@ function isGameState(board: Board, value: unknown): value is GameState {
   const isPresidentIndex = (index: unknown): boolean => isNonNegativeInteger(index) && index < count;
   const isPresident = (president: unknown): boolean => {
     if (!isRecord(president)) return false;
-    const { name, color, cpu, position, money, hand, restMonths, slow } = president;
+    const { name, color, cpu, position, money, hand, restMonths, slow, visited, quizzesAsked, quizzesCorrect } =
+      president;
     return (
+      Array.isArray(visited) &&
+      visited.every((id) => typeof id === 'string' && squares.get(id)?.kind === 'station') &&
+      new Set(visited).size === visited.length &&
+      isNonNegativeInteger(quizzesAsked) &&
+      isNonNegativeInteger(quizzesCorrect) &&
+      quizzesCorrect <= quizzesAsked &&
       typeof name === 'string' &&
       name !== '' &&
       PRESIDENT_COLORS.some((known) => known === color) &&

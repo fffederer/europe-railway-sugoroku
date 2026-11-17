@@ -36,11 +36,12 @@ export function defaultSetup(): GameSetup {
   return {
     presidents: [0, 1].map((i) => ({ name: DEFAULT_NAMES[i]!, color: PRESIDENT_COLORS[i]! })),
     years: DEFAULT_YEARS,
+    quiz: true,
   };
 }
 
 /**
- * 設定画面。社長の人数・名前・色、人間か CPU か(CPU なら強さ)と、年数を決めて、ゲームを始める。
+ * 設定画面。社長の人数・名前・色、人間か CPU か(CPU なら強さ)と、年数、クイズのオン・オフを決めて、ゲームを始める。
  * initial は最初に出す内容、startStationName は開始駅の名前、slotName はゲームを保存する保存枠の名前。
  * 問題のない設定で開始が押されたら onStart を、保存枠を選び直すなら onBack を呼ぶ。
  */
@@ -59,6 +60,7 @@ export function createSetupScreen(
   }));
   let count = initial.presidents.length;
   let years = initial.years;
+  let quiz = initial.quiz ?? true;
 
   /** 色をまだ決めていない社長には、ほかの社長が使っていない色を割り当てる。 */
   const colorOf = (index: number): PresidentColor => {
@@ -74,6 +76,7 @@ export function createSetupScreen(
       .slice(0, count)
       .map((row, i) => ({ name: row.name, color: colorOf(i), cpu: row.cpu })),
     years,
+    quiz,
   });
 
   const screen = document.createElement('main');
@@ -215,6 +218,28 @@ export function createSetupScreen(
   );
   yearsField.append(yearsLegend, yearsLabel);
 
+  // クイズのオン・オフ。オフでも、駅の解説は表示する。
+  const quizField = document.createElement('fieldset');
+  const quizLegend = document.createElement('legend');
+  quizLegend.textContent = 'クイズ';
+  quizField.append(quizLegend);
+  for (const [value, text] of [
+    [true, 'あり(駅に止まると出題。正解で賞金)'],
+    [false, 'なし(駅の解説だけ出す)'],
+  ] as const) {
+    const label = document.createElement('label');
+    label.className = 'choice';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'quiz';
+    radio.checked = quiz === value;
+    radio.addEventListener('change', () => {
+      quiz = value;
+    });
+    label.append(radio, text);
+    quizField.append(label);
+  }
+
   const startButton = document.createElement('button');
   startButton.type = 'submit';
   startButton.className = 'primary';
@@ -239,6 +264,6 @@ export function createSetupScreen(
 
   renderPresidents();
   renderProblems();
-  form.append(title, lead, countField, presidentsField, yearsField, problems, buttons);
+  form.append(title, lead, countField, presidentsField, yearsField, quizField, problems, buttons);
   return screen;
 }

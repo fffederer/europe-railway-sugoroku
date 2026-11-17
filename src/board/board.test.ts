@@ -5,12 +5,16 @@ import { BUNDLED_NATURAL_FEATURES } from './natural-features';
 import {
   INDUSTRIES,
   neighborsOf,
+  QUIZ_TOPICS,
   squaresWithin,
   type Board,
   type CardDefinition,
   type MischiefDefinition,
   type Property,
+  type Quiz,
   type Square,
+  type StationInfo,
+  type StationSquare,
 } from './types';
 import { monthly, noMischief } from './testing';
 import { validateBoard } from './validate';
@@ -228,6 +232,59 @@ describe('物件の検証', () => {
   it('業種が5区分のどれでもない物件を報告する', () => {
     const board = withProperties({ ...property, industry: 'mining' as Property['industry'] });
     expect(validateBoard(board)).toEqual([{ code: 'invalidProperty', subject: 'a1' }]);
+  });
+});
+
+describe('解説とクイズの検証', () => {
+  const quiz: Quiz = {
+    question: 'この駅のある国の首都は?',
+    choices: ['パリ', 'ローマ', 'ベルリン', 'マドリード'],
+    answer: 0,
+    topic: 'capital',
+    source: 'https://example.org/paris',
+  };
+  const info: StationInfo = {
+    population: 2_000_000,
+    description: '川の町。',
+    history: '昔、橋がかかった。',
+    source: 'https://example.org/town',
+  };
+  /** 駅 A が、解説 info とクイズ quizzes を持つ盤面。 */
+  const withStation = (change: Partial<StationSquare>): Board => ({
+    ...sound,
+    squares: sound.squares.map((s) => (s.id === 'A' ? { ...station('A'), ...change } as Square : s)),
+  });
+
+  it('問題のない解説とクイズでは、何も報告しない', () => {
+    expect(validateBoard(withStation({ info, quizzes: [quiz, { ...quiz, answer: 3 }] }))).toEqual([]);
+  });
+
+  it.each<[string, Partial<Quiz>]>([
+    ['選択肢が3つの', { choices: ['パリ', 'ローマ', 'ベルリン'] }],
+    ['選択肢が5つの', { choices: ['パリ', 'ローマ', 'ベルリン', 'マドリード', 'リスボン'] }],
+    ['同じ選択肢が2つある(正解が1つに決まらない)', { choices: ['パリ', 'ローマ', 'パリ', 'マドリード'] }],
+    ['空の選択肢がある', { choices: ['パリ', 'ローマ', ' ', 'マドリード'] }],
+    ['正解の番号が選択肢にない', { answer: 4 }],
+    ['正解の番号が負の', { answer: -1 }],
+    ['正解の番号が整数でない', { answer: 0.5 }],
+    ['問題文がない', { question: '' }],
+    ['出典がない', { source: ' ' }],
+    ['題材の区分がない', { topic: 'sports' as Quiz['topic'] }],
+  ])('%s クイズを報告する', (_, change) => {
+    expect(validateBoard(withStation({ quizzes: [quiz, { ...quiz, ...change }] }))).toEqual([
+      { code: 'invalidQuiz', subject: 'A-quiz-1' },
+    ]);
+  });
+
+  it.each<[string, Partial<StationInfo>]>([
+    ['一言の解説がない', { description: '' }],
+    ['歴史上の出来事がない', { history: ' ' }],
+    ['出典がない', { source: '' }],
+    ['人口が正の整数でない', { population: 0 }],
+  ])('%s 解説を報告する', (_, change) => {
+    expect(validateBoard(withStation({ info: { ...info, ...change } }))).toEqual([
+      { code: 'invalidStationInfo', subject: 'A' },
+    ]);
   });
 });
 
@@ -537,6 +594,42 @@ describe('同梱の盤面データ', () => {
         expect(property.description, property.id).not.toBe('');
         expect(property.source, property.id).toMatch(/^https:\/\//);
       }
+    }
+  });
+
+  it('どの駅にも、人口・一言の解説・歴史上の出来事と、その出典がある', () => {
+    for (const station of stations) {
+      if (station.kind !== 'station') continue;
+      expect(station.info, station.id).toBeDefined();
+      expect(station.info!.population, station.id).toBeGreaterThan(0);
+      expect(station.info!.description, station.id).not.toBe('');
+      expect(station.info!.history, station.id).not.toBe('');
+      expect(station.info!.source, station.id).toMatch(/^https:\/\//);
+    }
+  });
+
+  it('どの駅にも、出典のある4択クイズが3問あり、題材は首都・特産品と産業・名所・自然・歴史の区分', () => {
+    const topics = new Set<string>();
+    for (const station of stations) {
+      if (station.kind !== 'station') continue;
+      expect(station.quizzes, station.id).toHaveLength(3);
+      for (const quiz of station.quizzes!) {
+        expect(quiz.choices, `${station.id}: ${quiz.question}`).toHaveLength(4);
+        expect(QUIZ_TOPICS, `${station.id}: ${quiz.question}`).toContain(quiz.topic);
+        expect(quiz.source, `${station.id}: ${quiz.question}`).toMatch(/^https:\/\//);
+        topics.add(quiz.topic);
+      }
+      // 1つの駅の3問は、違う題材から出す。
+      expect(new Set(station.quizzes!.map((q) => q.topic)).size, station.id).toBe(3);
+    }
+    expect([...topics].sort()).toEqual([...QUIZ_TOPICS].sort());
+  });
+
+  it('クイズの正解の位置は、選択肢の4つの位置に散らばっている', () => {
+    const answers = stations.flatMap((s) => (s.kind === 'station' ? s.quizzes!.map((q) => q.answer) : []));
+    for (const position of [0, 1, 2, 3]) {
+      const share = answers.filter((a) => a === position).length / answers.length;
+      expect(share, `${position}番目`).toBeGreaterThan(0.15);
     }
   });
 

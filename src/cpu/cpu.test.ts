@@ -86,7 +86,6 @@ const cpuSetup = (...levels: CpuLevel[]): GameSetup => ({
 const plain: CpuSettings = {
   reserve: 0,
   detour: 0,
-  quizAccuracy: 0,
   ticketDistance: 10,
   attackDistance: 4,
   shopHandSize: 2,
@@ -645,15 +644,14 @@ describe('CPU の強さ', () => {
     expect(chooseCommand(ring, start('strong'))).toEqual({ type: 'useCard', index: 0 });
   });
 
-  it('3段階は同じ項目の表で、強いほど手元に残す金額が少なく、寄り道の幅が広く、クイズの正答率が高い', () => {
+  // クイズの正答率は、エンジンの CPU_QUIZ_ACCURACY にあり、quiz.test.ts で確かめる。
+  it('3段階は同じ項目の表で、強いほど手元に残す金額が少なく、寄り道の幅が広い', () => {
     const [weak, normal, strong] = CPU_LEVELS.map((level) => CPU_SETTINGS[level]);
     expect(Object.keys(weak!)).toEqual(Object.keys(strong!));
     expect(weak!.reserve).toBeGreaterThan(normal!.reserve);
     expect(normal!.reserve).toBeGreaterThan(strong!.reserve);
     expect(weak!.detour).toBeLessThan(normal!.detour);
     expect(normal!.detour).toBeLessThan(strong!.detour);
-    expect(weak!.quizAccuracy).toBeLessThan(normal!.quizAccuracy);
-    expect(normal!.quizAccuracy).toBeLessThan(strong!.quizAccuracy);
   });
 
   it('番の社長の強さの表で判断する', () => {

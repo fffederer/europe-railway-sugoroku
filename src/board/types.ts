@@ -22,6 +22,37 @@ export type Property = {
   source: string;
 };
 
+/** クイズの題材の区分: 首都、特産品・産業、名所、近くの山脈・河川・海、歴史。 */
+export const QUIZ_TOPICS = ['capital', 'industry', 'landmark', 'nature', 'history'] as const;
+export type QuizTopic = (typeof QUIZ_TOPICS)[number];
+
+/** 1つのクイズに並べる選択肢の数。 */
+export const QUIZ_CHOICES = 4;
+
+/** クイズ: 駅ごとに手書きで用意する4択の出題。 */
+export type Quiz = {
+  question: string;
+  /** 選択肢。ちょうど4つで、どれも違う文。 */
+  choices: string[];
+  /** 正解の選択肢の番号(0始まり)。正解はちょうど1つ。 */
+  answer: number;
+  topic: QuizTopic;
+  /** 出典。 */
+  source: string;
+};
+
+/** 駅の都市の解説。駅に初めて止まったときに表示する。 */
+export type StationInfo = {
+  /** 人口(人)。人口規模の目安として、おおまかな値を書く。 */
+  population: number;
+  /** 一言の解説。 */
+  description: string;
+  /** 歴史上の出来事。 */
+  history: string;
+  /** 出典。 */
+  source: string;
+};
+
 /** 駅: 実在の都市に対応するマス。 */
 export type StationSquare = {
   id: SquareId;
@@ -41,6 +72,10 @@ export type StationSquare = {
    * 置けるのは、売り場での価格(CardDefinition.price)があるカードだけ。
    */
   cardShop?: CardId[];
+  /** 都市の解説。テスト用の小さな盤面では省ける。 */
+  info?: StationInfo;
+  /** その駅のクイズ(同梱の盤面では3問)。テスト用の小さな盤面では省ける。省くか空なら、出題しない。 */
+  quizzes?: Quiz[];
 };
 
 /** プラスマス / マイナスマス / カードマス。 */

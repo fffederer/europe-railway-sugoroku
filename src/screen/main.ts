@@ -1,6 +1,6 @@
 import './style.css';
 import { loadBundledBoard } from '../board/bundled';
-import type { Board, CardId, PropertyId, Square, SquareId } from '../board/types';
+import type { Board, CardId, PropertyId, Square, SquareId, StationSquare } from '../board/types';
 import { chooseCommand } from '../cpu/cpu';
 import { cardDefinition, HAND_LIMIT } from '../engine/cards';
 import {
@@ -9,10 +9,13 @@ import {
   calendar,
   currentPresident,
   currentSquare,
+  destinationQuizBonus,
   distanceToDestination,
+  DESTINATION_QUIZ_BONUS_RATE,
   isOver,
   koboldOnTheWay,
   monopolistOf,
+  quizPrize,
   remainingSteps,
   squareAmountCandidates,
   standings,
@@ -41,6 +44,12 @@ import { conditionLabels, KOBOLD_ICON } from './condition';
 import { holdSpotlight, playCelebration, playRoulette } from './effects';
 import { createDiscardDialog, createHandDialog } from './hand';
 import { createHud, renderHud, tumbleDice } from './hud';
+import {
+  createQuizDialog,
+  createQuizResultDialog,
+  createStationInfoDialog,
+  learningTable,
+} from './learning';
 import { drawTrainIcon } from './icons';
 import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
 import { createShopWindow, createTimetableDialog } from './shop';
@@ -84,6 +93,9 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   notSelling: 'いまは物件を売れません。',
   notOwned: 'その物件は、所有していません。',
   tooManySelected: '所持金が 0円以上に戻る分より多く選んでいます。選び直してください。',
+  quizPending: '先に、クイズに答えてください。',
+  notQuiz: 'いまはクイズに答えられません。',
+  noSuchChoice: 'その答えは、選択肢にありません。',
   gameOver: 'ゲームは終わっています。',
 };
 
@@ -304,6 +316,14 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     let revision: Extract<GameEvent, { type: 'timetableRevised' }> | null = null;
     let assetsOpen = false;
     let handOpen = false;
+    // 人間の社長が初めて止まった駅の解説を、閉じるまで窓で出す。ボタンで開いた解説も、ここに入る。
+    let stationInfo: StationSquare | null = null;
+    // 人間の社長が答えたクイズの答え合わせを、閉じるまで窓で出す。reward は正解して受け取った額。
+    let quizResult: { station: SquareId; quiz: number; choice: number; reward: number | null } | null = null;
+    const stationOf = (id: SquareId): StationSquare | null => {
+      const square = squaresById.get(id);
+      return square?.kind === 'station' ? square : null;
+    };
     const openHand = (): void => {
       handOpen = true;
       render();
@@ -342,7 +362,13 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
 
     /** 窓や演出を出している間は、CPU の番を進めない。 */
     const cpuPaused = (): boolean =>
-      busy || settlement !== null || revision !== null || spotlight !== null || assetsOpen;
+      busy ||
+      settlement !== null ||
+      revision !== null ||
+      spotlight !== null ||
+      assetsOpen ||
+      stationInfo !== null ||
+      quizResult !== null;
 
     /** CPU の番なら、次のコマンドを少し待ってから渡す。行動が見えるように、1手ずつ間を空ける。 */
     const scheduleCpu = (): void => {
@@ -484,6 +510,23 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       };
       for (const event of result.events) {
         if (event.type === 'settlementHeld') settlement = event;
+        // CPU の番では、解説とクイズを窓で出さず、結果だけをメッセージで出す。
+        const byHuman = (president: number): boolean => state.presidents[president]!.cpu === null;
+        if (event.type === 'stationIntroduced' && byHuman(event.president)) {
+          stationInfo = stationOf(event.station);
+        }
+        if (event.type === 'quizAnswered' && event.choice !== null && byHuman(event.president)) {
+          const paid = result.events.find(
+            (e) =>
+              e.type === 'moneyChanged' && (e.cause === 'quizPrize' || e.cause === 'destinationQuizBonus'),
+          );
+          quizResult = {
+            station: event.station,
+            quiz: event.quiz,
+            choice: event.choice,
+            reward: paid?.type === 'moneyChanged' ? paid.amount : null,
+          };
+        }
         if (event.type === 'timetableRevised') revision = event;
         const summary = summarized(event);
         if (summary === null) continue;
@@ -527,6 +570,8 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           event.type === 'koboldMoved' ||
           event.type === 'koboldMischief' ||
           event.type === 'destinationReached' ||
+          event.type === 'quizAsked' ||
+          event.type === 'quizAnswered' ||
           (event.type === 'moneyChanged' && event.cause === 'debtCleared') ||
           event.type === 'settlementHeld' ||
           event.type === 'gameEnded' ||
@@ -685,6 +730,40 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       gameMap.centerOn(square);
     };
 
+    /** 解説・クイズ・答え合わせのうち、いま出す窓。 */
+    const learningDialog = (): HTMLElement => {
+      if (stationInfo) {
+        return createStationInfoDialog(stationInfo, () => {
+          stationInfo = null;
+          render();
+        });
+      }
+      if (quizResult) {
+        const { station, quiz, choice, reward } = quizResult;
+        return createQuizResultDialog(stationOf(station)!.quizzes![quiz]!, choice, reward, () => {
+          quizResult = null;
+          render();
+        });
+      }
+      const { turn } = state;
+      if (turn.phase !== 'quiz') throw new Error('クイズに答える段階ではありません');
+      const station = stationOf(turn.station)!;
+      const reward = turn.atDestination
+        ? `援助金に ${formatMoney(destinationQuizBonus(board, state))} 上乗せ`
+        : `賞金 ${formatMoney(quizPrize(board, state))}`;
+      return createQuizDialog(station, station.quizzes![turn.quiz]!, reward, (choice) =>
+        dispatch({ type: 'answerQuiz', choice }),
+      );
+    };
+
+    /** いまの番の社長がいる駅の解説を、ボタンで開けるか(止まったことのある、解説のある駅か)。 */
+    const infoStation = (): StationSquare | null => {
+      if (isOver(state) || state.turn.phase === 'moving') return null;
+      const { position, visited } = currentPresident(state);
+      const station = stationOf(position);
+      return station?.info && visited.includes(position) ? station : null;
+    };
+
     const render = (): void => {
       // 演出の途中で開始画面へ戻ったあとは、何も描かない。
       if (!mapArea.isConnected) return;
@@ -741,6 +820,11 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         openHand,
         plan.stops.length > 0,
         locked,
+        locked ? null : infoStation(),
+        (station) => {
+          stationInfo = station;
+          render();
+        },
       );
       cpuBar.hidden = !hasCpu || isOver(state);
       cpuLabel.textContent = cpu ? `🤖 ${currentPresident(state).name}社長(CPU)の番` : '🤖 CPU の番を';
@@ -748,7 +832,11 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
       mapArea.querySelector('.buying')?.remove();
-      if (locked || celebrating || spotlight !== null) {
+      // 解説・クイズの窓を出している間も、物件や売り場の窓を出さない。
+      // 解説と答え合わせの窓は人間の社長にだけ出すので、番が CPU に移っていても、閉じるまで出す。
+      const learning =
+        stationInfo !== null || quizResult !== null || (!locked && state.turn.phase === 'quiz');
+      if (locked || celebrating || spotlight !== null || learning) {
         // CPU は窓を使わずに買う・売るので、結果のメッセージだけを出す。
         // 到着のお祝いや、地図の上で場所を見せている間も、窓を出さない。
       } else if (state.turn.phase === 'buying' && askBeforeBuying) {
@@ -788,6 +876,9 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       // 最後の決算の窓を閉じてから、最終結果を出す。
       if (spotlight) {
         // 決まった目的地を見せ終わってから、窓を出す。
+      } else if (learning && !celebrating) {
+        // 到着のお祝いのあとで、解説、クイズ、答え合わせの順に出す。
+        root.append(learningDialog());
       } else if (settlement) {
         const { year, results } = settlement;
         root.append(
@@ -990,11 +1081,26 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
         minusSquare: [`マイナスマス… ${name}は `, change, ' を失った。\n所持金は ', balance],
         destinationReward: ['援助金 ', change, ' を受け取りました。\n所持金は ', balance, ' です。'],
         debtCleared: [`${name}の借金 `, change, ' が帳消しになった。\n所持金は ', balance],
+        quizPrize: [`${name}はクイズの賞金 `, change, ' を受け取った。\n所持金は ', balance],
+        destinationQuizBonus: [`${name}の援助金に `, change, ' が上乗せされた。\n所持金は ', balance],
       };
       return texts[event.cause];
     }
     case 'propertiesOffered':
       return [`「${squareName(event.station)}」に止まった。${byCpu ? '' : '物件を買えます。'}`];
+    case 'stationIntroduced':
+      // 人間の社長には解説の窓を出し、CPU の番では出さないので、メッセージにはしない。
+      return null;
+    case 'quizAsked':
+      return [
+        `❓ 「${squareName(event.station)}」のクイズ！${event.atDestination ? `(正解すると援助金が${DESTINATION_QUIZ_BONUS_RATE * 100}%上乗せ)` : ''}答えを選んでください。`,
+      ];
+    case 'quizAnswered': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [
+        `❓ ${name}は「${squareName(event.station)}」のクイズに${event.correct ? '正解した！' : '答えたが、不正解だった。'}`,
+      ];
+    }
     case 'propertyBought': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [
@@ -1476,6 +1582,8 @@ function renderPanel(
   openHand: () => void,
   canChooseStop: boolean,
   locked: boolean,
+  infoStation: StationSquare | null,
+  openInfo: (station: StationSquare) => void,
 ): void {
   const moving = state.turn.phase === 'moving';
   const over = isOver(state);
@@ -1619,6 +1727,13 @@ function renderPanel(
     ),
     button('資産と物件を見る', true, openAssets),
     button('手札を見る', !over && !locked, openHand),
+    button(
+      infoStation ? `📖 ${infoStation.nameKana}の解説を見る` : '📖 駅の解説を見る',
+      infoStation !== null,
+      () => {
+        if (infoStation) openInfo(infoStation);
+      },
+    ),
     status,
     note,
     actions,
@@ -1696,7 +1811,7 @@ function presidentList(
   return list;
 }
 
-/** ゲーム終了画面。総資産による最終順位と、各社長の所持金・所有物件・総資産を出す。 */
+/** ゲーム終了画面。総資産による最終順位と、各社長の所持金・所有物件・総資産、クイズの正答率と訪れた駅の数を出す。 */
 function createEnding(state: GameState, board: Board, restart: () => void): HTMLElement {
   const ending = document.createElement('div');
   ending.className = 'ending';
@@ -1716,7 +1831,7 @@ function createEnding(state: GameState, board: Board, restart: () => void): HTML
   const again = button('開始画面に戻る', true, restart);
   again.classList.add('primary');
 
-  card.append(title, lead, ...assetsOverview(board, state), again);
+  card.append(title, lead, ...assetsOverview(board, state), learningTable(board, state), again);
   ending.append(card);
   return ending;
 }

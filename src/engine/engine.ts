@@ -58,9 +58,22 @@ const FIRST_MONTH = 4;
 /** ダイヤ改正のある年。その年の4月の初めに、カード売り場の価格が、それまでの2倍になる。 */
 export const TIMETABLE_REVISION_YEARS: readonly number[] = [17, 37, 57, 77];
 
-/** CPU の強さ(よわい・ふつう・つよい)。強さごとの数値の表は、CPU のモジュール(cpu/cpu.ts)が持つ。 */
+/**
+ * CPU の強さ(よわい・ふつう・つよい)。強さごとの判断の数値の表は、CPU のモジュール(cpu/cpu.ts)が持つ。
+ * クイズの正答率だけは、CPU の番の出題をエンジンが代わりに判定するので、ここ(CPU_QUIZ_ACCURACY)に持つ。
+ */
 export const CPU_LEVELS = ['weak', 'normal', 'strong'] as const;
 export type CpuLevel = (typeof CPU_LEVELS)[number];
+
+/** CPU のクイズの正答率(0〜1)。CPU の番では出題せず、この確率で正否を決める。遊びながら調整する。 */
+export const CPU_QUIZ_ACCURACY: Record<CpuLevel, number> = { weak: 0.3, normal: 0.6, strong: 0.9 };
+
+/** 駅に止まったときに、クイズが出題される確率。目的地に着いたときは必ず出題される。 */
+export const QUIZ_CHANCE = 0.5;
+/** クイズの賞金: 援助金の基準額に対する割合。年数の補正値を掛けて使う。 */
+export const QUIZ_PRIZE_RATE = 0.05;
+/** 目的地でのクイズに正解したときの、援助金の上乗せの割合。 */
+export const DESTINATION_QUIZ_BONUS_RATE = 0.1;
 
 /** ゲームを始めるときの設定。 */
 export type GameSetup = {
@@ -68,6 +81,8 @@ export type GameSetup = {
   presidents: { name: string; color: PresidentColor; cpu?: CpuLevel | null }[];
   /** 遊ぶ年数。 */
   years: number;
+  /** クイズを出すか。省くとオン。オフでは出題も賞金もなく、駅の解説は表示する。 */
+  quiz?: boolean;
 };
 
 export type SetupProblem = 'presidentCount' | 'years' | 'nameMissing' | 'colorDuplicated';
@@ -86,6 +101,12 @@ export type President = {
   restMonths: number;
   /** 徐行: サイコロの目が 1〜maxFace になる。months は残りの月数で、番が終わるたびに1つ減る。徐行でなければ null。 */
   slow: { months: number; maxFace: number } | null;
+  /** 止まったことのある駅。初めて止まった順に並ぶ。開始駅にいるだけでは数えない。 */
+  visited: SquareId[];
+  /** 答えたクイズの数(CPU の番で正否を決めたものを含む)。 */
+  quizzesAsked: number;
+  /** 正解したクイズの数。 */
+  quizzesCorrect: number;
 };
 
 /** ゲーム状態。丸ごとシリアライズできる値で、乱数源の状態も含む。 */
@@ -105,7 +126,15 @@ export type GameState = {
   owners: Record<PropertyId, number>;
   /** コボルトが付いている社長(presidents の添字)。まだ誰にも付いていなければ null。 */
   kobold: number | null;
+  /** クイズを出すか(設定)。 */
+  quiz: boolean;
 };
+
+/**
+ * 番の社長が止まった駅で、クイズに答える段階。quiz は、その駅のクイズの中の番号(0始まり)。
+ * atDestination は、目的地に着いて出題されたか(正解すると援助金が上乗せされる)。
+ */
+export type QuizTurn = { phase: 'quiz'; station: SquareId; quiz: number; atDestination: boolean };
 
 /**
  * roll は今回の移動で進む歩数(サイコロなら目の合計)、faces は振ったサイコロの1個ずつの目(振っていなければ空)。
@@ -131,10 +160,12 @@ export type Discount = { percentOff: number; remaining: number | null };
  * selling は、所持金がマイナスになった番の社長が、売る物件を選ぶ段階。
  * discarding は、手札が上限を超えた番の社長が、捨てる1枚を選ぶ段階。
  * shopping は、番の社長が止まった駅のカード売り場で、カードを買う段階。物件を買う段階のあとに来る。
+ * quiz は、人間の番の社長が止まった駅で、クイズに答える段階。物件を買う段階の前に来る。
  */
 export type Turn =
   | { phase: 'awaitingRoll' }
   | MovingTurn
+  | QuizTurn
   | { phase: 'buying'; discount?: Discount }
   | { phase: 'selling' }
   | { phase: 'discarding' }
@@ -169,10 +200,20 @@ export type Command =
    */
   | { type: 'buyCard'; card: CardId; discard?: number }
   /** カード売り場を出て、番を終える。 */
-  | { type: 'finishShopping' };
+  | { type: 'finishShopping' }
+  /** 出題されたクイズに答える。choice は選んだ選択肢の番号(0始まり)。 */
+  | { type: 'answerQuiz'; choice: number };
 
-/** 所持金が増減した理由。 */
-export type MoneyCause = 'plusSquare' | 'minusSquare' | 'destinationReward' | 'debtCleared';
+/**
+ * 所持金が増減した理由。quizPrize は駅のクイズの賞金、destinationQuizBonus は目的地のクイズに正解した援助金の上乗せ。
+ */
+export type MoneyCause =
+  | 'plusSquare'
+  | 'minusSquare'
+  | 'destinationReward'
+  | 'debtCleared'
+  | 'quizPrize'
+  | 'destinationQuizBonus';
 
 export type RejectionReason =
   | 'alreadyRolled'
@@ -205,6 +246,9 @@ export type RejectionReason =
   | 'notAtStation'
   | 'nothingToBuy'
   | 'discountLimit'
+  | 'quizPending'
+  | 'notQuiz'
+  | 'noSuchChoice'
   | 'gameOver';
 
 export type GameEvent =
@@ -243,6 +287,26 @@ export type GameEvent =
   | { type: 'moneyChanged'; president: number; cause: MoneyCause; amount: number; money: number }
   /** 社長が物件のある駅に止まり、その駅の物件を買える段階になった。 */
   | { type: 'propertiesOffered'; president: number; station: SquareId }
+  /** 社長が、解説のある駅に初めて止まった。画面は、人間の社長ならその駅の解説を表示する。 */
+  | { type: 'stationIntroduced'; president: number; station: SquareId }
+  /**
+   * 人間の社長に、止まった駅のクイズが出題され、答える段階になった。quiz は駅のクイズの中の番号(0始まり)。
+   * atDestination は、目的地に着いて出題されたか。
+   */
+  | { type: 'quizAsked'; president: number; station: SquareId; quiz: number; atDestination: boolean }
+  /**
+   * 社長がクイズに答えた。choice は選んだ選択肢の番号で、CPU の番(出題せずに正否を決めた)なら null。
+   * 正解なら、続けて賞金か援助金の上乗せの moneyChanged が返る。
+   */
+  | {
+      type: 'quizAnswered';
+      president: number;
+      station: SquareId;
+      quiz: number;
+      choice: number | null;
+      correct: boolean;
+      atDestination: boolean;
+    }
   /**
    * 社長が物件を割引で買うカードを使い、今いる駅の物件を買える段階になった。
    * percentOff は割引の割合(%)、limit は買える件数の上限(何件でも買えるなら null)。
@@ -340,6 +404,9 @@ export function startGame(
     hand: [],
     restMonths: 0,
     slow: null,
+    visited: [],
+    quizzesAsked: 0,
+    quizzesCorrect: 0,
   }));
   const destination = drawDestination(board, board.startStationId, random, order.rngState);
   return {
@@ -352,6 +419,7 @@ export function startGame(
     destination: destination.id,
     owners: {},
     kobold: null,
+    quiz: setup.quiz ?? true,
   };
 }
 
@@ -605,6 +673,12 @@ export function applyCommand(
   random: RandomSource,
 ): Result {
   if (isOver(state)) return rejected(state, 'gameOver');
+  if (state.turn.phase === 'quiz') {
+    return command.type === 'answerQuiz'
+      ? answerQuiz(board, state, state.turn, command.choice, random)
+      : rejected(state, 'quizPending');
+  }
+  if (command.type === 'answerQuiz') return rejected(state, 'notQuiz');
   if (state.turn.phase === 'buying') {
     switch (command.type) {
       case 'buyProperties':
@@ -894,15 +968,165 @@ function afterStop(
       events: [...events, { type: 'discardRequired', president }],
     };
   }
-  // 物件のある駅では、購入を終えてから番を終える。
-  if (stationAt(board, to)?.properties.length) {
+  const station = stationAt(board, to);
+  if (!station) {
+    const finished = afterBuying(board, arrived.state, random, !wasInDebt);
+    return { state: finished.state, events: [...events, ...finished.events] };
+  }
+  // 駅では、解説を表示し、クイズを出してから、物件を買う段階にする。
+  const visited = visitStation(arrived.state, station);
+  const atDestination = arrived.events.some((event) => event.type === 'destinationReached');
+  const quizzed = quizAtStation(board, visited.state, station, atDestination, random);
+  events.push(...visited.events, ...quizzed.events);
+  if (quizzed.state.turn.phase === 'quiz') return { state: quizzed.state, events };
+  const offered = offerProperties(board, quizzed.state, random, !wasInDebt);
+  return { state: offered.state, events: [...events, ...offered.events] };
+}
+
+/**
+ * 番の社長が止まった駅で、解説の表示とクイズが済んだあとの処理。
+ * 物件のある駅では、購入を終えてから番を終える。debtIsNew は afterBuying と同じ。
+ */
+function offerProperties(
+  board: Board,
+  state: GameState,
+  random: RandomSource,
+  debtIsNew: boolean,
+): Result {
+  const president = state.currentIndex;
+  const station = currentPresident(state).position;
+  if (stationAt(board, station)?.properties.length) {
     return {
-      state: { ...arrived.state, turn: { phase: 'buying' } },
-      events: [...events, { type: 'propertiesOffered', president, station: to }],
+      state: { ...state, turn: { phase: 'buying' } },
+      events: [{ type: 'propertiesOffered', president, station }],
     };
   }
-  const finished = afterBuying(board, arrived.state, random, !wasInDebt);
-  return { state: finished.state, events: [...events, ...finished.events] };
+  return afterBuying(board, state, random, debtIsNew);
+}
+
+/** いまの番の社長を書き換える。 */
+function updateCurrent(state: GameState, change: (president: President) => President): GameState {
+  const president = state.currentIndex;
+  return {
+    ...state,
+    presidents: state.presidents.map((p, i) => (i === president ? change(p) : p)),
+  };
+}
+
+/**
+ * いまの番の社長が駅に止まったことを記録する。初めて止まった駅で、解説があれば、解説を表示する出来事を返す。
+ */
+function visitStation(state: GameState, station: StationSquare): Result {
+  if (currentPresident(state).visited.includes(station.id)) return { state, events: [] };
+  const next = updateCurrent(state, (p) => ({ ...p, visited: [...p.visited, station.id] }));
+  return {
+    state: next,
+    events: station.info
+      ? [{ type: 'stationIntroduced', president: state.currentIndex, station: station.id }]
+      : [],
+  };
+}
+
+/**
+ * 止まった駅でのクイズ。クイズがオンで、駅にクイズがあるときだけ出す。
+ * 目的地に着いたときは必ず、ほかは QUIZ_CHANCE の確率で、駅のクイズから1問を抽選する。
+ * 人間の社長には出題して答える段階にする。CPU の社長には出題せず、強さに応じた正答率で正否を決める。
+ */
+function quizAtStation(
+  board: Board,
+  state: GameState,
+  station: StationSquare,
+  atDestination: boolean,
+  random: RandomSource,
+): Result {
+  const quizzes = station.quizzes ?? [];
+  if (!state.quiz || quizzes.length === 0) return { state, events: [] };
+  let { rngState } = state;
+  if (!atDestination) {
+    const chance = random.next(rngState);
+    rngState = chance.state;
+    if (chance.value >= QUIZ_CHANCE) return { state: { ...state, rngState }, events: [] };
+  }
+  const drawn = pickOne(
+    quizzes.map((_, index) => index),
+    random,
+    rngState,
+  );
+  const turn: QuizTurn = { phase: 'quiz', station: station.id, quiz: drawn.item, atDestination };
+  const asked: GameState = { ...state, rngState: drawn.rngState };
+  const { cpu } = currentPresident(state);
+  if (cpu === null) {
+    return {
+      state: { ...asked, turn },
+      events: [{ type: 'quizAsked', president: state.currentIndex, ...quizEventFields(turn) }],
+    };
+  }
+  const judged = random.next(asked.rngState);
+  return settleQuiz(board, { ...asked, rngState: judged.state }, turn, null, judged.value < CPU_QUIZ_ACCURACY[cpu]);
+}
+
+/** 出題の段階から、クイズの出来事に載せる項目(駅・番号・目的地か)を取り出す。 */
+function quizEventFields({ phase: _phase, ...rest }: QuizTurn): Omit<QuizTurn, 'phase'> {
+  return rest;
+}
+
+/** 人間の番の社長が、出題されたクイズに答える。答えると、物件を買う段階へ進む。 */
+function answerQuiz(
+  board: Board,
+  state: GameState,
+  turn: QuizTurn,
+  choice: number,
+  random: RandomSource,
+): Result {
+  const quiz = stationAt(board, turn.station)?.quizzes?.[turn.quiz];
+  if (!quiz) throw new Error(`クイズがありません: ${turn.station} の ${turn.quiz} 番`);
+  if (!Number.isInteger(choice) || choice < 0 || choice >= quiz.choices.length) {
+    return rejected(state, 'noSuchChoice');
+  }
+  // 答える段階を抜ける。次の段階(物件の購入など)は、offerProperties が決める。
+  const answered: GameState = { ...state, turn: { phase: 'awaitingRoll' } };
+  const settled = settleQuiz(board, answered, turn, choice, choice === quiz.answer);
+  // 止まった駅では所持金が減らないので、借金があっても前の番からのもの。
+  const offered = offerProperties(board, settled.state, random, false);
+  return { state: offered.state, events: [...settled.events, ...offered.events] };
+}
+
+/**
+ * いまの番の社長のクイズの正否を記録し、正解なら賞金(目的地なら援助金の上乗せ)を渡す。
+ * choice は選んだ選択肢で、CPU の番なら null。
+ */
+function settleQuiz(
+  board: Board,
+  state: GameState,
+  turn: QuizTurn,
+  choice: number | null,
+  correct: boolean,
+): Result {
+  const president = state.currentIndex;
+  const recorded = updateCurrent(state, (p) => ({
+    ...p,
+    quizzesAsked: p.quizzesAsked + 1,
+    quizzesCorrect: p.quizzesCorrect + (correct ? 1 : 0),
+  }));
+  const events: GameEvent[] = [
+    { type: 'quizAnswered', president, ...quizEventFields(turn), choice, correct },
+  ];
+  if (!correct) return { state: recorded, events };
+  const paid = turn.atDestination
+    ? changeMoney(recorded, 'destinationQuizBonus', destinationQuizBonus(board, state))
+    : changeMoney(recorded, 'quizPrize', quizPrize(board, state));
+  return { state: paid.state, events: [...events, ...paid.events] };
+}
+
+/** いま駅のクイズに正解したときの賞金。援助金の基準額の約5%に年数の補正値を掛け、10万円未満を四捨五入した額。 */
+export function quizPrize(board: Board, state: GameState): number {
+  return adjustForYear(board, state, DESTINATION_REWARD_BASE * QUIZ_PRIZE_RATE);
+}
+
+/** いま目的地のクイズに正解したときの、援助金の上乗せ。いま受け取る援助金の10%で、10万円未満を四捨五入した額。 */
+export function destinationQuizBonus(board: Board, state: GameState): number {
+  const reward = adjustForYear(board, state, DESTINATION_REWARD_BASE);
+  return Math.round((reward * DESTINATION_QUIZ_BONUS_RATE) / MONEY_UNIT) * MONEY_UNIT;
 }
 
 /**
