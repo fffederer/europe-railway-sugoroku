@@ -46,7 +46,9 @@ import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
 import { createShopWindow, createTimetableDialog } from './shop';
 import { balancePart, changePart, renderMessage, type Message } from './message';
 import { formatMoney, moneyElement } from './money';
+import { clearSlot, loadSlots, saveGame, type SaveStorage } from '../save/save';
 import { createSetupScreen, defaultSetup } from './setup';
+import { createStartScreen } from './slots';
 import { fitScreen } from './fit';
 import { createUpdater, type Updater } from './update';
 import { registerSW } from 'virtual:pwa-register';
@@ -111,7 +113,7 @@ function fitToViewport(root: HTMLElement): void {
 
 /**
  * オフラインで動かすための Service Worker を登録する。
- * 新しい版が公開されていれば、オンラインで開いたときに読み込み、設定画面にいるときに切り替える。
+ * 新しい版が公開されていれば、オンラインで開いたときに読み込み、開始画面か設定画面にいるときに切り替える。
  * 切り替える時を決める Updater を返す。
  */
 function registerOffline(): Updater {
@@ -120,7 +122,20 @@ function registerOffline(): Updater {
   return updater;
 }
 
-function start(root: HTMLElement, updater: Updater): void {
+/**
+ * ブラウザ内の保存領域。保存領域が使えないブラウザでは、触れるたびに例外になるので、
+ * 使うときに初めて触れる(例外は、セーブのモジュールが受け止める)。
+ */
+const browserStorage: SaveStorage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+};
+
+const SAVE_FAILED_MESSAGE =
+  '自動保存ができませんでした。このまま遊べますが、画面を閉じると続きから再開できません。';
+
+function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void {
   let board: Board;
   try {
     board = loadBundledBoard();
@@ -153,16 +168,42 @@ function start(root: HTMLElement, updater: Updater): void {
   let map: BoardMap | null = null;
   let lastSetup = defaultSetup();
 
-  const showSetup = (): void => {
+  /** 開始画面。保存枠を選んで、新しく始めるか、続きから再開する。 */
+  const showStart = (): void => {
     root.replaceChildren(
-      createSetupScreen(lastSetup, squareName(board.startStationId), showGame),
+      createStartScreen(loadSlots(storage, board), {
+        startNew: showSetup,
+        resume: (slot, saved) => showGame(slot, { saved }),
+        clear: (slot) => {
+          clearSlot(storage, slot);
+          showStart();
+        },
+      }),
     );
     updater.setPlaying(false);
   };
 
-  const showGame = (setup: GameSetup): void => {
+  /** 設定画面。保存枠 slot で始める、新しいゲームの設定を決める。 */
+  const showSetup = (slot: number): void => {
+    root.replaceChildren(
+      createSetupScreen(
+        lastSetup,
+        squareName(board.startStationId),
+        `保存枠 ${slot + 1}`,
+        (setup) => showGame(slot, { setup }),
+        showStart,
+      ),
+    );
+    updater.setPlaying(false);
+  };
+
+  /**
+   * ゲームの画面。保存枠 slot に自動保存しながら遊ぶ。
+   * from は、新しいゲームの設定(setup)か、保存枠から読み込んだ、続きから再開するゲーム状態(saved)。
+   */
+  const showGame = (slot: number, from: { setup: GameSetup } | { saved: GameState }): void => {
     updater.setPlaying(true);
-    lastSetup = setup;
+    if ('setup' in from) lastSetup = from.setup;
     map ??= createBoardMap(board);
     const gameMap = map;
     const panel = document.createElement('aside');
@@ -173,11 +214,20 @@ function start(root: HTMLElement, updater: Updater): void {
     mapArea.append(gameMap.svg, hud);
     root.replaceChildren(mapArea, panel);
 
-    let state = startGame(board, setup, mulberry32, Date.now() >>> 0);
+    let state =
+      'saved' in from ? from.saved : startGame(board, from.setup, mulberry32, Date.now() >>> 0);
+    /** いまの状態を保存枠に保存する。保存できたかを返す。番の初めか、ゲームが終わったときに呼ぶ。 */
+    const autosave = (): boolean => saveGame(storage, slot, state, Date.now());
     let message: Message = [
-      `行動順が決まりました。最初の目的地は「${squareName(state.destination)}」です。\n` +
-        turnMessage(currentPresident(state)),
+      'saved' in from
+        ? isOver(state)
+          ? endingMessage(state)
+          : `${calendarLabel(calendar(state))}から再開します。\n${turnMessage(currentPresident(state))}`
+        : `行動順が決まりました。最初の目的地は「${squareName(state.destination)}」です。\n` +
+          turnMessage(currentPresident(state)),
     ];
+    // 新しいゲームは、始めたときにも保存して、選んだ枠をこのゲームのものにする。
+    if ('setup' in from && !autosave()) message.push(`\n${SAVE_FAILED_MESSAGE}`);
     /** 目的地の候補の駅名。excluded(いまの目的地か、開始駅)は候補にならない。 */
     const candidateNames = (excluded: SquareId): string[] =>
       board.squares.filter((s) => s.kind === 'station' && s.id !== excluded).map((s) => squareName(s.id));
@@ -484,6 +534,11 @@ function start(root: HTMLElement, updater: Updater): void {
         if (described.length > 0) described.push(ownLine ? '\n' : ' ');
         described.push(...description);
       }
+      // 毎月の終わり(次の月の初めの番になったところ)と、ゲームが終わったときに、自動保存する。
+      const monthEnded = result.events.some(
+        (event) => event.type === 'monthStarted' || event.type === 'gameEnded',
+      );
+      if (monthEnded && !autosave()) described.push(`\n${SAVE_FAILED_MESSAGE}`);
       if (described.length > 0) message = described;
       // 物件を買う窓・売る窓・売り場の窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない
       // (CPU の番は窓を出さないので、メッセージ欄を出す)。
@@ -631,7 +686,7 @@ function start(root: HTMLElement, updater: Updater): void {
     };
 
     const render = (): void => {
-      // 演出の途中で設定画面へ戻ったあとは、何も描かない。
+      // 演出の途中で開始画面へ戻ったあとは、何も描かない。
       if (!mapArea.isConnected) return;
       // CPU の番と、カードの効果で移動した社長を見せている間は、操作する札や窓を出さない。
       const cpu = cpuTurn();
@@ -678,7 +733,7 @@ function start(root: HTMLElement, updater: Updater): void {
         squareName,
         gameMap,
         dispatch,
-        showSetup,
+        showStart,
         () => {
           assetsOpen = true;
           render();
@@ -749,7 +804,7 @@ function start(root: HTMLElement, updater: Updater): void {
           }),
         );
       } else if (isOver(state)) {
-        root.append(createEnding(state, board, showSetup));
+        root.append(createEnding(state, board, showStart));
       } else if (state.turn.phase === 'discarding' && !locked) {
         // 捨てる1枚を選ぶまで、ほかの窓は出さない。
         root.append(
@@ -786,6 +841,11 @@ function start(root: HTMLElement, updater: Updater): void {
       scheduleCpu();
     };
 
+    // 続きから再開するときは、すぐに番を始める。
+    if ('saved' in from) {
+      render();
+      return;
+    }
     // 最初の目的地もルーレットで発表してから、最初の番を始める。
     busy = true;
     centerMap(board.startStationId);
@@ -806,7 +866,7 @@ function start(root: HTMLElement, updater: Updater): void {
     );
   };
 
-  showSetup();
+  showStart();
 }
 
 /** 移動の途中の1歩(まだ歩数が残っている)。地図の札が残り歩数を出すので、メッセージ欄は出さない。 */
@@ -1539,8 +1599,10 @@ function renderPanel(
   koboldItem.textContent = `${KOBOLD_ICON} コボルト`;
   legend.append(destinationItem, stopItem, koboldItem);
 
-  const restart = button('新しいゲームを始める', true, () => {
-    if (over || window.confirm('いまのゲームをやめて、設定画面に戻りますか?')) quit();
+  const restart = button('開始画面に戻る', true, () => {
+    const question =
+      'いまのゲームを中断して、開始画面に戻りますか?\n(続きから再開できるのは、最後に自動保存されたところからです)';
+    if (over || window.confirm(question)) quit();
   });
   restart.classList.add('restart');
 
@@ -1651,7 +1713,7 @@ function createEnding(state: GameState, board: Board, restart: () => void): HTML
     .map((s) => `${state.presidents[s.president]!.name}社長`);
   lead.textContent = `${endingMessage(state)}総資産の1位は ${winners.join('、')} です。おつかれさまでした。`;
 
-  const again = button('新しいゲームを始める', true, restart);
+  const again = button('開始画面に戻る', true, restart);
   again.classList.add('primary');
 
   card.append(title, lead, ...assetsOverview(board, state), again);
@@ -1662,5 +1724,5 @@ function createEnding(state: GameState, board: Board, restart: () => void): HTML
 const root = document.getElementById('app');
 if (root) {
   fitToViewport(root);
-  start(root, registerOffline());
+  start(root, registerOffline(), browserStorage);
 }

@@ -41,13 +41,15 @@ export function defaultSetup(): GameSetup {
 
 /**
  * 設定画面。社長の人数・名前・色、人間か CPU か(CPU なら強さ)と、年数を決めて、ゲームを始める。
- * initial は最初に出す内容、startStationName は開始駅の名前。
- * 問題のない設定で開始が押されたら onStart を呼ぶ。
+ * initial は最初に出す内容、startStationName は開始駅の名前、slotName はゲームを保存する保存枠の名前。
+ * 問題のない設定で開始が押されたら onStart を、保存枠を選び直すなら onBack を呼ぶ。
  */
 export function createSetupScreen(
   initial: GameSetup,
   startStationName: string,
+  slotName: string,
   onStart: (setup: GameSetup) => void,
+  onBack: () => void,
 ): HTMLElement {
   // 人数を減らしても、入力した名前・色・操作する人を覚えておく。
   const rows = Array.from({ length: MAX_PRESIDENTS }, (_, i) => ({
@@ -86,7 +88,7 @@ export function createSetupScreen(
   const lead = document.createElement('p');
   lead.className = 'setup-lead';
   const money = formatMoney(INITIAL_MONEY);
-  lead.textContent = `全員が「${startStationName}」から所持金${money}で始めます。行動順は開始時に抽選します。`;
+  lead.textContent = `全員が「${startStationName}」から所持金${money}で始めます。行動順は開始時に抽選します。ゲームは「${slotName}」に保存されます。`;
 
   const countField = document.createElement('fieldset');
   const countLegend = document.createElement('legend');
@@ -217,6 +219,13 @@ export function createSetupScreen(
   startButton.type = 'submit';
   startButton.className = 'primary';
   startButton.textContent = 'ゲームを始める';
+  const backButton = document.createElement('button');
+  backButton.type = 'button';
+  backButton.textContent = '保存枠の選択に戻る';
+  backButton.addEventListener('click', onBack);
+  const buttons = document.createElement('div');
+  buttons.className = 'setup-buttons';
+  buttons.append(startButton, backButton);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -230,6 +239,6 @@ export function createSetupScreen(
 
   renderPresidents();
   renderProblems();
-  form.append(title, lead, countField, presidentsField, yearsField, problems, startButton);
+  form.append(title, lead, countField, presidentsField, yearsField, problems, buttons);
   return screen;
 }

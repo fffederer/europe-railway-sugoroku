@@ -846,6 +846,104 @@ button.restart {
   display: none;
 }
 
+.setup-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.setup-buttons .primary {
+  flex: 1;
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #cbd2d9;
+  border-radius: 8px;
+}
+
+.slot h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.slot p {
+  margin: 0;
+}
+
+.slot-broken {
+  border-color: #b42318;
+  background: #fef3f2;
+}
+
+.slot-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.slot-progress {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.slot-presidents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.slot-president {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.slot-chip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.slot-saved-at,
+.slot-empty-note {
+  color: #52606d;
+}
+
+.slot-saved-at {
+  font-size: 12px;
+}
+
+.slot-error {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-confirm {
+  flex-basis: 100%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .ending {
   position: fixed;
   inset: 0;
