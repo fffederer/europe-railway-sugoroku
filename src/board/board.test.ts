@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadBundledBoard } from './bundled';
+import { countryOf } from './countries';
+import { BUNDLED_NATURAL_FEATURES } from './natural-features';
 import {
   INDUSTRIES,
   neighborsOf,
+  squaresWithin,
   type Board,
   type CardDefinition,
   type MischiefDefinition,
@@ -94,6 +97,33 @@ describe('盤面の整合性検証', () => {
       squares: sound.squares.map((s) => (s.id === 'C' ? { ...station('C'), nameEn: '' } : s)),
     };
     expect(validateBoard(board)).toEqual([{ code: 'missingStationName', subject: 'C' }]);
+  });
+
+  it('国の一覧にない国の駅を報告する', () => {
+    const known = { ...station('A'), country: 'FR' } as Square;
+    // 国コードの型を外れた値は、データを手で書き換えたときなどに入りうる。
+    const unknown = { ...station('C'), country: 'XX' } as unknown as Square;
+    expect(validateBoard({ ...sound, squares: [known, sound.squares[1]!, unknown] })).toEqual([
+      { code: 'unknownCountry', subject: 'C' },
+    ]);
+  });
+
+  it('航路が港のない駅につながっていると報告する', () => {
+    const port = { ...station('A'), port: true } as Square;
+    const seaLinks = [
+      { a: 'A', b: 'B', sea: true as const },
+      { a: 'B', b: 'C', sea: true as const },
+    ];
+    expect(
+      validateBoard({ ...sound, squares: [port, sound.squares[1]!, station('C')], links: seaLinks }),
+    ).toEqual([{ code: 'seaRouteWithoutPort', subject: 'C' }]);
+  });
+
+  it('航路のない港を報告する', () => {
+    const port = { ...station('A'), port: true } as Square;
+    expect(validateBoard({ ...sound, squares: [port, sound.squares[1]!, sound.squares[2]!] })).toEqual([
+      { code: 'portWithoutSeaRoute', subject: 'A' },
+    ]);
   });
 
   it('緯度経度が範囲外のマスを報告する', () => {
@@ -360,12 +390,71 @@ describe('コボルトの悪さの検証', () => {
   });
 });
 
+/** 2点の間の大円距離(km)。 */
+const kilometers = (a: Square, b: Square): number => {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+};
+
+/** 駅と駅の間の区間。squares は途中の駅以外のマスの数、sea は航路か。 */
+type Section = { from: string; to: string; km: number; squares: number; sea: boolean };
+
+/** 盤面を、駅と駅の間の区間に分ける。駅以外のマスは、どれも2つの隣を持つ前提。 */
+function sectionsOf(board: Board): Section[] {
+  const byId = new Map(board.squares.map((s) => [s.id, s]));
+  const seaLinks = new Set(board.links.filter((l) => l.sea).flatMap((l) => [`${l.a}\n${l.b}`, `${l.b}\n${l.a}`]));
+  const found = new Map<string, Section>();
+  for (const start of board.squares.filter((s) => s.kind === 'station')) {
+    for (const first of neighborsOf(board, start.id)) {
+      let previous = start.id;
+      let here = first;
+      let squares = 0;
+      let sea = seaLinks.has(`${previous}\n${here}`);
+      while (byId.get(here)!.kind !== 'station') {
+        const next = neighborsOf(board, here).find((n) => n !== previous)!;
+        previous = here;
+        here = next;
+        squares++;
+        sea ||= seaLinks.has(`${previous}\n${here}`);
+      }
+      const key = [start.id, here].sort().join('\n');
+      found.set(key, { from: start.id, to: here, km: kilometers(start, byId.get(here)!), squares, sea });
+    }
+  }
+  return [...found.values()];
+}
+
 describe('同梱の盤面データ', () => {
   const board = loadBundledBoard();
   const stations = board.squares.filter((s) => s.kind === 'station');
+  const sections = sectionsOf(board);
 
   it('整合性の問題がない(全マスが開始駅から到達可能、参照切れなし)', () => {
     expect(validateBoard(board)).toEqual([]);
+  });
+
+  it('主要な山脈・河川・海・海峡が、名称付きの自然地理ラベルとしてある', () => {
+    const named = (kind: string) =>
+      BUNDLED_NATURAL_FEATURES.filter((f) => f.kind === kind).map((f) => f.nameKana);
+    expect(named('mountains')).toEqual(expect.arrayContaining(['アルプス山脈', 'ピレネー山脈', 'カルパティア山脈']));
+    expect(named('river')).toEqual(expect.arrayContaining(['ライン川', 'ドナウ川', 'セーヌ川']));
+    expect(named('sea')).toEqual(expect.arrayContaining(['地中海', '北海', 'バルト海', '黒海']));
+    expect(named('strait')).toEqual(expect.arrayContaining(['ドーバー海峡', 'ボスポラス海峡', 'ジブラルタル海峡']));
+    for (const feature of BUNDLED_NATURAL_FEATURES) {
+      expect(feature.nameEn, feature.nameKana).not.toBe('');
+      const points = [feature.label, ...(feature.line ?? [])];
+      for (const [lat, lon] of points) {
+        expect(Math.abs(lat), feature.nameKana).toBeLessThanOrEqual(90);
+        expect(Math.abs(lon), feature.nameKana).toBeLessThanOrEqual(180);
+      }
+      // 河川と山脈は、線で描く。
+      if (feature.kind === 'river' || feature.kind === 'mountains') {
+        expect(feature.line?.length, feature.nameKana).toBeGreaterThanOrEqual(2);
+      }
+    }
   });
 
   it('開始駅はパリ', () => {
@@ -373,10 +462,69 @@ describe('同梱の盤面データ', () => {
     expect(start).toMatchObject({ nameKana: 'パリ', nameEn: 'Paris' });
   });
 
-  it('駅は10ほどあり、駅の間に駅以外のマスがある', () => {
-    expect(stations.length).toBeGreaterThanOrEqual(8);
-    expect(stations.length).toBeLessThanOrEqual(12);
-    expect(board.squares.length).toBeGreaterThan(stations.length);
+  it('駅は約40で、総マス数は約200', () => {
+    expect(stations.length).toBeGreaterThanOrEqual(36);
+    expect(stations.length).toBeLessThanOrEqual(44);
+    expect(board.squares.length).toBeGreaterThanOrEqual(180);
+    expect(board.squares.length).toBeLessThanOrEqual(220);
+  });
+
+  it('駅以外のマスの内訳は、プラス約45%、マイナス約35%、カード約20%', () => {
+    const plain = board.squares.filter((s) => s.kind !== 'station');
+    const share = (kind: string) => plain.filter((s) => s.kind === kind).length / plain.length;
+    expect(share('plus')).toBeCloseTo(0.45, 1);
+    expect(share('minus')).toBeCloseTo(0.35, 1);
+    expect(share('card')).toBeCloseTo(0.2, 1);
+  });
+
+  it('どの駅も、国の一覧にある国に属する', () => {
+    for (const s of stations) {
+      if (s.kind !== 'station') continue;
+      expect(s.country && countryOf(s.country), s.id).toBeTruthy();
+    }
+  });
+
+  it('各国の首都を中心に、範囲内の国々に駅がある', () => {
+    const capitals = [
+      'パリ', 'ロンドン', 'ダブリン', 'レイキャビク', 'ブリュッセル', 'アムステルダム', 'ルクセンブルク',
+      'マドリード', 'リスボン', 'ベルリン', 'ウィーン', 'プラハ', 'ブラチスラバ', 'ブダペスト', 'ワルシャワ',
+      'ローマ', 'バレッタ', 'コペンハーゲン', 'オスロ', 'ストックホルム', 'ヘルシンキ', 'タリン', 'リガ',
+      'ビリニュス', 'ミンスク', 'キーウ', 'モスクワ', 'リュブリャナ', 'ザグレブ', 'ベオグラード', 'ソフィア',
+      'ブカレスト', 'アテネ',
+    ];
+    const names = stations.map((s) => (s.kind === 'station' ? s.nameKana : ''));
+    expect(names).toEqual(expect.arrayContaining(capitals));
+    // トルコはイスタンブールだけ、ロシアは欧州部だけ(ウラル山脈より西)。
+    const turkey = stations.filter((s) => s.kind === 'station' && s.country === 'TR');
+    expect(turkey.map((s) => s.kind === 'station' && s.nameEn)).toEqual(['Istanbul']);
+    expect(stations.every((s) => s.lon < 60)).toBe(true);
+  });
+
+  it('島国(アイルランド・アイスランド・マルタ)へは航路でだけ渡れる', () => {
+    const land: Board = { ...board, links: board.links.filter((link) => !link.sea) };
+    const reachable = squaresWithin(land, board.startStationId, Infinity);
+    for (const country of ['IE', 'IS', 'MT']) {
+      const islands = stations.filter((s) => s.kind === 'station' && s.country === country);
+      expect(islands.length, country).toBeGreaterThan(0);
+      for (const island of islands) expect(reachable, island.id).not.toContain(island.id);
+    }
+  });
+
+  it('航路の両端は港のある駅で、港のある駅は一部だけ', () => {
+    const ports = stations.filter((s) => s.kind === 'station' && s.port);
+    expect(ports.length).toBeGreaterThanOrEqual(4);
+    expect(ports.length).toBeLessThan(stations.length / 2);
+    expect(sections.some((s) => s.sea)).toBe(true);
+  });
+
+  it('駅の間のマス数は実際の距離に比例する(長い区間ほどマスが少なくなることはない)', () => {
+    for (const a of sections) {
+      expect(a.squares, `${a.from}-${a.to}`).toBeGreaterThanOrEqual(1);
+      expect(a.squares, `${a.from}-${a.to}`).toBeLessThanOrEqual(6);
+      for (const b of sections) {
+        if (a.km > b.km) expect(a.squares, `${a.from}-${a.to} と ${b.from}-${b.to}`).toBeGreaterThanOrEqual(b.squares);
+      }
+    }
   });
 
   it('どの駅にも、名称・解説・出典のある物件が3〜8件ある', () => {

@@ -10,7 +10,8 @@ export type Offset = { x: number; y: number };
 /** 表示の中心を動かせる範囲。 */
 export type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
-export const MIN_ZOOM = 0.6;
+/** 縮小の下限。盤面の全体(地図を描く大きさ)が表示に収まる倍率。 */
+export const MIN_ZOOM = 0.3;
 export const MAX_ZOOM = 3;
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));

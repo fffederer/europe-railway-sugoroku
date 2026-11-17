@@ -1,3 +1,4 @@
+import { countryOf } from '../board/countries';
 import type { Board, Industry, Property, StationSquare } from '../board/types';
 import {
   buyingPriceOf,
@@ -170,6 +171,8 @@ export function createBuyingWindow(
   box.setAttribute('aria-label', `${station.nameKana}の物件`);
 
   const heading = element('h2', '', `${station.nameKana}の物件`);
+  const country = countryOf(station.country);
+  if (country) heading.append(element('span', 'station-country', `${country.flag} ${country.nameKana}`));
   const monopolist = monopolistOf(board, state, station.id);
   if (monopolist !== null) heading.append(monopolyBadge(state.presidents[monopolist]!));
   const discount = discountOf(state);

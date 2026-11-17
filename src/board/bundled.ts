@@ -15,78 +15,240 @@ import {
 import { validateBoard } from './validate';
 
 /**
- * 同梱の盤面データ(10駅の小さな版)。
- * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、カードの定義は cards.ts に、コボルトの悪さは kobold.ts に書く。区間の途中のマスは、両端の駅の間に等間隔で置く。
+ * 同梱の盤面データ(約40駅の版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
+ * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、カードの定義は cards.ts に、コボルトの悪さは kobold.ts に書く。
+ * 区間の途中には、駅の間の実際の距離に比例した数の駅以外のマスを、等間隔で置く。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
  * カード売り場のある駅には、品ぞろえ(cardShop)を書く。売り場での価格は、カードの定義の側にある。
  */
 
 type StationDef = Omit<StationSquare, 'kind' | 'properties'>;
 
-/** 駅どうしをつなぐ区間。between は途中に置く駅以外のマスの種類(from 側から順)。 */
-type SegmentDef = { from: string; to: string; between: PlainSquare['kind'][] };
+/** 駅どうしをつなぐ区間。sea は航路(両端は港のある駅)。 */
+type SectionDef = { from: string; to: string; sea?: true };
 
 const START_STATION_ID = 'paris';
 
+/** 駅以外のマス1つあたりの距離(km)の目安。区間のマス数は、距離をこれで割って四捨五入する。 */
+const KILOMETERS_PER_SQUARE = 130;
+/** 1つの区間に置く駅以外のマスの数の範囲。 */
+const MIN_SQUARES_PER_SECTION = 1;
+const MAX_SQUARES_PER_SECTION = 6;
+
+/** 駅以外のマスの種類の割合。 */
+const PLAIN_SHARES: [PlainSquare['kind'], number][] = [
+  ['plus', 0.45],
+  ['minus', 0.35],
+  ['card', 0.2],
+];
+
+// カード売り場の品ぞろえ。
+/** 安いきっぷと、短いマスきっぷ。 */
+const CHEAP_SHOP = ['ticket-rapid', 'ticket-express', 'steps-1', 'steps-2', 'steps-3', 'discount'];
+/** 定期券と、妨害のカード。 */
+const PASS_SHOP = ['pass-rapid', 'pass-express', 'ticket-high-speed', 'steps-4', 'slow', 'blow'];
+/** 高いカード。 */
+const PREMIUM_SHOP = [
+  'pass-high-speed',
+  'ticket-transcontinental',
+  'pass-transcontinental',
+  'steps-5',
+  'steps-6',
+  'blow-all',
+  'fair',
+];
+
 const STATIONS: StationDef[] = [
-  { id: 'paris', nameKana: 'パリ', nameEn: 'Paris', lat: 48.8566, lon: 2.3522 },
+  // 西ヨーロッパと島国
+  { id: 'paris', nameKana: 'パリ', nameEn: 'Paris', country: 'FR', lat: 48.8566, lon: 2.3522 },
+  { id: 'marseille', nameKana: 'マルセイユ', nameEn: 'Marseille', country: 'FR', lat: 43.2965, lon: 5.3698 },
+  { id: 'london', nameKana: 'ロンドン', nameEn: 'London', country: 'GB', lat: 51.5074, lon: -0.1278, port: true },
+  { id: 'dublin', nameKana: 'ダブリン', nameEn: 'Dublin', country: 'IE', lat: 53.3498, lon: -6.2603, port: true },
+  { id: 'reykjavik', nameKana: 'レイキャビク', nameEn: 'Reykjavik', country: 'IS', lat: 64.1466, lon: -21.9426, port: true },
   {
     id: 'brussels',
     nameKana: 'ブリュッセル',
     nameEn: 'Brussels',
+    country: 'BE',
     lat: 50.8503,
     lon: 4.3517,
-    // 安いきっぷと、短いマスきっぷの売り場。
-    cardShop: ['ticket-rapid', 'ticket-express', 'steps-1', 'steps-2', 'steps-3', 'discount'],
+    cardShop: CHEAP_SHOP,
   },
-  { id: 'amsterdam', nameKana: 'アムステルダム', nameEn: 'Amsterdam', lat: 52.3676, lon: 4.9041 },
-  { id: 'cologne', nameKana: 'ケルン', nameEn: 'Cologne', lat: 50.9375, lon: 6.9603 },
+  { id: 'amsterdam', nameKana: 'アムステルダム', nameEn: 'Amsterdam', country: 'NL', lat: 52.3676, lon: 4.9041 },
+  { id: 'luxembourg', nameKana: 'ルクセンブルク', nameEn: 'Luxembourg', country: 'LU', lat: 49.6116, lon: 6.1319 },
+  // イベリア半島
+  {
+    id: 'madrid',
+    nameKana: 'マドリード',
+    nameEn: 'Madrid',
+    country: 'ES',
+    lat: 40.4168,
+    lon: -3.7038,
+    cardShop: CHEAP_SHOP,
+  },
+  { id: 'barcelona', nameKana: 'バルセロナ', nameEn: 'Barcelona', country: 'ES', lat: 41.3874, lon: 2.1686 },
+  { id: 'lisbon', nameKana: 'リスボン', nameEn: 'Lisbon', country: 'PT', lat: 38.7223, lon: -9.1393 },
+  // 中央ヨーロッパ
+  { id: 'berlin', nameKana: 'ベルリン', nameEn: 'Berlin', country: 'DE', lat: 52.52, lon: 13.405 },
   {
     id: 'frankfurt',
     nameKana: 'フランクフルト',
     nameEn: 'Frankfurt',
+    country: 'DE',
     lat: 50.1109,
     lon: 8.6821,
-    // 定期券と、妨害のカードの売り場。
-    cardShop: ['pass-rapid', 'pass-express', 'ticket-high-speed', 'steps-4', 'slow', 'blow'],
+    cardShop: PASS_SHOP,
   },
-  { id: 'munich', nameKana: 'ミュンヘン', nameEn: 'Munich', lat: 48.1351, lon: 11.582 },
-  { id: 'zurich', nameKana: 'チューリッヒ', nameEn: 'Zurich', lat: 47.3769, lon: 8.5417 },
+  { id: 'munich', nameKana: 'ミュンヘン', nameEn: 'Munich', country: 'DE', lat: 48.1351, lon: 11.582 },
+  { id: 'zurich', nameKana: 'チューリッヒ', nameEn: 'Zurich', country: 'CH', lat: 47.3769, lon: 8.5417 },
+  {
+    id: 'vienna',
+    nameKana: 'ウィーン',
+    nameEn: 'Vienna',
+    country: 'AT',
+    lat: 48.2082,
+    lon: 16.3738,
+    cardShop: PASS_SHOP,
+  },
+  { id: 'prague', nameKana: 'プラハ', nameEn: 'Prague', country: 'CZ', lat: 50.0755, lon: 14.4378 },
+  { id: 'bratislava', nameKana: 'ブラチスラバ', nameEn: 'Bratislava', country: 'SK', lat: 48.1486, lon: 17.1077 },
+  { id: 'budapest', nameKana: 'ブダペスト', nameEn: 'Budapest', country: 'HU', lat: 47.4979, lon: 19.0402 },
+  {
+    id: 'warsaw',
+    nameKana: 'ワルシャワ',
+    nameEn: 'Warsaw',
+    country: 'PL',
+    lat: 52.2297,
+    lon: 21.0122,
+    cardShop: ['ticket-rapid', 'pass-rapid', 'steps-2', 'steps-3', 'blow', 'fair'],
+  },
+  // イタリアとマルタ
   {
     id: 'milan',
     nameKana: 'ミラノ',
     nameEn: 'Milan',
+    country: 'IT',
     lat: 45.4642,
     lon: 9.19,
-    // 高いカードの売り場。
-    cardShop: [
-      'pass-high-speed',
-      'ticket-transcontinental',
-      'pass-transcontinental',
-      'steps-5',
-      'steps-6',
-      'blow-all',
-      'fair',
-    ],
+    cardShop: PREMIUM_SHOP,
   },
-  { id: 'lyon', nameKana: 'リヨン', nameEn: 'Lyon', lat: 45.764, lon: 4.8357 },
-  { id: 'marseille', nameKana: 'マルセイユ', nameEn: 'Marseille', lat: 43.2965, lon: 5.3698 },
+  { id: 'rome', nameKana: 'ローマ', nameEn: 'Rome', country: 'IT', lat: 41.9028, lon: 12.4964 },
+  { id: 'naples', nameKana: 'ナポリ', nameEn: 'Naples', country: 'IT', lat: 40.8518, lon: 14.2681, port: true },
+  { id: 'valletta', nameKana: 'バレッタ', nameEn: 'Valletta', country: 'MT', lat: 35.8989, lon: 14.5146, port: true },
+  // 北欧とバルト三国
+  { id: 'copenhagen', nameKana: 'コペンハーゲン', nameEn: 'Copenhagen', country: 'DK', lat: 55.6761, lon: 12.5683, port: true },
+  { id: 'oslo', nameKana: 'オスロ', nameEn: 'Oslo', country: 'NO', lat: 59.9139, lon: 10.7522, port: true },
+  {
+    id: 'stockholm',
+    nameKana: 'ストックホルム',
+    nameEn: 'Stockholm',
+    country: 'SE',
+    lat: 59.3293,
+    lon: 18.0686,
+    port: true,
+    cardShop: ['ticket-rapid', 'ticket-express', 'ticket-high-speed', 'steps-4', 'steps-5', 'slow'],
+  },
+  { id: 'helsinki', nameKana: 'ヘルシンキ', nameEn: 'Helsinki', country: 'FI', lat: 60.1699, lon: 24.9384, port: true },
+  { id: 'tallinn', nameKana: 'タリン', nameEn: 'Tallinn', country: 'EE', lat: 59.437, lon: 24.7536, port: true },
+  { id: 'riga', nameKana: 'リガ', nameEn: 'Riga', country: 'LV', lat: 56.9496, lon: 24.1052 },
+  { id: 'vilnius', nameKana: 'ビリニュス', nameEn: 'Vilnius', country: 'LT', lat: 54.6872, lon: 25.2797 },
+  // 東ヨーロッパとロシア欧州部
+  { id: 'minsk', nameKana: 'ミンスク', nameEn: 'Minsk', country: 'BY', lat: 53.9006, lon: 27.559 },
+  { id: 'kyiv', nameKana: 'キーウ', nameEn: 'Kyiv', country: 'UA', lat: 50.4501, lon: 30.5234 },
+  {
+    id: 'moscow',
+    nameKana: 'モスクワ',
+    nameEn: 'Moscow',
+    country: 'RU',
+    lat: 55.7558,
+    lon: 37.6173,
+    cardShop: ['ticket-rapid', 'pass-high-speed', 'ticket-transcontinental', 'steps-6', 'blow-all', 'fair'],
+  },
+  {
+    id: 'saint-petersburg',
+    nameKana: 'サンクトペテルブルク',
+    nameEn: 'Saint Petersburg',
+    country: 'RU',
+    lat: 59.9311,
+    lon: 30.3609,
+  },
+  // バルカン半島とイスタンブール
+  { id: 'ljubljana', nameKana: 'リュブリャナ', nameEn: 'Ljubljana', country: 'SI', lat: 46.0569, lon: 14.5058 },
+  { id: 'zagreb', nameKana: 'ザグレブ', nameEn: 'Zagreb', country: 'HR', lat: 45.815, lon: 15.9819 },
+  { id: 'belgrade', nameKana: 'ベオグラード', nameEn: 'Belgrade', country: 'RS', lat: 44.7866, lon: 20.4489 },
+  { id: 'sofia', nameKana: 'ソフィア', nameEn: 'Sofia', country: 'BG', lat: 42.6977, lon: 23.3219 },
+  { id: 'bucharest', nameKana: 'ブカレスト', nameEn: 'Bucharest', country: 'RO', lat: 44.4268, lon: 26.1025 },
+  { id: 'athens', nameKana: 'アテネ', nameEn: 'Athens', country: 'GR', lat: 37.9838, lon: 23.7275 },
+  { id: 'istanbul', nameKana: 'イスタンブール', nameEn: 'Istanbul', country: 'TR', lat: 41.0082, lon: 28.9784 },
 ];
 
-const SEGMENTS: SegmentDef[] = [
-  { from: 'paris', to: 'brussels', between: ['plus', 'minus'] },
-  // ブリュッセル・アムステルダム・ケルンは環状
-  { from: 'brussels', to: 'amsterdam', between: ['card'] },
-  { from: 'amsterdam', to: 'cologne', between: ['plus'] },
-  { from: 'cologne', to: 'brussels', between: ['minus'] },
-  { from: 'cologne', to: 'frankfurt', between: ['plus'] },
-  { from: 'frankfurt', to: 'munich', between: ['minus', 'plus'] },
-  { from: 'frankfurt', to: 'zurich', between: ['plus', 'minus'] },
-  { from: 'munich', to: 'zurich', between: ['card', 'plus'] },
-  { from: 'zurich', to: 'milan', between: ['plus'] },
-  { from: 'milan', to: 'lyon', between: ['minus', 'plus'] },
-  { from: 'lyon', to: 'paris', between: ['plus', 'card', 'minus'] },
-  // マルセイユは行き止まり
-  { from: 'lyon', to: 'marseille', between: ['plus', 'minus'] },
+const SECTIONS: SectionDef[] = [
+  // 西ヨーロッパ(ロンドンへは英仏海峡トンネルの鉄道で渡る)
+  { from: 'paris', to: 'london' },
+  { from: 'paris', to: 'brussels' },
+  { from: 'paris', to: 'luxembourg' },
+  { from: 'paris', to: 'marseille' },
+  { from: 'brussels', to: 'amsterdam' },
+  { from: 'brussels', to: 'luxembourg' },
+  { from: 'luxembourg', to: 'frankfurt' },
+  { from: 'amsterdam', to: 'berlin' },
+  // 島国への航路
+  { from: 'london', to: 'dublin', sea: true },
+  { from: 'copenhagen', to: 'reykjavik', sea: true },
+  { from: 'naples', to: 'valletta', sea: true },
+  // イベリア半島
+  { from: 'marseille', to: 'barcelona' },
+  { from: 'barcelona', to: 'madrid' },
+  { from: 'madrid', to: 'lisbon' },
+  // ドイツ・アルプス
+  { from: 'frankfurt', to: 'berlin' },
+  { from: 'frankfurt', to: 'munich' },
+  { from: 'frankfurt', to: 'zurich' },
+  { from: 'munich', to: 'zurich' },
+  { from: 'zurich', to: 'milan' },
+  { from: 'marseille', to: 'milan' },
+  { from: 'munich', to: 'vienna' },
+  { from: 'munich', to: 'prague' },
+  { from: 'berlin', to: 'prague' },
+  { from: 'prague', to: 'vienna' },
+  { from: 'vienna', to: 'bratislava' },
+  { from: 'bratislava', to: 'budapest' },
+  { from: 'berlin', to: 'warsaw' },
+  // イタリア
+  { from: 'milan', to: 'rome' },
+  { from: 'rome', to: 'naples' },
+  { from: 'milan', to: 'ljubljana' },
+  // バルカン半島
+  { from: 'vienna', to: 'ljubljana' },
+  { from: 'ljubljana', to: 'zagreb' },
+  { from: 'zagreb', to: 'budapest' },
+  { from: 'zagreb', to: 'belgrade' },
+  { from: 'budapest', to: 'belgrade' },
+  { from: 'belgrade', to: 'sofia' },
+  { from: 'belgrade', to: 'bucharest' },
+  { from: 'sofia', to: 'bucharest' },
+  { from: 'sofia', to: 'athens' },
+  { from: 'sofia', to: 'istanbul' },
+  // 東ヨーロッパとロシア欧州部
+  { from: 'bucharest', to: 'kyiv' },
+  { from: 'warsaw', to: 'kyiv' },
+  { from: 'warsaw', to: 'minsk' },
+  { from: 'warsaw', to: 'vilnius' },
+  { from: 'minsk', to: 'vilnius' },
+  { from: 'minsk', to: 'kyiv' },
+  { from: 'minsk', to: 'moscow' },
+  { from: 'kyiv', to: 'moscow' },
+  { from: 'moscow', to: 'saint-petersburg' },
+  // バルト三国と北欧
+  { from: 'vilnius', to: 'riga' },
+  { from: 'riga', to: 'tallinn' },
+  { from: 'tallinn', to: 'saint-petersburg' },
+  { from: 'saint-petersburg', to: 'helsinki' },
+  { from: 'helsinki', to: 'tallinn', sea: true },
+  { from: 'stockholm', to: 'helsinki', sea: true },
+  { from: 'copenhagen', to: 'oslo', sea: true },
+  { from: 'oslo', to: 'stockholm' },
+  { from: 'copenhagen', to: 'stockholm' },
+  { from: 'berlin', to: 'copenhagen' },
 ];
 
 /** 万円で書いた金額の並びを、円に直す。 */
@@ -129,10 +291,44 @@ const SQUARE_AMOUNTS: SquareAmounts = {
   yearlyGrowth: 0.25,
 };
 
+/** 2点の間の大円距離(km)。 */
+function kilometersBetween(a: StationDef, b: StationDef): number {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** 区間に置く駅以外のマスの数。距離に比例させ、決まった範囲に収める。 */
+function squaresForDistance(kilometers: number): number {
+  const count = Math.round(kilometers / KILOMETERS_PER_SQUARE);
+  return Math.min(MAX_SQUARES_PER_SECTION, Math.max(MIN_SQUARES_PER_SECTION, count));
+}
+
+/**
+ * 駅以外のマスの種類を、置いた順に割り当てる道具。
+ * これまでに置いた数に対して、割合から見て最も足りていない種類を選ぶので、盤面全体で割合に近づき、同じ種類が固まりにくい。
+ */
+function plainKindAssigner(): () => PlainSquare['kind'] {
+  const placed = new Map<PlainSquare['kind'], number>();
+  let total = 0;
+  return () => {
+    total++;
+    let best = PLAIN_SHARES[0]!;
+    const shortage = ([kind, share]: [PlainSquare['kind'], number]) => share * total - (placed.get(kind) ?? 0);
+    for (const candidate of PLAIN_SHARES) {
+      if (shortage(candidate) > shortage(best)) best = candidate;
+    }
+    placed.set(best[0], (placed.get(best[0]) ?? 0) + 1);
+    return best[0];
+  };
+}
+
 function buildBoard(
   startStationId: string,
   stations: StationDef[],
-  segments: SegmentDef[],
+  sections: SectionDef[],
   squareAmounts: SquareAmounts,
   cards: CardDefinition[],
   kobold: KoboldSettings,
@@ -144,29 +340,32 @@ function buildBoard(
   }));
   const links: Link[] = [];
   const byId = new Map(stations.map((s) => [s.id, s]));
+  const nextKind = plainKindAssigner();
 
-  for (const { from, to, between } of segments) {
+  for (const { from, to, sea } of sections) {
     const a = byId.get(from);
     const b = byId.get(to);
+    const link = (x: string, y: string): Link => (sea ? { a: x, b: y, sea } : { a: x, b: y });
     if (!a || !b) {
       // 参照切れは路線としてそのまま残し、整合性検証に報告させる。
-      links.push({ a: from, b: to });
+      links.push(link(from, to));
       continue;
     }
+    const count = squaresForDistance(kilometersBetween(a, b));
     let previous = from;
-    between.forEach((kind, i) => {
-      const t = (i + 1) / (between.length + 1);
-      const id = `${from}-${to}-${i + 1}`;
+    for (let i = 1; i <= count; i++) {
+      const t = i / (count + 1);
+      const id = `${from}-${to}-${i}`;
       squares.push({
         id,
-        kind,
+        kind: nextKind(),
         lat: a.lat + (b.lat - a.lat) * t,
         lon: a.lon + (b.lon - a.lon) * t,
       });
-      links.push({ a: previous, b: id });
+      links.push(link(previous, id));
       previous = id;
-    });
-    links.push({ a: previous, b: to });
+    }
+    links.push(link(previous, to));
   }
 
   return { startStationId, squares, links, squareAmounts, cards, kobold };
@@ -177,7 +376,7 @@ export function loadBundledBoard(): Board {
   const board = buildBoard(
     START_STATION_ID,
     STATIONS,
-    SEGMENTS,
+    SECTIONS,
     SQUARE_AMOUNTS,
     BUNDLED_CARDS,
     BUNDLED_KOBOLD,

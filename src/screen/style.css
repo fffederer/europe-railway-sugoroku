@@ -3,6 +3,10 @@
   --land: #f6f1e3;
   --coast: #6f93ab;
   --border: #b3a488;
+  --sea-route: #1f6fa8;
+  --sea-label: #3d6f91;
+  --river: #4a90c2;
+  --mountains: #8a5a2b;
   --rail: #4a4a4a;
   --ink: #1f2933;
   --station: #ffffff;
@@ -173,6 +177,75 @@ body {
   stroke-linecap: round;
 }
 
+/* 航路は、路線と見分けられるよう、海の色の破線で描く。 */
+.link-sea {
+  stroke: var(--sea-route);
+  stroke-dasharray: 8 6;
+  stroke-linecap: butt;
+}
+
+/* 港のある駅は、駅の丸の外側に海の色の輪を描く。 */
+.port-ring circle {
+  fill: none;
+  stroke: var(--sea-route);
+  stroke-width: 3;
+}
+
+/* 自然地理ラベル: 河川は流れの線、山脈は尾根の帯。盤面より目立たないように描く。 */
+.natural-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.natural-river {
+  stroke: var(--river);
+  stroke-width: 2.5;
+}
+
+.natural-mountains {
+  stroke: var(--mountains);
+  stroke-width: 14;
+  stroke-opacity: 0.28;
+}
+
+.natural-label {
+  font-size: 15px;
+  font-style: italic;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.natural-label-en {
+  font-size: 11px;
+}
+
+.natural-label-sea,
+.natural-label-strait {
+  fill: var(--sea-label);
+  stroke: var(--sea);
+  letter-spacing: 0.1em;
+}
+
+.natural-label-sea {
+  font-size: 18px;
+}
+
+.natural-label-river {
+  fill: var(--river);
+  stroke: var(--land);
+}
+
+.natural-label-mountains {
+  fill: var(--mountains);
+  stroke: var(--land);
+  font-weight: 700;
+}
+
 .square {
   stroke: var(--ink);
   stroke-width: 1.5;
@@ -219,6 +292,11 @@ body {
 
 .name-en {
   font-size: 11px;
+}
+
+.name-country {
+  font-size: 10px;
+  fill: #616e7c;
 }
 
 .trail {
@@ -2211,6 +2289,14 @@ button.buy[aria-pressed='true'] {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* 物件を買う窓の見出しに添える、駅の所属国(国旗と国名)。 */
+.station-country {
+  margin-left: 10px;
+  color: #616e7c;
+  font-size: 14px;
+  font-weight: 400;
 }
 
 /* 割引のカードで物件を買うときの、割引の印と価格。 */

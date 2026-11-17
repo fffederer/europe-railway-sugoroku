@@ -1,3 +1,5 @@
+import type { CountryCode } from './countries';
+
 export type SquareId = string;
 export type PropertyId = string;
 
@@ -29,6 +31,10 @@ export type StationSquare = {
   /** 地名表記はカタカナと英語名を併記する。 */
   nameKana: string;
   nameEn: string;
+  /** 所属国の国コード(countries.ts の一覧にあるもの)。テスト用の小さな盤面では省ける。 */
+  country?: CountryCode;
+  /** 港のある駅。航路は港のある駅どうしをつなぐ。 */
+  port?: true;
   properties: Property[];
   /**
    * カード売り場の品ぞろえ(カードの ID)。売り場のない駅では省く。
@@ -47,8 +53,11 @@ export type PlainSquare = {
 
 export type Square = StationSquare | PlainSquare;
 
-/** 路線: 隣り合う2つのマスをつなぐ。向きはない。 */
-export type Link = { a: SquareId; b: SquareId };
+/**
+ * 路線または航路: 隣り合う2つのマスをつなぐ。向きはない。
+ * sea なら航路(海を越えて港どうしをつなぐ経路)の一部で、そうでなければ路線(鉄道の経路)の一部。進み方はどちらも同じ。
+ */
+export type Link = { a: SquareId; b: SquareId; sea?: true };
 
 /** 月。1年は4月に始まり、3月に終わる。 */
 export type Month = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;

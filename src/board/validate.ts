@@ -1,3 +1,4 @@
+import { countryOf } from './countries';
 import {
   INDUSTRIES,
   MONEY_UNIT,
@@ -20,6 +21,9 @@ export type BoardProblem = {
     | 'duplicateLink'
     | 'unreachableSquare'
     | 'missingStationName'
+    | 'unknownCountry'
+    | 'seaRouteWithoutPort'
+    | 'portWithoutSeaRoute'
     | 'coordinateOutOfRange'
     | 'tooFewStations'
     | 'duplicatePropertyId'
@@ -50,6 +54,9 @@ export function validateBoard(board: Board): BoardProblem[] {
     ids.add(square.id);
     if (square.kind === 'station' && (square.nameKana === '' || square.nameEn === '')) {
       problems.push({ code: 'missingStationName', subject: square.id });
+    }
+    if (square.kind === 'station' && square.country !== undefined && !countryOf(square.country)) {
+      problems.push({ code: 'unknownCountry', subject: square.id });
     }
     for (const property of square.kind === 'station' ? square.properties : []) {
       if (propertyIds.has(property.id)) {
@@ -85,6 +92,22 @@ export function validateBoard(board: Board): BoardProblem[] {
     const key = a < b ? `${a}\n${b}` : `${b}\n${a}`;
     if (seenLinks.has(key)) problems.push({ code: 'duplicateLink', subject });
     seenLinks.add(key);
+  }
+
+  // 航路は港のある駅どうしをつなぎ、港のある駅には航路がある。
+  const stationById = new Map(
+    board.squares.flatMap((s) => (s.kind === 'station' ? [[s.id, s] as const] : [])),
+  );
+  const seaRouteEnds = new Set(
+    board.links.filter((link) => link.sea).flatMap(({ a, b }) => [a, b]),
+  );
+  for (const [id, station] of stationById) {
+    if (seaRouteEnds.has(id) && !station.port) {
+      problems.push({ code: 'seaRouteWithoutPort', subject: id });
+    }
+    if (station.port && !seaRouteEnds.has(id)) {
+      problems.push({ code: 'portWithoutSeaRoute', subject: id });
+    }
   }
 
   const { squareAmounts } = board;

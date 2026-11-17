@@ -3,13 +3,22 @@ import type { MultiPoint } from 'geojson';
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import atlasUrl from 'world-atlas/countries-50m.json?url';
+import { countryOf } from '../board/countries';
+import { BUNDLED_NATURAL_FEATURES, type LatLon, type NaturalFeature } from '../board/natural-features';
 import type { Board, Square, SquareId } from '../board/types';
 import { cameraTransform, centeredOn, panned, zoomedAt, type Bounds, type Camera, type Offset } from './camera';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+/** 表示の大きさ(viewBox)。 */
 const WIDTH = 1000;
 const HEIGHT = 760;
-const PADDING = 80;
+/**
+ * 盤面の全体を描く大きさ。表示より大きく描き、スクロールと拡大・縮小で見る。
+ * 等倍では、駅名が読める細かさでヨーロッパの一部が見え、縮小すると全体が見える。
+ */
+const MAP_WIDTH = 2800;
+const MAP_HEIGHT = 2400;
+const PADDING = 120;
 /** 盤面の外側に描いておく地図の幅。 */
 const SURROUNDINGS = 1200;
 
@@ -53,14 +62,14 @@ export function createBoardMap(board: Board): BoardMap {
     .fitExtent(
       [
         [PADDING, PADDING],
-        [WIDTH - PADDING, HEIGHT - PADDING],
+        [MAP_WIDTH - PADDING, MAP_HEIGHT - PADDING],
       ],
       extent,
     )
     // 地図は番の社長を中心に動くので、盤面の外側も広めに描いておく。
     .clipExtent([
       [-SURROUNDINGS, -SURROUNDINGS],
-      [WIDTH + SURROUNDINGS, HEIGHT + SURROUNDINGS],
+      [MAP_WIDTH + SURROUNDINGS, MAP_HEIGHT + SURROUNDINGS],
     ]);
 
   const points = new Map<SquareId, Point>();
@@ -93,18 +102,20 @@ export function createBoardMap(board: Board): BoardMap {
   );
 
   const geography = svgElement('g', { class: 'geography' });
+  const natural = svgElement('g', { class: 'natural-features' });
   const links = svgElement('g', { class: 'links' });
   const squares = svgElement('g', { class: 'squares' });
   const labels = svgElement('g', { class: 'labels' });
   const overlay = svgElement('g', { class: 'overlay' });
   // 地図の全体をまとめて動かす層。
   const camera = svgElement('g', { class: 'camera' });
-  camera.append(geography, links, squares, labels, overlay);
+  camera.append(geography, natural, links, squares, labels, overlay);
   svg.append(camera);
   // 表示の中心は、盤面を収めた範囲の中で動かせる(盤面が画面の外へ出きらないようにする)。
-  const bounds: Bounds = { minX: 0, minY: 0, maxX: WIDTH, maxY: HEIGHT };
+  // 端の駅も表示の中心まで動かせるので、上部の窓やメッセージ欄に隠れた駅も見て押せる。
+  const bounds: Bounds = { minX: 0, minY: 0, maxX: MAP_WIDTH, maxY: MAP_HEIGHT };
   // いまの表示位置と倍率。
-  let shown: Camera = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+  let shown: Camera = { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2, zoom: 1 };
   const show = (next: Camera): void => {
     shown = next;
     camera.style.transform = cameraTransform(shown, { width: WIDTH, height: HEIGHT });
@@ -118,9 +129,19 @@ export function createBoardMap(board: Board): BoardMap {
   for (const link of board.links) {
     const a = pointOf(link.a);
     const b = pointOf(link.b);
-    links.append(svgElement('line', { class: 'link', x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+    // 航路は、路線と見分けられるよう、海の色の破線で描く。
+    const className = link.sea ? 'link link-sea' : 'link';
+    links.append(svgElement('line', { class: className, x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
   }
 
+  const project = ([lat, lon]: LatLon): Point | null => {
+    const projected = projection([lon, lat]);
+    return projected ? { x: projected[0], y: projected[1] } : null;
+  };
+  for (const feature of BUNDLED_NATURAL_FEATURES) natural.append(...naturalFeatureShapes(feature, project));
+
+  // これまでに置いた駅名の範囲。近い駅どうしの駅名が重ならないようにする。
+  const placedLabels: Rect[] = [];
   for (const square of board.squares) {
     const { x, y } = pointOf(square.id);
     squares.append(
@@ -136,10 +157,12 @@ export function createBoardMap(board: Board): BoardMap {
     const sign = SIGNS[square.kind];
     if (sign) squares.append(svgElement('path', { class: 'square-sign', d: `M${x},${y}${sign}` }));
     if (square.kind === 'station') {
+      // 港のある駅は、駅の丸の外側に海の色の輪を描いて見分けられるようにする。
+      if (square.port) squares.append(portRing({ x, y }));
       // カード売り場のある駅は、駅の丸の中にカードの印を描いて見分けられるようにする。
       if (square.cardShop) squares.append(shopBadge({ x, y }));
       const others = board.squares.filter((s) => s.id !== square.id).map((s) => pointOf(s.id));
-      labels.append(stationLabel(square, { x, y }, others));
+      labels.append(stationLabel(square, { x, y }, others, placedLabels));
     }
   }
 
@@ -309,23 +332,70 @@ function shopBadge(at: Point): SVGGElement {
   return badge;
 }
 
+/** 港の印: 駅の丸を囲む、海の色の輪。 */
+function portRing(at: Point): SVGGElement {
+  const ring = svgElement('g', { class: 'port-ring' });
+  const label = svgElement('title');
+  label.textContent = '港';
+  ring.append(label, svgElement('circle', { cx: at.x, cy: at.y, r: 13 }));
+  return ring;
+}
+
+/**
+ * 自然地理ラベルの図形。河川は流れの線、山脈は尾根の帯を描き、名称をカタカナと英語名の2行で添える。
+ * project は、緯度経度を地図上の位置にする(投影できない位置は null)。
+ */
+function naturalFeatureShapes(
+  feature: NaturalFeature,
+  project: (at: LatLon) => Point | null,
+): SVGElement[] {
+  const shapes: SVGElement[] = [];
+  const line = (feature.line ?? []).map(project).filter((p): p is Point => p !== null);
+  if (line.length >= 2) {
+    const d = line.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('');
+    shapes.push(svgElement('path', { class: `natural-line natural-${feature.kind}`, d }));
+  }
+  const at = project(feature.label);
+  if (at) {
+    const label = svgElement('text', { class: `natural-label natural-label-${feature.kind}`, x: at.x, y: at.y });
+    const kana = svgElement('tspan', { x: at.x });
+    kana.textContent = feature.nameKana;
+    const english = svgElement('tspan', { class: 'natural-label-en', x: at.x, dy: '1.15em' });
+    english.textContent = feature.nameEn;
+    label.append(kana, english);
+    shapes.push(label);
+  }
+  return shapes;
+}
+
 /** マスの中心から描く記号の線。プラスは「+」、マイナスは「−」。 */
 const SIGNS: Partial<Record<Square['kind'], string>> = {
   plus: 'm-4,0h8m-4,-4v8',
   minus: 'm-4,0h8',
 };
 
+/** 地図上の長方形の範囲。 */
+type Rect = { left: number; top: number; width: number; height: number };
+
+/** 先に置いた駅名に重なることは、ほかのマスに1つ重なることより、この数だけ悪いとみなす。 */
+const LABEL_OVERLAP_PENALTY = 10;
+
 /**
- * 駅名をカタカナと英語名の2行で併記する。
- * 駅の右・左・上・下のうち、ほかのマスに重なりにくい側に置く。
+ * 駅名をカタカナと英語名の2行で併記し、カタカナの前に所属国の国旗を、その下に国名を添える。
+ * 駅の右・左・上・下のうち、先に置いた駅名(placed)とほかのマスに重なりにくい側に置き、置いた範囲を placed に加える。
  */
 function stationLabel(
   station: Extract<Square, { kind: 'station' }>,
   at: Point,
   others: Point[],
+  placed: Rect[],
 ): SVGGElement {
-  const width = Math.max(station.nameKana.length * 15, station.nameEn.length * 6.5);
-  const height = 30;
+  const country = countryOf(station.country);
+  const kanaText = country ? `${country.flag} ${station.nameKana}` : station.nameKana;
+  // 国旗の絵文字は、カタカナ2文字ほどの幅になる。
+  const width = Math.max((station.nameKana.length + (country ? 2 : 0)) * 15, station.nameEn.length * 6.5);
+  // 所属国のある駅は、英語名の下に国名の行を足す。
+  const height = country ? 42 : 30;
   const gap = 13;
   // x は文字の基準位置、top は2行の上端。
   const candidates = [
@@ -342,18 +412,32 @@ function stationLabel(
         p.x < c.left + width + margin &&
         p.y > c.top - margin &&
         p.y < c.top + height + margin,
-    ).length;
+    ).length +
+    LABEL_OVERLAP_PENALTY *
+      placed.filter(
+        (r) =>
+          r.left < c.left + width &&
+          c.left < r.left + r.width &&
+          r.top < c.top + height &&
+          c.top < r.top + r.height,
+      ).length;
   let best = candidates[0]!;
   for (const candidate of candidates) {
     if (overlaps(candidate) < overlaps(best)) best = candidate;
   }
+  placed.push({ left: best.left, top: best.top, width, height });
 
   const group = svgElement('g', { class: 'station-label', 'text-anchor': best.anchor });
   const kana = svgElement('text', { class: 'name-kana', x: best.x, y: best.top + 14 });
-  kana.textContent = station.nameKana;
+  kana.textContent = kanaText;
   const english = svgElement('text', { class: 'name-en', x: best.x, y: best.top + 28 });
   english.textContent = station.nameEn;
   group.append(kana, english);
+  if (country) {
+    const countryName = svgElement('text', { class: 'name-country', x: best.x, y: best.top + 40 });
+    countryName.textContent = country.nameKana;
+    group.append(countryName);
+  }
   return group;
 }
 
