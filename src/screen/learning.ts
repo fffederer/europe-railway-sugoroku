@@ -8,7 +8,8 @@ import { formatMoney } from './money';
  * 学習の画面: 駅の解説、クイズの出題と答え合わせ、ゲーム終了時の学習の記録。
  */
 
-const QUIZ_TOPIC_NAMES: Record<Quiz['topic'], string> = {
+/** クイズの題材の区分の名前。 */
+export const QUIZ_TOPIC_NAMES: Record<Quiz['topic'], string> = {
   capital: '首都',
   industry: '特産品・産業',
   landmark: '名所',
@@ -17,7 +18,7 @@ const QUIZ_TOPIC_NAMES: Record<Quiz['topic'], string> = {
 };
 
 /** 選択肢の記号(A〜)。 */
-const choiceMark = (index: number): string => String.fromCharCode('A'.charCodeAt(0) + index);
+export const choiceMark = (index: number): string => String.fromCharCode('A'.charCodeAt(0) + index);
 
 /** 人口を、規模の目安として「約○万人」で書く。1万人に満たないときは「約○千人」。 */
 export function populationLabel(population: number): string {
@@ -28,9 +29,19 @@ export function populationLabel(population: number): string {
   return `約${rounded.toLocaleString('ja-JP')}万人`;
 }
 
+/** 出典の URL を、読める名前にする(英語版 Wikipedia なら「Wikipedia: 記事名」)。URL として読めなければそのまま。 */
+export function sourceLabel(url: string): string {
+  const label = url.replace(/^https:\/\/en\.wikipedia\.org\/wiki\//, 'Wikipedia: ');
+  try {
+    return decodeURIComponent(label);
+  } catch {
+    return label;
+  }
+}
+
 /** 出典へのリンク。 */
 function sourceLink(url: string): HTMLParagraphElement {
-  const link = element('a', '', decodeURIComponent(url.replace(/^https:\/\/en\.wikipedia\.org\/wiki\//, 'Wikipedia: ')));
+  const link = element('a', '', sourceLabel(url));
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener';

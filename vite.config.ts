@@ -4,6 +4,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   // 公開先(GitHub Pages)ではリポジトリ名の下に置かれるので、どの場所に置いても動くよう、相対パスで読み込む。
   base: './',
+  // ゲームの画面(index.html)と、物件とクイズの編集画面(editor.html)の2ページ。
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', editor: 'editor.html' },
+    },
+  },
   plugins: [
     VitePWA({
       // 新しい版は読み込んだあと待たせておき、画面の側で切り替える時を決める(ゲームの途中では切り替えない)。

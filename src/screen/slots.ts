@@ -34,7 +34,10 @@ export function createStartScreen(slots: SlotContent[], actions: SlotActions): H
   const list = document.createElement('ul');
   list.className = 'slots';
   list.append(...slots.map((content, slot) => slotItem(slot, content, actions)));
-  card.append(title, lead, list);
+  const editor = document.createElement('a');
+  editor.href = 'editor.html';
+  editor.textContent = '物件とクイズの編集(PC 向け)';
+  card.append(title, lead, list, editor);
   screen.append(card);
   return screen;
 }

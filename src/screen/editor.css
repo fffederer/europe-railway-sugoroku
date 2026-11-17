@@ -1,0 +1,331 @@
+/* 編集画面(editor.html)。ゲームの画面と違い、ページの全体を縦にスクロールして使う。 */
+
+:root {
+  --ink: #1f2933;
+  --muted: #52606d;
+  --line: #cbd2d9;
+  --accent: #15803d;
+  --danger: #b91c1c;
+  --edited: #b45309;
+  font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #e9eef2;
+}
+
+.editor {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.editor h1 {
+  margin: 8px 0;
+  font-size: 22px;
+}
+
+.editor-back {
+  font-size: 14px;
+}
+
+.editor-lead {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.editor button,
+.editor-import {
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.editor button:disabled {
+  border-color: var(--line);
+  color: #9aa5b1;
+  cursor: not-allowed;
+}
+
+.editor button.editor-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ファイルを選ぶ欄は隠し、ラベルをボタンとして見せる。 */
+.editor-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.editor-import:focus-within {
+  outline: 2px solid #2563eb;
+}
+
+.editor-reset,
+.editor-remove {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-confirm {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.editor-notice:empty {
+  display: none;
+}
+
+.editor-notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.editor-notice p {
+  margin: 0;
+}
+
+.editor-notice ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.editor-notice.is-info {
+  background: #dcfce7;
+}
+
+.editor-notice.is-error {
+  background: #fee2e2;
+  color: var(--danger);
+}
+
+.editor-status {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.editor-status.is-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.editor-problems {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.editor-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.editor-stations {
+  position: sticky;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.editor .editor-station {
+  border-width: 1px;
+  border-color: var(--line);
+  text-align: left;
+}
+
+.editor .editor-station.is-selected {
+  border-color: var(--accent);
+  background: #f0fdf4;
+  font-weight: 700;
+}
+
+.editor .editor-station.is-edited::after {
+  content: ' ● 編集あり';
+  color: var(--edited);
+  font-size: 12px;
+}
+
+.editor-panel {
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.editor-panel h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.editor-panel h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+
+.editor-name-en {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.editor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 8px;
+}
+
+.editor-card.is-edited,
+.editor-quizzes.is-edited .editor-quiz {
+  border-left-color: var(--edited);
+}
+
+.editor-card-kind {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.editor-edited-mark {
+  display: none;
+  color: var(--edited);
+}
+
+.editor-card.is-edited .editor-edited-mark {
+  display: inline;
+}
+
+.editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.editor-row > .editor-field {
+  flex: 1 1 160px;
+}
+
+.editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.editor-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.editor-field input:not([type='radio']),
+.editor-field textarea,
+.editor-field select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #9aa5b1;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.editor-field.is-invalid input:not([type='radio']),
+.editor-field.is-invalid textarea,
+.editor-field.is-invalid select {
+  border: 2px solid var(--danger);
+}
+
+.editor-error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.editor-error:empty {
+  display: none;
+}
+
+.editor-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.editor-choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-choice-mark {
+  width: 1.2em;
+  font-weight: 700;
+}
+
+.editor-source {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.editor-source-open {
+  font-size: 12px;
+}
+
+.editor-add {
+  margin-top: 4px;
+}
+
+/* 狭い画面(スマホ)では、駅の一覧を編集欄の上に置く。 */
+@media (max-width: 700px) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-stations {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: 160px;
+  }
+}
