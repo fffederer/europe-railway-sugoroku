@@ -44,7 +44,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     id: 'atlantic-storm',
     name: '北大西洋の冬の嵐',
     description: '大西洋から嵐がやって来て、航路(ロンドン–ダブリン、コペンハーゲン–レイキャビク、コペンハーゲン–オスロ)が今月は通れません。',
-    lesson: '偏西風に乗った低気圧が、秋から冬に大西洋から北西ヨーロッパへ強い風をもたらす。',
+    lesson: '北大西洋で発達した低気圧が、10月から3月を中心に北西ヨーロッパへ強い風をもたらす。嵐は真冬に最も強くなる。',
     months: [11, 12, 1, 2],
     chance: 0.2,
     effect: {
@@ -61,7 +61,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     id: 'danube-flood',
     name: 'ドナウ川の増水',
     description: 'ドナウ川が増水しました。ウィーン・ブラチスラバ・ブダペスト・ベオグラードの物件の持ち主は、持っている物件の価格の5%を修理費として払います。',
-    lesson: 'ドナウ川は4つの首都を流れる国際河川。アルプスの雪解けと大雨が重なると、2002年や2013年のように大きな洪水になる。',
+    lesson: 'ドナウ川はウィーン・ブラチスラバ・ブダペスト・ベオグラードの4つの首都を流れる国際河川。大雨が続くと、2002年や2013年のように流域で大きな洪水になる。',
     months: [5, 6, 7, 8],
     chance: 0.1,
     effect: {
@@ -85,18 +85,18 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     id: 'chernozem-harvest',
     name: '黒土地帯の豊作',
     description: '黒土地帯で小麦が豊作です。キーウの「穀物の倉庫」の持ち主は、物件の価格の30%を臨時収入として受け取ります。',
-    lesson: 'ウクライナには肥えた黒土(チェルノーゼム)が広がり、世界有数の小麦の産地。冬小麦の収穫は7〜8月。',
+    lesson: 'ウクライナの農地の約6割は肥えた黒土(チェルノーゼム)で、主な穀物は冬小麦。秋にまいた冬小麦は、次の年の夏に収穫する。',
     months: [7, 8],
     chance: 0.4,
     effect: { kind: 'ownersEarn', target: { properties: ['kyiv-2'] }, percent: 30 },
-    // 収穫が7〜8月であることの出典は未確認(チケット16)。
-    sources: ['Chernozem', 'Agriculture_in_Ukraine'],
+    // 起きる月(7〜8月)は、収穫が7月に始まることまでしか出典で確かめられていない(docs/data-review/17-random-events.md)。
+    sources: ['Chernozem', 'Agriculture_in_Ukraine', 'Winter_wheat'],
   },
   {
     id: 'mediterranean-vacation',
     name: '地中海の夏のバカンス',
     description: '地中海の海辺に観光客が集まっています。地中海沿岸の駅の観光の物件の持ち主は、物件の価格の10%を臨時収入として受け取ります。',
-    lesson: '地中海性気候は夏に雨が少なく晴れが続くため、夏に観光客が集まる。',
+    lesson: '地中海性気候は、夏に雨が少なく乾いて晴れが続き、冬に雨が多い。',
     months: [7, 8],
     chance: 0.4,
     effect: {
