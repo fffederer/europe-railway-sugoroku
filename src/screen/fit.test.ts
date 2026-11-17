@@ -25,6 +25,18 @@ describe('画面を表示領域に合わせて縮小する', () => {
     expect(fit.width).toBeCloseTo(1280);
   });
 
+  it('スマホの縦向きの画面では、地図の下に右の欄を積んだ縦長の画面構成が収まるまで縮小する', () => {
+    // 幅 390 に、縦長の画面構成に必要な幅 600 を収めるので、0.65倍(横向きと同じ文字の大きさ)。
+    const fit = fitScreen({ width: 390, height: 844 });
+    expect(fit.scale).toBeCloseTo(0.65);
+    expect(fit.width).toBeCloseTo(600);
+    expect(fit.height * fit.scale).toBeCloseTo(844);
+  });
+
+  it('縦長の広い画面(タブレットの縦向きなど)では、縮小しない', () => {
+    expect(fitScreen({ width: 820, height: 1180 })).toEqual({ scale: 1, width: 820, height: 1180 });
+  });
+
   it('表示領域の大きさがまだ分からないときは、縮小しない', () => {
     expect(fitScreen({ width: 0, height: 0 })).toEqual({ scale: 1, width: 0, height: 0 });
   });

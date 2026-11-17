@@ -44,7 +44,8 @@ body {
 }
 
 /*
- * 画面の全体。スマホの横向きの画面では、PC と同じ画面構成を縮小して使う。
+ * 画面の全体。スマホの画面では、画面構成を縮小して使う。
+ * 縦長の画面では、右の欄を地図の下に積む(下の orientation: portrait)。
  * 大きさと縮小の倍率は、表示領域に合わせて画面の側(fitToViewport)が決める。
  * 画面の全体に重ねる窓(position: fixed)も、この中に収まって一緒に縮小される。
  */
@@ -54,64 +55,6 @@ body {
   height: 100vh;
   height: 100dvh;
   transform-origin: 0 0;
-}
-
-/* スマホを縦向きに持っているときは、横向きにするよう案内を出して、画面を覆う。 */
-.rotate-notice {
-  display: none;
-}
-
-@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
-  .rotate-notice {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    padding: 24px;
-    background: #14213d;
-    color: #ffffff;
-    font-size: 20px;
-    font-weight: 700;
-    text-align: center;
-  }
-
-  .rotate-notice p {
-    margin: 0;
-  }
-
-  .rotate-notice .rotate-notice-detail {
-    font-size: 14px;
-    font-weight: 400;
-    opacity: 0.85;
-  }
-
-  .rotate-notice-icon {
-    font-size: 64px;
-    line-height: 1;
-    animation: rotate-notice-turn 2.4s ease-in-out infinite;
-  }
-}
-
-@keyframes rotate-notice-turn {
-  0%,
-  20% {
-    transform: rotate(0deg);
-  }
-  60%,
-  100% {
-    transform: rotate(-90deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rotate-notice-icon {
-    animation: none;
-    transform: rotate(-90deg);
-  }
 }
 
 .map-area {
@@ -570,6 +513,24 @@ body {
   background: #ffffff;
   border-left: 1px solid #cbd2d9;
   overflow-y: auto;
+}
+
+/* 縦長の画面: 右の欄を、地図の下に積む。地図は残りの高さを使い、欄は中をスクロールする。 */
+@media (orientation: portrait) {
+  #app {
+    flex-direction: column;
+  }
+
+  .map-area {
+    min-height: 0;
+  }
+
+  .panel {
+    width: auto;
+    height: 38%;
+    border-left: none;
+    border-top: 1px solid #cbd2d9;
+  }
 }
 
 .panel h1 {

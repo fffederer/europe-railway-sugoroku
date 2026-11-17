@@ -20,7 +20,8 @@ export default defineConfig({
         scope: '.',
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
-        orientation: 'landscape',
+        // 縦向きでも横向きでも遊べる。
+        orientation: 'any',
         background_color: '#e9eef2',
         theme_color: '#14213d',
         icons: [
