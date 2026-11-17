@@ -47,6 +47,9 @@ import { createShopWindow, createTimetableDialog } from './shop';
 import { balancePart, changePart, renderMessage, type Message } from './message';
 import { formatMoney, moneyElement } from './money';
 import { createSetupScreen, defaultSetup } from './setup';
+import { fitScreen } from './fit';
+import { createUpdater, type Updater } from './update';
+import { registerSW } from 'virtual:pwa-register';
 
 const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   alreadyRolled: 'サイコロはもう振っています。',
@@ -91,7 +94,33 @@ const KIND_NAMES: Record<Square['kind'], string> = {
 
 const COMPASS = ['東', '南東', '南', '南西', '西', '北西', '北', '北東'] as const;
 
-function start(root: HTMLElement): void {
+/**
+ * 画面を表示領域に合わせる。スマホの横向きの画面では、PC と同じ画面構成を縮小して使う。
+ * 表示領域の大きさが変わるたびに合わせ直す。
+ */
+function fitToViewport(root: HTMLElement): void {
+  const fit = (): void => {
+    const { scale, width, height } = fitScreen({ width: window.innerWidth, height: window.innerHeight });
+    root.style.width = `${width}px`;
+    root.style.height = `${height}px`;
+    root.style.transform = scale === 1 ? '' : `scale(${scale})`;
+  };
+  window.addEventListener('resize', fit);
+  fit();
+}
+
+/**
+ * オフラインで動かすための Service Worker を登録する。
+ * 新しい版が公開されていれば、オンラインで開いたときに読み込み、設定画面にいるときに切り替える。
+ * 切り替える時を決める Updater を返す。
+ */
+function registerOffline(): Updater {
+  const updater = createUpdater(() => void applyUpdate(true));
+  const applyUpdate = registerSW({ onNeedRefresh: () => updater.ready() });
+  return updater;
+}
+
+function start(root: HTMLElement, updater: Updater): void {
   let board: Board;
   try {
     board = loadBundledBoard();
@@ -128,9 +157,11 @@ function start(root: HTMLElement): void {
     root.replaceChildren(
       createSetupScreen(lastSetup, squareName(board.startStationId), showGame),
     );
+    updater.setPlaying(false);
   };
 
   const showGame = (setup: GameSetup): void => {
+    updater.setPlaying(true);
     lastSetup = setup;
     map ??= createBoardMap(board);
     const gameMap = map;
@@ -586,6 +617,19 @@ function start(root: HTMLElement): void {
       runNext();
     };
 
+    // 地図の中心にしているマスと、そのときの番の社長。
+    let centered: { square: SquareId; president: number } | null = null;
+    /**
+     * マスを地図の中心にする。中心にするマスか番の社長が変わったときだけ動かし、
+     * 指やマウスで地図を動かして見ている間に、描き直しで元の位置へ戻らないようにする。
+     */
+    const centerMap = (square: SquareId): void => {
+      const president = state.currentIndex;
+      if (centered?.square === square && centered.president === president) return;
+      centered = { square, president };
+      gameMap.centerOn(square);
+    };
+
     const render = (): void => {
       // 演出の途中で設定画面へ戻ったあとは、何も描かない。
       if (!mapArea.isConnected) return;
@@ -609,7 +653,7 @@ function start(root: HTMLElement): void {
         takeRoute,
         locked,
       });
-      gameMap.centerOn(spotlight ?? center);
+      centerMap(spotlight ?? center);
       const destination = {
         name: squareName(state.destination),
         distance: distanceToDestination(board, state, currentSquare(state)),
@@ -744,7 +788,7 @@ function start(root: HTMLElement): void {
 
     // 最初の目的地もルーレットで発表してから、最初の番を始める。
     busy = true;
-    gameMap.centerOn(board.startStationId);
+    centerMap(board.startStationId);
     playRoulette(
       mapArea,
       {
@@ -1616,4 +1660,7 @@ function createEnding(state: GameState, board: Board, restart: () => void): HTML
 }
 
 const root = document.getElementById('app');
-if (root) start(root);
+if (root) {
+  fitToViewport(root);
+  start(root, registerOffline());
+}

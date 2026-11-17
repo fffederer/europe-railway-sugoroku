@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 紺の地に、地図のマスをつなぐ線路と、高速列車。まわりを切り抜かれても欠けないよう、絵は中央に収める。 -->
+  <rect width="512" height="512" fill="#14213d" />
+  <path d="M96 356 L206 300 L306 344 L416 276" fill="none" stroke="#f6f1e3" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="96" cy="356" r="24" fill="#2f7fd1" stroke="#f6f1e3" stroke-width="10" />
+  <circle cx="206" cy="300" r="24" fill="#e8b923" stroke="#f6f1e3" stroke-width="10" />
+  <circle cx="306" cy="344" r="24" fill="#d64545" stroke="#f6f1e3" stroke-width="10" />
+  <circle cx="416" cy="276" r="30" fill="#ffffff" stroke="#e6007e" stroke-width="12" />
+  <g transform="translate(256 190) scale(11)">
+    <path d="M-12,-5 H2 C7,-5 12,-1 12,3.5 V4.5 H-12 Z" fill="#ffffff" />
+    <rect x="-9.6" y="-2.6" width="3.2" height="3.2" fill="#14213d" />
+    <rect x="-5" y="-2.6" width="3.2" height="3.2" fill="#14213d" />
+    <rect x="-0.4" y="-2.6" width="3.2" height="3.2" fill="#14213d" />
+    <path d="M4.5,-2.6 C7,-2 8.8,-0.6 9.6,0.9 H4.5 Z" fill="#14213d" />
+    <line x1="-12" y1="8" x2="12" y2="8" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" />
+  </g>
+</svg>

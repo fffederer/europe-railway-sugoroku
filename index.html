@@ -3,10 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#14213d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="鉄道すごろく" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>ヨーロッパ鉄道すごろく</title>
   </head>
   <body>
     <div id="app"></div>
+    <!-- スマホを縦向きに持っているときに出す案内。 -->
+    <div class="rotate-notice" role="alert">
+      <div class="rotate-notice-icon" aria-hidden="true">📱</div>
+      <p>画面を横向きにしてください</p>
+      <p class="rotate-notice-detail">このゲームは、横向きの画面で遊びます。</p>
+    </div>
     <script type="module" src="/src/screen/main.ts"></script>
   </body>
 </html>

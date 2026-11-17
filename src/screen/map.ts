@@ -4,6 +4,7 @@ import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import atlasUrl from 'world-atlas/countries-50m.json?url';
 import type { Board, Square, SquareId } from '../board/types';
+import { cameraTransform, centeredOn, panned, zoomedAt, type Bounds, type Camera, type Offset } from './camera';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WIDTH = 1000;
@@ -22,7 +23,7 @@ export type BoardMap = {
   overlay: SVGGElement;
   /** マスの地図上の位置。 */
   pointOf(id: SquareId): Point;
-  /** マスが表示の中心に来るように、地図を動かす。 */
+  /** マスが表示の中心に来るように、地図を動かす。倍率は変えない。 */
   centerOn(id: SquareId): void;
 };
 
@@ -100,10 +101,19 @@ export function createBoardMap(board: Board): BoardMap {
   const camera = svgElement('g', { class: 'camera' });
   camera.append(geography, links, squares, labels, overlay);
   svg.append(camera);
-  const centerOn = (id: SquareId): void => {
-    const { x, y } = pointOf(id);
-    camera.style.transform = `translate(${WIDTH / 2 - x}px, ${HEIGHT / 2 - y}px)`;
+  // 表示の中心は、盤面を収めた範囲の中で動かせる(盤面が画面の外へ出きらないようにする)。
+  const bounds: Bounds = { minX: 0, minY: 0, maxX: WIDTH, maxY: HEIGHT };
+  // いまの表示位置と倍率。
+  let shown: Camera = { x: WIDTH / 2, y: HEIGHT / 2, zoom: 1 };
+  const show = (next: Camera): void => {
+    shown = next;
+    camera.style.transform = cameraTransform(shown, { width: WIDTH, height: HEIGHT });
   };
+  const centerOn = (id: SquareId): void => show(centeredOn(shown, pointOf(id)));
+  enableGestures(svg, {
+    pan: (drag) => show(panned(shown, drag, bounds)),
+    zoom: (at, factor) => show(zoomedAt(shown, at, factor, bounds)),
+  });
 
   for (const link of board.links) {
     const a = pointOf(link.a);
@@ -136,6 +146,152 @@ export function createBoardMap(board: Board): BoardMap {
   void drawGeography(geography, geoPath(projection));
 
   return { svg, overlay, pointOf, centerOn };
+}
+
+/**
+ * 指やマウスで引き始めたとみなす、動きの大きさ(画面のピクセル)。これより小さい動きは、押しただけとみなす。
+ * 指で押すときは少しぶれるので、ぶれた分で引いたことにならない大きさにする。
+ */
+const DRAG_THRESHOLD = 10;
+/** ホイールを回し終えたとみなすまでの時間。この間は、地図をすべらせずに、すぐ動かす。 */
+const WHEEL_SETTLE_MILLISECONDS = 200;
+/** マウスのホイールを1目盛り回したときの倍率を決める係数。 */
+const WHEEL_ZOOM_RATE = 0.0015;
+
+/** 画面の上の位置(ピクセル)。 */
+type ScreenPoint = { x: number; y: number };
+
+type Gestures = {
+  /** drag は、引いた分。 */
+  pan(drag: Offset): void;
+  /** at は、表示の中心から見た、拡大・縮小の中心。 */
+  zoom(at: Offset, factor: number): void;
+};
+
+/**
+ * 地図を、指やマウスで動かせるようにする。
+ * 1本の指(またはマウス)で引くとスクロールし、2本の指を開く・閉じる(またはホイールを回す)と拡大・縮小する。
+ * 長さは、地図を描く座標(viewBox)に直して渡す。
+ */
+function enableGestures(svg: SVGSVGElement, gestures: Gestures): void {
+  /**
+   * 画面の上の長さと位置を、地図を描く座標に直す道具を作る。
+   * length は長さを直し、fromCenter は画面の位置を、表示の中心から見た位置に直す。
+   */
+  const measure = (): { length(pixels: number): number; fromCenter(at: ScreenPoint): Offset } => {
+    const rect = svg.getBoundingClientRect();
+    // 地図は縦横の比を保って表示領域に収まるので、縦と横のうち、余裕のないほうで比が決まる。
+    const ratio = Math.max(WIDTH / rect.width, HEIGHT / rect.height);
+    return {
+      length: (pixels) => pixels * ratio,
+      fromCenter: (at) => ({
+        x: (at.x - (rect.left + rect.width / 2)) * ratio,
+        y: (at.y - (rect.top + rect.height / 2)) * ratio,
+      }),
+    };
+  };
+
+  // 地図に触れている指(またはマウス)の、画面の上の位置。
+  const pointers = new Map<number, ScreenPoint>();
+  let dragging = false;
+  // 引いたあとに指を離したときは、その下のマスを押したことにしない。
+  let suppressClick = false;
+
+  /** 地図の外へ出ても引き続けられ、離したことも必ず分かるように、触れている指をすべて地図につなぎとめる。 */
+  const capturePointers = (): void => {
+    for (const id of pointers.keys()) {
+      if (!svg.hasPointerCapture(id)) svg.setPointerCapture(id);
+    }
+  };
+
+  const startDragging = (): void => {
+    dragging = true;
+    suppressClick = true;
+    svg.classList.add('is-moving');
+    capturePointers();
+  };
+
+  svg.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // 最初に触れた指なら、ほかの指は触れていない。離したことを取りこぼした指が残っていても、ここで捨てる。
+    if (event.isPrimary) pointers.clear();
+    if (pointers.size === 0) {
+      dragging = false;
+      suppressClick = false;
+    }
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // 2本目の指が触れたら、すぐに拡大・縮小を始める。
+    if (pointers.size === 2 || dragging) startDragging();
+  });
+
+  svg.addEventListener('pointermove', (event) => {
+    const last = pointers.get(event.pointerId);
+    if (!last) return;
+    const now = { x: event.clientX, y: event.clientY };
+    if (!dragging) {
+      if (Math.hypot(now.x - last.x, now.y - last.y) < DRAG_THRESHOLD) return;
+      startDragging();
+    }
+    const { length, fromCenter } = measure();
+    const others = [...pointers].filter(([id]) => id !== event.pointerId).map(([, at]) => at);
+    const other = others[0];
+    if (other && pointers.size === 2) {
+      // 2本の指: 指の間の距離が変わった分だけ拡大・縮小し、指の中点が動いた分だけスクロールする。
+      const before = Math.hypot(last.x - other.x, last.y - other.y);
+      const after = Math.hypot(now.x - other.x, now.y - other.y);
+      const middle = { x: (now.x + other.x) / 2, y: (now.y + other.y) / 2 };
+      gestures.pan({ x: length((now.x - last.x) / 2), y: length((now.y - last.y) / 2) });
+      if (before > 0 && after > 0) gestures.zoom(fromCenter(middle), after / before);
+    } else if (pointers.size === 1) {
+      gestures.pan({ x: length(now.x - last.x), y: length(now.y - last.y) });
+    }
+    pointers.set(event.pointerId, now);
+  });
+
+  const release = (event: PointerEvent): void => {
+    if (!pointers.delete(event.pointerId)) return;
+    if (pointers.size === 0) {
+      dragging = false;
+      svg.classList.remove('is-moving');
+      // 指を離したときの click を捨てたあとは、次の click(キーボードで押したときなど)を捨てない。
+      window.setTimeout(() => {
+        suppressClick = false;
+      }, 0);
+    }
+  };
+  svg.addEventListener('pointerup', release);
+  svg.addEventListener('pointercancel', release);
+
+  svg.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.stopPropagation();
+      event.preventDefault();
+    },
+    { capture: true },
+  );
+
+  let wheelTimer: number | null = null;
+  svg.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      // 回している間は、マウスの下の点が動かずに見えるよう、地図をすべらせない。
+      svg.classList.add('is-moving');
+      if (wheelTimer !== null) window.clearTimeout(wheelTimer);
+      wheelTimer = window.setTimeout(() => {
+        wheelTimer = null;
+        if (!dragging) svg.classList.remove('is-moving');
+      }, WHEEL_SETTLE_MILLISECONDS);
+      gestures.zoom(
+        measure().fromCenter({ x: event.clientX, y: event.clientY }),
+        Math.exp(-event.deltaY * WHEEL_ZOOM_RATE),
+      );
+    },
+    { passive: false },
+  );
 }
 
 /** カード売り場の印: 駅の丸の中に描く、小さなカード。駅名やほかのマスに重ならない。 */
