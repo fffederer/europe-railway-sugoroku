@@ -541,11 +541,18 @@ export function currentSquare(state: GameState): SquareId {
 
 /**
  * マス `from` から目的地までの、路線をたどった最短のマス数。目的地にいるときは 0。
- * ランダムイベントで通れない区間は避けて数える。目的地までの道がすべて閉ざされているときは、
- * 通れない区間も通れるものとして数える(その月は、動ける範囲で目的地に近づくため)。
+ * closures が avoid(省いたとき)なら、ランダムイベントで通れない区間は避けて数える。目的地までの道が
+ * すべて閉ざされているときは、通れない区間も通れるものとして数える(その月は、動ける範囲で目的地に近づくため)。
+ * ignore なら、通れない区間も通れるものとして数える(コボルトが付く相手は、通行止めに左右されない)。
  * 検証を通った盤面ではどのマスからも目的地へ行けるが、行けない場合は Infinity。
  */
-export function distanceToDestination(board: Board, state: GameState, from: SquareId): number {
+export function distanceToDestination(
+  board: Board,
+  state: GameState,
+  from: SquareId,
+  closures: 'avoid' | 'ignore' = 'avoid',
+): number {
+  if (closures === 'ignore') return shortestDistance(board, state, from, false);
   const passable = shortestDistance(board, state, from, true);
   return passable === Infinity ? shortestDistance(board, state, from, false) : passable;
 }

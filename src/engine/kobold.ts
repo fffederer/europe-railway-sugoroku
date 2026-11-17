@@ -41,6 +41,7 @@ export function moveKobold(state: GameState, to: number, cause: KoboldMoveCause)
 /**
  * 社長 arrived が目的地に到着したとき、到着された目的地(まだ次の目的地を抽選していない)から
  * 最短のマス数が最も遠い社長に、コボルトを付ける。同じ距離なら抽選する。到着した社長には付かない。
+ * マス数は、ランダムイベントで通れない区間も通れるものとして数える。
  */
 export function attachToFarthest(
   board: Board,
@@ -51,7 +52,7 @@ export function attachToFarthest(
   const others = state.presidents
     .map((president, index) => ({
       index,
-      distance: distanceToDestination(board, state, president.position),
+      distance: distanceToDestination(board, state, president.position, 'ignore'),
     }))
     .filter(({ index }) => index !== arrived);
   const farthest = Math.max(...others.map(({ distance }) => distance));

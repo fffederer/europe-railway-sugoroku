@@ -22,11 +22,16 @@ import type { RandomSource } from './random';
 /** イベントで社長の所持金が動いた結果。amount は増減した金額(減ったときは負)、money は増減後の所持金。 */
 export type EventMoneyChange = { president: number; amount: number; money: number };
 
+/**
+ * 効果の処理。効果を及ぼした状態と、所持金が動いた社長ごとの結果を返す。
+ * いま起こせない(効果の及ぶ相手がいない)ときは null を返し、そのイベントは抽選しない。
+ * 乱数は使わない。
+ */
 type EffectHandler<E extends RandomEventEffect> = (
   board: Board,
   state: GameState,
   effect: E,
-) => { state: GameState; changes: EventMoneyChange[] };
+) => { state: GameState; changes: EventMoneyChange[] } | null;
 
 /** 対象の物件。盤面の駅の順、駅の中の物件の順に並ぶ。 */
 function targetProperties(board: Board, target: EventPropertyTarget): Property[] {
@@ -40,7 +45,7 @@ function targetProperties(board: Board, target: EventPropertyTarget): Property[]
 
 /**
  * 対象の物件の持ち主ごとに、持っている対象の物件の定価の合計の percent(%)だけ所持金を増減する(sign が -1 なら払う)。
- * 10万円未満は四捨五入し、0 になった社長は動かさない。持ち主が誰もいなければ、何も変わらない。
+ * 10万円未満は四捨五入し、0 になった社長は動かさない。所持金が動く社長が誰もいなければ(持ち主がいないなど)、null。
  */
 function changeOwnersMoney(
   board: Board,
@@ -48,7 +53,7 @@ function changeOwnersMoney(
   target: EventPropertyTarget,
   percent: number,
   sign: 1 | -1,
-): { state: GameState; changes: EventMoneyChange[] } {
+): { state: GameState; changes: EventMoneyChange[] } | null {
   const totals = new Map<number, number>();
   for (const property of targetProperties(board, target)) {
     const owner = ownerOf(state, property.id);
@@ -64,7 +69,7 @@ function changeOwnersMoney(
     changes.push({ president: index, amount, money });
     return { ...president, money };
   });
-  return { state: { ...state, presidents }, changes };
+  return changes.length > 0 ? { state: { ...state, presidents }, changes } : null;
 }
 
 const EFFECTS: {
@@ -84,6 +89,7 @@ const EFFECTS: {
 /**
  * 月の初めのランダムイベント。いまの月が条件に合うイベントを、盤面データの表の上から順に抽選し、
  * 最初に当たった1つを起こす。どれも当たらなければ何も起きない。
+ * お金が動くイベントは、対象の物件に持ち主がいなければ条件に合わないものとして、抽選しない。
  * 条件に合うイベントがない月は、乱数を使わない。
  */
 export function drawMonthlyEvent(board: Board, state: GameState, random: RandomSource): Result {
@@ -91,14 +97,15 @@ export function drawMonthlyEvent(board: Board, state: GameState, random: RandomS
   let { rngState } = state;
   for (const definition of board.events ?? []) {
     if (!definition.months.includes(month)) continue;
+    const { effect } = definition;
+    const handler = EFFECTS[effect.kind] as EffectHandler<typeof effect>;
+    const done = handler(board, state, effect);
+    if (!done) continue;
     const drawn = random.next(rngState);
     rngState = drawn.state;
     if (drawn.value >= definition.chance) continue;
-    const { effect } = definition;
-    const handler = EFFECTS[effect.kind] as EffectHandler<typeof effect>;
-    const done = handler(board, { ...state, rngState }, effect);
     return {
-      state: done.state,
+      state: { ...done.state, rngState },
       events: [{ type: 'randomEvent', eventId: definition.id, changes: done.changes }],
     };
   }

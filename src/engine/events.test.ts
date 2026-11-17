@@ -12,6 +12,7 @@ import { loadBundledBoard } from '../board/bundled';
 import { chooseCommand } from '../cpu/cpu';
 import { availableSteps, distanceToDestination, type GameState } from './engine';
 import { drawMonthlyEvent } from './events';
+import { attachToFarthest } from './kobold';
 import { planRoutes } from './route';
 import { confirm, diceSequence, newGame, play, REMOTE_STATION, roll, step, valueSequence } from './testing';
 
@@ -125,6 +126,9 @@ const game = (month: number, rest: Partial<GameState> = {}): GameState => ({
 });
 
 describe('ランダムイベントの抽選', () => {
+  /** 社長0が N の物件を持っている(お金が動くイベントが起こせる)。 */
+  const owned: Partial<GameState> = { owners: { 'N-1': 0 } };
+
   it('条件に合うイベントがない月は、何も起きず、乱数も使わない', () => {
     const state = game(4);
     expect(drawMonthlyEvent(board, state, valueSequence(0))).toEqual({ state, events: [] });
@@ -143,12 +147,12 @@ describe('ランダムイベントの抽選', () => {
   });
 
   it('上のイベントが外れたら、次のイベントを抽選する', () => {
-    const { events } = drawMonthlyEvent(board, game(12), valueSequence(0.3, 0.49));
+    const { events } = drawMonthlyEvent(board, game(12, owned), valueSequence(0.3, 0.49));
     expect(events.map((e) => e.type === 'randomEvent' && e.eventId)).toEqual(['flood']);
   });
 
   it('どれも外れたら、何も起きない', () => {
-    const { state, events } = drawMonthlyEvent(board, game(12), valueSequence(0.9, 0.9));
+    const { state, events } = drawMonthlyEvent(board, game(12, owned), valueSequence(0.9, 0.9));
     expect(events).toEqual([]);
     expect(state.rngState).toBe(2);
     expect(state.closedSections).toEqual([]);
@@ -225,11 +229,16 @@ describe('お金が動くイベント', () => {
     ]);
   });
 
-  it('対象の物件に持ち主がいなくても、イベントは起き、所持金は誰も変わらない', () => {
+  it('対象の物件に持ち主がいなければ、イベントは起きず、抽選もしない', () => {
     const state = game(7);
-    const { state: after, events } = drawMonthlyEvent(board, state, valueSequence(0));
-    expect(events).toEqual([{ type: 'randomEvent', eventId: 'summer', changes: [] }]);
-    expect(after.presidents).toEqual(state.presidents);
+    expect(drawMonthlyEvent(board, state, valueSequence(0))).toEqual({ state, events: [] });
+  });
+
+  it('持ち主がいなくて起きないイベントは飛ばし、下のイベントを抽選する', () => {
+    // 12月: 大雪が外れ、増水(N・E の物件)は持ち主がいないので飛ばす。抽選は大雪の1回だけ。
+    const { state, events } = drawMonthlyEvent(board, game(12), valueSequence(0.9, 0));
+    expect(events).toEqual([]);
+    expect(state.rngState).toBe(1);
   });
 });
 
@@ -320,6 +329,28 @@ describe('区間が通れないとき', () => {
       ],
     });
     expect(distanceToDestination(board, blocked, 'S')).toBe(3);
+  });
+
+  it('コボルトが付く相手は、通れない区間も通れるものとして、目的地から最も遠い社長に決める', () => {
+    // 社長1(S)と社長2(e1)は、通れない区間を数えなければ、どちらも目的地 N から3マス。
+    // 避けて数えると S は4マスになるが、同じ距離として抽選し、値 0.99 で後の社長2に付く。
+    const setup = {
+      presidents: [
+        { name: 'あか', color: 'red' as const },
+        { name: 'あお', color: 'blue' as const },
+        { name: 'みどり', color: 'green' as const },
+      ],
+      years: 5,
+    };
+    const start = newGame(setup, 0, board);
+    const positions = ['N', 'S', 'e1'];
+    const state: GameState = {
+      ...start,
+      ...closed,
+      destination: 'N',
+      presidents: start.presidents.map((p, i) => ({ ...p, position: positions[i]! })),
+    };
+    expect(attachToFarthest(board, state, 0, valueSequence(0.99)).state.kobold).toBe(2);
   });
 
   it('CPU は、通れない区間を避けて目的地に近づく', () => {
