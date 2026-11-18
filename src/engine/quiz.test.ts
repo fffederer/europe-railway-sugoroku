@@ -159,13 +159,13 @@ describe('駅に止まったときのクイズ', () => {
       correct: true,
       atDestination: false,
     });
-    // 1億1250万円の5% = 562万5000円で、10万円未満を四捨五入して 560万円。
+    // 1億4620万円の5% = 731万円で、10万円未満を四捨五入して 730万円。
     expect(events).toContainEqual({
       type: 'moneyChanged',
       president: 0,
       cause: 'quizPrize',
-      amount: 560 * MAN,
-      money: 1560 * MAN,
+      amount: 730 * MAN,
+      money: 1730 * MAN,
     });
     expect(events.at(-1)).toEqual({ type: 'propertiesOffered', president: 0, station: 'B' });
     expect(state.turn.phase).toBe('buying');
@@ -173,11 +173,11 @@ describe('駅に止まったときのクイズ', () => {
 
   it('賞金には年数の補正値を掛ける', () => {
     const growing: Board = { ...quizBoard, squareAmounts: { ...quizBoard.squareAmounts, yearlyGrowth: 0.5 } };
-    // 2年目(補正値 1.5): 562万5000円 × 1.5 = 843万7500円で、840万円。
+    // 2年目(補正値 1.5): 731万円 × 1.5 = 1096万5000円で、1100万円。
     const from = { ...newGame(twoPresidents, 0, growing), destination: 'Z', elapsedMonths: 12 };
     const { events } = play(valueSequence(0, 0, 0), [roll, step('B'), confirm, answer(0)], from, growing);
     expect(events).toContainEqual(
-      expect.objectContaining({ type: 'moneyChanged', cause: 'quizPrize', amount: 840 * MAN }),
+      expect.objectContaining({ type: 'moneyChanged', cause: 'quizPrize', amount: 1100 * MAN }),
     );
   });
 
@@ -259,21 +259,21 @@ describe('目的地でのクイズ', () => {
   });
 
   it('正解すると、援助金が10%上乗せされる(10万円未満は四捨五入)', () => {
-    // 1億1250万円の10% = 1125万円で、1130万円。
+    // 1億4620万円の10% = 1462万円で、1460万円。
     const { events } = stopAtB([0], game('B'), [answer(0)]);
     expect(events).toContainEqual({
       type: 'moneyChanged',
       president: 0,
       cause: 'destinationQuizBonus',
-      amount: 1130 * MAN,
-      money: (1000 + 11250 + 1130) * MAN,
+      amount: 1460 * MAN,
+      money: (1000 + 14620 + 1460) * MAN,
     });
     expect(events.some((e) => e.type === 'moneyChanged' && e.cause === 'quizPrize')).toBe(false);
   });
 
   it('不正解なら、上乗せはない', () => {
     const { state } = stopAtB([0], game('B'), [answer(1)]);
-    expect(state.presidents[0]!.money).toBe((1000 + 11250) * MAN);
+    expect(state.presidents[0]!.money).toBe((1000 + 14620) * MAN);
   });
 
   it('答えて物件の購入を終えてから、次の目的地を抽選する', () => {
@@ -296,7 +296,7 @@ describe('クイズをオフにした設定', () => {
     const { state, events } = stopAtB([0, 0], game('B', off));
     expect(events.some((e) => e.type === 'quizAsked')).toBe(false);
     expect(state.turn.phase).toBe('buying');
-    expect(state.presidents[0]!.money).toBe((1000 + 11250) * MAN);
+    expect(state.presidents[0]!.money).toBe((1000 + 14620) * MAN);
   });
 
   it('解説は表示される', () => {
@@ -337,7 +337,7 @@ describe('CPU のクイズ', () => {
       atDestination: false,
     });
     expect(right.events).toContainEqual(
-      expect.objectContaining({ type: 'moneyChanged', cause: 'quizPrize', amount: 560 * MAN }),
+      expect.objectContaining({ type: 'moneyChanged', cause: 'quizPrize', amount: 730 * MAN }),
     );
     expect(right.state.turn.phase).toBe('buying');
 
@@ -348,7 +348,7 @@ describe('CPU のクイズ', () => {
 
   it('目的地では必ず正否を決め、正解なら援助金が上乗せされる', () => {
     const { state } = stopAtB([0, 0], cpuGame('B'));
-    expect(state.presidents[0]!.money).toBe((1000 + 11250 + 1130) * MAN);
+    expect(state.presidents[0]!.money).toBe((1000 + 14620 + 1460) * MAN);
     expect(state.presidents[0]!.quizzesAsked).toBe(1);
   });
 

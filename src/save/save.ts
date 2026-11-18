@@ -18,14 +18,16 @@ import {
 export const SLOT_COUNT = 3;
 
 /** 保存データの形式の版番号。保存する形(ゲーム状態の持ち方を含む)を変えたら上げる。 */
-export const SAVE_FORMAT_VERSION = 3;
+export const SAVE_FORMAT_VERSION = 4;
 
 /**
  * 読み込める古い版と、いまの形に直す方法。
  * 2: ランダムイベントの前の版。通れない区間(closedSections)を持たないので、どの区間も通れるものとして読む。
+ * 3: 連続到着ボーナスの前の版。連続到着の記録(arrivalStreak)を持たないので、だれも連続して到着していないものとして読む。
  */
 const MIGRATIONS: Record<number, (state: unknown) => unknown> = {
-  2: (state) => (isRecord(state) ? { closedSections: [], ...state } : state),
+  2: (state) => (isRecord(state) ? { closedSections: [], arrivalStreak: null, ...state } : state),
+  3: (state) => (isRecord(state) ? { arrivalStreak: null, ...state } : state),
 };
 
 /** 保存領域。ブラウザの localStorage を渡す。 */
@@ -137,6 +139,7 @@ function isGameState(board: Board, value: unknown): value is GameState {
     kobold,
     quiz,
     closedSections,
+    arrivalStreak,
   } = value;
   if (!isNonNegativeInteger(rngState)) return false;
   if (typeof quiz !== 'boolean') return false;
@@ -207,6 +210,12 @@ function isGameState(board: Board, value: unknown): value is GameState {
         typeof section.to === 'string' &&
         sectionSquares(board, { from: section.from, to: section.to }) !== undefined,
     )
+  ) {
+    return false;
+  }
+  if (
+    arrivalStreak !== null &&
+    !(isRecord(arrivalStreak) && isPresidentIndex(arrivalStreak.president) && isNonNegativeInteger(arrivalStreak.count) && arrivalStreak.count > 0)
   ) {
     return false;
   }

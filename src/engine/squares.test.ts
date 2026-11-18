@@ -175,3 +175,76 @@ describe('金額の候補', () => {
     }
   });
 });
+
+describe('金額の当たり', () => {
+  /**
+   * 当たりのある盤面。プラスは4〜9月、マイナスは10〜3月に、2年目まで、10%の確率で当たる。
+   * 当たると、倍率の候補から1つを抽選して、金額に掛ける。
+   */
+  const lucky: Board = {
+    ...board,
+    squareAmounts: {
+      ...board.squareAmounts,
+      boosts: {
+        plus: { months: [4, 5, 6, 7, 8, 9], untilYear: 2, chance: 0.1, factors: [2, 3, 4, 5] },
+        minus: { months: [10, 11, 12, 1, 2, 3], untilYear: 2, chance: 0.1, factors: [2, 5, 8, 10] },
+      },
+    },
+  };
+  const luckyAfter = (months: number): GameState => ({
+    ...newGame(twoPresidents, 0, lucky),
+    elapsedMonths: months,
+  });
+  /** 出目1で `to` に止まる。draws は、金額・当たりの判定・倍率の抽選に順に使う乱数の値。 */
+  const stopLucky = (to: string, from: GameState, ...draws: number[]) =>
+    play(valueSequence(ROLL_ONE, ...draws), [roll, step(to), confirm], from, lucky);
+
+  it('当たると、抽選した金額に、抽選した倍率が掛かる', () => {
+    // 1年目の4月: 200万円の5倍で 1000万円。
+    const { state, events } = stopLucky('P', luckyAfter(0), 0.5, 0.05, 0.99);
+    expect(events).toContainEqual({
+      type: 'squareAmountBoosted',
+      president: 0,
+      kind: 'plus',
+      amount: 200 * MAN,
+      factor: 5,
+    });
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'moneyChanged', cause: 'plusSquare', amount: 1000 * MAN }),
+    );
+    expect(state.presidents[0]!.money).toBe(2000 * MAN);
+  });
+
+  it('マイナスマスも、決まった月なら当たりで金額が何倍かになる', () => {
+    // 1年目の1月: 1200万円の8倍で 9600万円を失う。
+    const { state, events } = stopLucky('M', luckyAfter(9), 0, 0, 0.5);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'squareAmountBoosted', kind: 'minus', factor: 8 }));
+    expect(state.presidents[0]!.money).toBe((1000 - 9600) * MAN);
+  });
+
+  it('当たりの判定に外れると、金額はそのまま', () => {
+    const { state, events } = stopLucky('P', luckyAfter(0), 0.5, 0.1);
+    expect(events.some((e) => e.type === 'squareAmountBoosted')).toBe(false);
+    expect(state.presidents[0]!.money).toBe(1200 * MAN);
+  });
+
+  it('決まった月の外では、当たらない', () => {
+    // 1年目の10月のプラスマスと、7月のマイナスマス。当たりの判定に使うはずの値が 0 でも当たらない。
+    for (const [to, months] of [['P', 6], ['M', 3]] as const) {
+      const { events } = stopLucky(to, luckyAfter(months), 0, 0, 0);
+      expect(events.some((e) => e.type === 'squareAmountBoosted')).toBe(false);
+    }
+  });
+
+  it('決まった年数を過ぎると、当たらない', () => {
+    // 2年目の4月は当たり、3年目の4月は当たらない。
+    expect(stopLucky('P', luckyAfter(12), 0, 0, 0).events.some((e) => e.type === 'squareAmountBoosted')).toBe(true);
+    expect(stopLucky('P', luckyAfter(24), 0, 0, 0).events.some((e) => e.type === 'squareAmountBoosted')).toBe(false);
+  });
+
+  it('当たりのない月には、当たりの判定に乱数を使わない', () => {
+    const plain = stopAt('P', 0.5);
+    const outOfSeason = stopLucky('P', luckyAfter(6), 0.5);
+    expect(outOfSeason.state.rngState).toBe(plain.state.rngState);
+  });
+});

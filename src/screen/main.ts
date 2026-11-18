@@ -589,6 +589,9 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           event.type === 'koboldMoved' ||
           event.type === 'koboldMischief' ||
           event.type === 'destinationReached' ||
+          event.type === 'arrivalStreakContinued' ||
+          event.type === 'turnBlocked' ||
+          (event.type === 'moneyChanged' && event.cause === 'arrivalStreakBonus') ||
           event.type === 'quizAsked' ||
           event.type === 'quizAnswered' ||
           (event.type === 'moneyChanged' && event.cause === 'debtCleared') ||
@@ -642,6 +645,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         const shown = view;
         effects.push((done) => showWarp(move, shown, done));
       }
+      const boosted = result.events.find((event) => event.type === 'squareAmountBoosted');
       for (const event of result.events) {
         if (event.type !== 'moneyChanged') continue;
         if (event.cause !== 'plusSquare' && event.cause !== 'minusSquare') continue;
@@ -657,7 +661,8 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
               heading: kind === 'plus' ? 'プラスマス！' : 'マイナスマス…',
               // 候補は、止まる前(コマンドを渡す前)の月と年数の補正値で決まる。
               candidates: [...new Set(squareAmountCandidates(board, before, kind).map(label))],
-              chosen: label(Math.abs(event.amount)),
+              // 当たりで何倍かになったときは、倍になる前の金額で止め、倍率はメッセージで知らせる。
+              chosen: label(boosted?.type === 'squareAmountBoosted' ? boosted.amount : Math.abs(event.amount)),
               result: kind === 'plus' ? 'を手に入れた！' : 'を失った…',
             },
             done,
@@ -1087,6 +1092,8 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     case 'turnSkipped':
       // 何人かにまとめて起きるので、dispatch が1つの文章にまとめて出す。
       return null;
+    case 'turnBlocked':
+      return [`${state.presidents[event.president]!.name}社長は 通れない区間に阻まれて、今月は休みです。`];
     case 'slowStarted': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [
@@ -1116,6 +1123,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
         debtCleared: [`${name}の借金 `, change, ' が帳消しになった。\n所持金は ', balance],
         quizPrize: [`${name}はクイズの賞金 `, change, ' を受け取った。\n所持金は ', balance],
         destinationQuizBonus: [`${name}の援助金に `, change, ' が上乗せされた。\n所持金は ', balance],
+        arrivalStreakBonus: [`${name}は連続到着ボーナス `, change, ' を受け取った。\n所持金は ', balance],
       };
       return texts[event.cause];
     }
@@ -1166,6 +1174,12 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     }
     case 'settlementHeld':
       return [`${event.year}年目の決算！ 物件の収益を受け取りました。`];
+    case 'squareAmountBoosted':
+      return event.kind === 'plus'
+        ? [`大当たり！ ${formatMoney(event.amount)} が ${event.factor}倍 になった！`]
+        : [`大はずれ… ${formatMoney(event.amount)} が ${event.factor}倍 になった…`];
+    case 'arrivalStreakContinued':
+      return [`${state.presidents[event.president]!.name}社長は ${event.count}回連続の到着！`];
     case 'destinationReached': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`${name}、${squareName(event.destination)}一番乗りおめでとうございま～～～～す！`];

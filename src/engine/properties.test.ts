@@ -134,7 +134,7 @@ describe('目的地の駅での購入', () => {
       'koboldMoved',
       'propertiesOffered',
     ]);
-    expect(state.presidents[0]!.money).toBe(12250 * MAN);
+    expect(state.presidents[0]!.money).toBe(15620 * MAN);
     expect(state.turn).toEqual({ phase: 'buying' });
   });
 
@@ -142,7 +142,7 @@ describe('目的地の駅での購入', () => {
     // 初期所持金の 1000万円では t1(1000万円)と t2(500万円)の両方は買えない。
     const { state } = run([...stopAt('T'), buy('t1'), buy('t2')], heading());
     expect(propertiesOf(board, state, 0).map((p) => p.id)).toEqual(['t1', 't2']);
-    expect(state.presidents[0]!.money).toBe(10750 * MAN);
+    expect(state.presidents[0]!.money).toBe(14120 * MAN);
   });
 
   it('次の目的地は、購入を終えたときに抽選される', () => {
@@ -154,7 +154,7 @@ describe('目的地の駅での購入', () => {
     expect(finished.events.map((e) => e.type)).toEqual(['destinationChosen', 'turnStarted']);
     expect(finished.state.destination).not.toBe('T');
     // 援助金を受け取るのは1回だけ。
-    expect(finished.state.presidents[0]!.money).toBe(12250 * MAN);
+    expect(finished.state.presidents[0]!.money).toBe(15620 * MAN);
   });
 
   it('目的地でない駅では、購入を終えても目的地は変わらない', () => {

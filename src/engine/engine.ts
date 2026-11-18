@@ -1,6 +1,7 @@
 import {
   MONEY_UNIT,
   neighborsOf,
+  type AmountSquareKind,
   type Board,
   type CardDefinition,
   type CardId,
@@ -29,7 +30,13 @@ import {
   type KoboldMoveCause,
   type MischiefOutcome,
 } from './kobold';
-import { canEnter, drawMonthlyEvent, type EventMoneyChange } from './events';
+import {
+  canEnter,
+  closedSquares,
+  drawMonthlyEvent,
+  passableNeighborsOf,
+  type EventMoneyChange,
+} from './events';
 import { pickOne, rollFaces, type RandomSource } from './random';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
@@ -45,8 +52,23 @@ export const DEFAULT_YEARS = 5;
 /** 初期所持金(円)。 */
 export const INITIAL_MONEY = 10_000_000;
 
-/** 援助金の基準額(円)。受け取る額は、これに年数の補正値を掛けたもの。 */
-export const DESTINATION_REWARD_BASE = 112_500_000;
+/**
+ * 援助金の基準額(円)の段階。fromYear 年目から、次の段階の前の年まで使う。
+ * 受け取る額は、その年の基準額に年数の補正値を掛けたもの。
+ */
+export const DESTINATION_REWARD_BASES: readonly { fromYear: number; amount: number }[] = [
+  { fromYear: 1, amount: 146_200_000 },
+  { fromYear: 8, amount: 213_500_000 },
+  { fromYear: 16, amount: 323_700_000 },
+  { fromYear: 32, amount: 543_800_000 },
+  { fromYear: 64, amount: 822_200_000 },
+];
+
+/** year 年目の援助金の基準額(円)。年数の補正値を掛ける前の額。 */
+export function destinationRewardBase(year: number): number {
+  const reached = DESTINATION_REWARD_BASES.filter((s) => s.fromYear <= year);
+  return (reached.at(-1) ?? DESTINATION_REWARD_BASES[0]!).amount;
+}
 
 /** 独占している駅の、決算の収益の倍率。 */
 const MONOPOLY_FACTOR = 2;
@@ -74,6 +96,17 @@ export const CPU_QUIZ_ACCURACY: Record<CpuLevel, number> = { weak: 0.3, normal: 
 export const QUIZ_CHANCE = 0.5;
 /** クイズの賞金: 援助金の基準額に対する割合。年数の補正値を掛けて使う。 */
 export const QUIZ_PRIZE_RATE = 0.05;
+/**
+ * 連続到着ボーナスの、援助金に対する割合。添字は続けて到着した回数で、表より多い回数は最後の割合。
+ * 1回目(連続していない)は 0。
+ */
+const ARRIVAL_STREAK_BONUS_RATES: readonly number[] = [0, 0, 0.25, 0.5, 1, 1.2, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+/** 続けて count 回目の到着の、連続到着ボーナスの援助金に対する割合。 */
+export function arrivalStreakBonusRate(count: number): number {
+  return ARRIVAL_STREAK_BONUS_RATES[Math.min(count, ARRIVAL_STREAK_BONUS_RATES.length - 1)]!;
+}
+
 /** 目的地でのクイズに正解したときの、援助金の上乗せの割合。 */
 export const DESTINATION_QUIZ_BONUS_RATE = 0.1;
 
@@ -132,6 +165,11 @@ export type GameState = {
   quiz: boolean;
   /** ランダムイベントで、いま通れない区間。月の初めに空に戻る。 */
   closedSections: Section[];
+  /**
+   * 目的地に続けて到着している社長(presidents の添字)と、続けて到着した回数。
+   * ほかの社長が到着すると、その社長の1回目になる。まだだれも到着していなければ null。
+   */
+  arrivalStreak: { president: number; count: number } | null;
 };
 
 /**
@@ -210,6 +248,7 @@ export type Command =
 
 /**
  * 所持金が増減した理由。quizPrize は駅のクイズの賞金、destinationQuizBonus は目的地のクイズに正解した援助金の上乗せ。
+ * arrivalStreakBonus は、同じ社長が続けて目的地に到着したときの連続到着ボーナス。
  */
 export type MoneyCause =
   | 'plusSquare'
@@ -217,7 +256,8 @@ export type MoneyCause =
   | 'destinationReward'
   | 'debtCleared'
   | 'quizPrize'
-  | 'destinationQuizBonus';
+  | 'destinationQuizBonus'
+  | 'arrivalStreakBonus';
 
 export type RejectionReason =
   | 'alreadyRolled'
@@ -282,6 +322,11 @@ export type GameEvent =
   | { type: 'restStarted'; president: number; months: number }
   /** 休みの社長の番が飛ばされた。remaining は休みの残りの月数。 */
   | { type: 'turnSkipped'; president: number; remaining: number }
+  /**
+   * 社長が、ランダムイベントで通れない区間に阻まれて動けないので、その月は休みになり、番が飛ばされた。
+   * いる駅から出る区間がすべて通れないときと、通れない区間の途中にいるとき。
+   */
+  | { type: 'turnBlocked'; president: number }
   /** 社長が徐行になった。months か月の間、サイコロの目が 1〜maxFace になる。 */
   | { type: 'slowStarted'; president: number; months: number; maxFace: number }
   | { type: 'stepped'; from: SquareId; to: SquareId; remaining: number }
@@ -290,6 +335,13 @@ export type GameEvent =
   | { type: 'moveConfirmed'; president: number; from: SquareId; to: SquareId }
   /** 所持金が増減した。amount は増減した金額(減ったときは負)、money は増減後の所持金。 */
   | { type: 'moneyChanged'; president: number; cause: MoneyCause; amount: number; money: number }
+  /** 同じ社長が続けて目的地に到着した(count は続けて到着した回数で、2以上)。続けて連続到着ボーナスの moneyChanged が返る。 */
+  | { type: 'arrivalStreakContinued'; president: number; count: number }
+  /**
+   * プラスマス・マイナスマスの金額が当たりで何倍かになった。amount は当たる前の金額(大きさ)、factor は倍率。
+   * 続けて、倍率を掛けた金額の moneyChanged が返る。
+   */
+  | { type: 'squareAmountBoosted'; president: number; kind: AmountSquareKind; amount: number; factor: number }
   /** 社長が物件のある駅に止まり、その駅の物件を買える段階になった。 */
   | { type: 'propertiesOffered'; president: number; station: SquareId }
   /** 社長が、解説のある駅に初めて止まった。画面は、人間の社長ならその駅の解説を表示する。 */
@@ -431,6 +483,7 @@ export function startGame(
     kobold: null,
     quiz: setup.quiz ?? true,
     closedSections: [],
+    arrivalStreak: null,
   };
 }
 
@@ -486,7 +539,7 @@ export function yearMultiplier(board: Board, state: GameState): number {
 export function squareAmountCandidates(
   board: Board,
   state: GameState,
-  kind: 'plus' | 'minus',
+  kind: AmountSquareKind,
 ): number[] {
   return board.squareAmounts[kind][calendar(state).month].map((amount) =>
     adjustForYear(board, state, amount),
@@ -917,7 +970,7 @@ function discardCard(board: Board, state: GameState, index: number, random: Rand
  *
  * 直前のマスへ戻る操作は、いつでも1歩の取り消し。行き止まりでも例外はなく、
  * 往復で出目を消費することはできない。
- * ランダムイベントで通れない区間には、駅から入れない(区間の途中からは、どちら向きにも進める)。
+ * ランダムイベントで通れない区間には、駅から入れない(区間の途中にいる社長は、その月は休みになるので動かない)。
  */
 function classifyStep(
   board: Board,
@@ -1155,13 +1208,13 @@ function settleQuiz(
 
 /** いま駅のクイズに正解したときの賞金。援助金の基準額の約5%に年数の補正値を掛け、10万円未満を四捨五入した額。 */
 export function quizPrize(board: Board, state: GameState): number {
-  return adjustForYear(board, state, DESTINATION_REWARD_BASE * QUIZ_PRIZE_RATE);
+  return adjustForYear(board, state, rewardBaseNow(state) * QUIZ_PRIZE_RATE);
 }
 
 /** いま目的地のクイズに正解したときの、援助金の上乗せ。いま受け取る援助金の10%で、10万円未満を四捨五入した額。 */
 export function destinationQuizBonus(board: Board, state: GameState): number {
-  const reward = adjustForYear(board, state, DESTINATION_REWARD_BASE);
-  return Math.round((reward * DESTINATION_QUIZ_BONUS_RATE) / MONEY_UNIT) * MONEY_UNIT;
+  const reward = adjustForYear(board, state, rewardBaseNow(state));
+  return roundMoney(reward * DESTINATION_QUIZ_BONUS_RATE);
 }
 
 /**
@@ -1389,9 +1442,19 @@ function stationAt(board: Board, id: SquareId): StationSquare | undefined {
   return square?.kind === 'station' ? square : undefined;
 }
 
+/** いまの年の援助金の基準額(円)。 */
+function rewardBaseNow(state: GameState): number {
+  return destinationRewardBase(calendar(state).year);
+}
+
+/** 金額の10万円未満を四捨五入する。 */
+function roundMoney(amount: number): number {
+  return Math.round(amount / MONEY_UNIT) * MONEY_UNIT;
+}
+
 /** 金額に年数の補正値を掛け、10万円未満を四捨五入する。 */
 function adjustForYear(board: Board, state: GameState, amount: number): number {
-  return Math.round((amount * yearMultiplier(board, state)) / MONEY_UNIT) * MONEY_UNIT;
+  return roundMoney(amount * yearMultiplier(board, state));
 }
 
 /** 社長(省くと、いまの番の社長)の所持金を amount だけ増減する(減らすときは負)。 */
@@ -1434,13 +1497,43 @@ function landOnSquare(board: Board, state: GameState, random: RandomSource): Res
   const square = board.squares.find((s) => s.id === currentPresident(state).position);
   if (square?.kind === 'card') return gainCard(board, state, random);
   if (square?.kind !== 'plus' && square?.kind !== 'minus') return { state, events: [] };
-  const candidates = squareAmountCandidates(board, state, square.kind);
+  const kind = square.kind;
+  const candidates = squareAmountCandidates(board, state, kind);
   const drawn = pickOne(candidates, random, state.rngState);
-  const size = drawn.item;
-  const drawnState = { ...state, rngState: drawn.rngState };
-  return square.kind === 'plus'
-    ? changeMoney(drawnState, 'plusSquare', size)
-    : changeMoney(drawnState, 'minusSquare', -size);
+  const boost = drawBoost(board, state, kind, random, drawn.rngState);
+  const size = drawn.item * boost.factor;
+  const drawnState = { ...state, rngState: boost.rngState };
+  const changed =
+    kind === 'plus' ? changeMoney(drawnState, 'plusSquare', size) : changeMoney(drawnState, 'minusSquare', -size);
+  if (boost.factor === 1) return changed;
+  const boosted: GameEvent = {
+    type: 'squareAmountBoosted',
+    president: state.currentIndex,
+    kind,
+    amount: drawn.item,
+    factor: boost.factor,
+  };
+  return { state: changed.state, events: [boosted, ...changed.events] };
+}
+
+/**
+ * プラスマス・マイナスマスの金額の当たりを抽選し、倍率を返す。当たらなければ 1。
+ * 当たりのない月・年数では、乱数を使わない。
+ */
+function drawBoost(
+  board: Board,
+  state: GameState,
+  kind: AmountSquareKind,
+  random: RandomSource,
+  rngState: number,
+): { factor: number; rngState: number } {
+  const boost = board.squareAmounts.boosts?.[kind];
+  const { year, month } = calendar(state);
+  if (!boost || year > boost.untilYear || !boost.months.includes(month)) return { factor: 1, rngState };
+  const hit = random.next(rngState);
+  if (hit.value >= boost.chance) return { factor: 1, rngState: hit.state };
+  const factor = pickOne(boost.factors, random, hit.state);
+  return { factor: factor.item, rngState: factor.rngState };
 }
 
 /** いまの番の社長が、目的地に止まっているか。次の目的地を抽選するまでは、到着した社長だけが当てはまる。 */
@@ -1460,20 +1553,35 @@ function arriveAtDestination(
   president = state.currentIndex,
 ): Result {
   if (state.presidents[president]!.position !== state.destination) return { state, events: [] };
-  const rewarded = changeMoney(
-    state,
-    'destinationReward',
-    adjustForYear(board, state, DESTINATION_REWARD_BASE),
-    president,
-  );
-  const attached = attachToFarthest(board, rewarded.state, president, random);
+  const reward = adjustForYear(board, state, rewardBaseNow(state));
+  const rewarded = changeMoney(state, 'destinationReward', reward, president);
+  const streaked = continueArrivalStreak(rewarded.state, president, reward);
+  const attached = attachToFarthest(board, streaked.state, president, random);
   return {
     state: attached.state,
     events: [
       { type: 'destinationReached', president, destination: state.destination },
       ...rewarded.events,
+      ...streaked.events,
       ...attached.events,
     ],
+  };
+}
+
+/**
+ * 到着した社長の連続到着を数える。続けて2回目以降なら、援助金(reward)に回数に応じた割合を掛けた
+ * 連続到着ボーナス(10万円未満を四捨五入)を渡す。
+ */
+function continueArrivalStreak(state: GameState, president: number, reward: number): Result {
+  const previous = state.arrivalStreak;
+  const count = previous?.president === president ? previous.count + 1 : 1;
+  const counted: GameState = { ...state, arrivalStreak: { president, count } };
+  if (count < 2) return { state: counted, events: [] };
+  const bonus = roundMoney(reward * arrivalStreakBonusRate(count));
+  const paid = changeMoney(counted, 'arrivalStreakBonus', bonus, president);
+  return {
+    state: paid.state,
+    events: [{ type: 'arrivalStreakContinued', president, count }, ...paid.events],
   };
 }
 
@@ -1503,27 +1611,38 @@ function endTurn(board: Board, state: GameState, random: RandomSource): Result {
   const events = [...mischief.events, ...advanced.events];
   const president = advanced.state.currentIndex;
   const { restMonths } = currentPresident(advanced.state);
-  if (isOver(advanced.state) || restMonths <= 0) return { state: advanced.state, events };
+  if (isOver(advanced.state)) return { state: advanced.state, events };
+  const started = { state: advanced.state, events };
+  if (restMonths <= 0) {
+    // 通れない区間に阻まれた社長は、その月は休み。休みの月数は変えずに、番を飛ばす。
+    if (!isBlocked(board, advanced.state)) return started;
+    return skipTurn(board, started, advanced.state, { type: 'turnBlocked', president }, random);
+  }
   const remaining = restMonths - 1;
-  const skipped = endTurn(
-    board,
-    {
-      ...advanced.state,
-      presidents: advanced.state.presidents.map((p, i) =>
-        i === president ? { ...p, restMonths: remaining } : p,
-      ),
-    },
-    random,
-  );
-  return {
-    state: skipped.state,
-    events: [
-      // 番が始まった出来事(最後の1つ)の代わりに、番が飛ばされた出来事を返す。
-      ...events.slice(0, -1),
-      { type: 'turnSkipped', president, remaining },
-      ...skipped.events,
-    ],
+  const rested: GameState = {
+    ...advanced.state,
+    presidents: advanced.state.presidents.map((p, i) => (i === president ? { ...p, restMonths: remaining } : p)),
   };
+  return skipTurn(board, started, rested, { type: 'turnSkipped', president, remaining }, random);
+}
+
+/**
+ * 番が始まったところ(started。最後の出来事は turnStarted)で、その番を飛ばす。
+ * 番が始まった出来事の代わりに skipped を返し、state から続けて番を終える。
+ */
+function skipTurn(board: Board, started: Result, state: GameState, skipped: GameEvent, random: RandomSource): Result {
+  const passed = endTurn(board, state, random);
+  return { state: passed.state, events: [...started.events.slice(0, -1), skipped, ...passed.events] };
+}
+
+/**
+ * いまの番の社長が、通れない区間に阻まれて動けないか。
+ * いる駅から出る区間がすべて通れないとき(出口がない)と、通れない区間の途中にいるとき。
+ */
+function isBlocked(board: Board, state: GameState): boolean {
+  if (state.closedSections.length === 0) return false;
+  const { position } = currentPresident(state);
+  return closedSquares(board, state).has(position) || passableNeighborsOf(board, state, position).length === 0;
 }
 
 /** いまの番の社長が徐行なら、残りの月数を1つ減らす。0 になったら、もとに戻る。 */

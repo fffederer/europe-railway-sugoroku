@@ -295,9 +295,44 @@ describe('区間が通れないとき', () => {
     expect(availableSteps(board, state).map((s) => s.to)).toEqual(['E']);
   });
 
-  it('区間の途中にいる社長は、どちら向きにも進める', () => {
-    const state = moving('s1', 1);
-    expect(availableSteps(board, state).map((s) => s.to).sort()).toEqual(['S', 's2']);
+  /**
+   * 12月に、社長0が S から出目1で e1 に止まって番を終え、社長1(at にいる)の番になる。
+   * closedSections は、その月に通れない区間。
+   */
+  const handOver = (at: string, closedSections: GameState['closedSections']) => {
+    const state = game(12, { closedSections });
+    return play(
+      diceSequence(1),
+      [roll, step('e1'), confirm],
+      { ...state, presidents: state.presidents.map((p, i) => (i === 1 ? { ...p, position: at } : p)) },
+      board,
+    );
+  };
+
+  it('いる駅から出る区間がすべて通れない社長は、その月は休みになる', () => {
+    // N から出る区間は、S–N と E–N の2つ。
+    const { state, events } = handOver('N', [
+      { from: 'S', to: 'N' },
+      { from: 'E', to: 'N' },
+    ]);
+    expect(events).toContainEqual({ type: 'turnBlocked', president: 1 });
+    expect(events.some((e) => e.type === 'turnStarted' && e.president === 1)).toBe(false);
+    // 社長1の番が飛ばされて、次の月の社長0の番になる。
+    expect(state.elapsedMonths).toBe(MONTHS_SINCE_APRIL[1]);
+    expect(state.currentIndex).toBe(0);
+    expect(state.presidents[1]!.position).toBe('N');
+  });
+
+  it('通れない区間の途中にいる社長も、その月は休みになる', () => {
+    const { events } = handOver('s1', [{ from: 'S', to: 'N' }]);
+    expect(events).toContainEqual({ type: 'turnBlocked', president: 1 });
+  });
+
+  it('いる駅から出る区間が1つでも通れれば、休みにならない', () => {
+    const { state, events } = handOver('N', [{ from: 'S', to: 'N' }]);
+    expect(events.some((e) => e.type === 'turnBlocked')).toBe(false);
+    expect(events.at(-1)).toEqual({ type: 'turnStarted', president: 1 });
+    expect(state.currentIndex).toBe(1);
   });
 
   it('駅どうしが直接つながる区間は、どちら向きにも通れない', () => {

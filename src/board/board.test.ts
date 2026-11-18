@@ -4,12 +4,14 @@ import { countryOf } from './countries';
 import { BUNDLED_NATURAL_FEATURES } from './natural-features';
 import {
   INDUSTRIES,
+  MONTHS,
   neighborsOf,
   QUIZ_TOPICS,
   sectionSquares,
   squaresWithin,
   type Board,
   type CardDefinition,
+  type Month,
   type MischiefDefinition,
   type Property,
   type Quiz,
@@ -166,6 +168,27 @@ describe('盤面の整合性検証', () => {
     expect(validateBoard(board)).toEqual([
       { code: 'invalidYearlyGrowth', subject: 'yearlyGrowth' },
     ]);
+  });
+
+  it('金額の当たりの確率・倍率・年数がおかしいと報告する', () => {
+    const fine = { months: [4, 5] as Month[], untilYear: 63, chance: 0.05, factors: [2, 5] };
+    const withBoosts = (plus: typeof fine, minus: typeof fine): Board => ({
+      ...sound,
+      squareAmounts: { ...sound.squareAmounts, boosts: { plus, minus } },
+    });
+    expect(validateBoard(withBoosts(fine, fine))).toEqual([]);
+    for (const broken of [
+      { ...fine, chance: 1.5 },
+      { ...fine, chance: -0.1 },
+      { ...fine, factors: [] },
+      { ...fine, factors: [1] },
+      { ...fine, factors: [2.5] },
+      { ...fine, untilYear: 0 },
+      { ...fine, months: [13] as unknown as Month[] },
+    ]) {
+      expect(validateBoard(withBoosts(broken, fine))).toEqual([{ code: 'invalidAmountBoost', subject: 'plus' }]);
+      expect(validateBoard(withBoosts(fine, broken))).toEqual([{ code: 'invalidAmountBoost', subject: 'minus' }]);
+    }
   });
 });
 
@@ -730,8 +753,29 @@ describe('同梱の盤面データ', () => {
     }
   });
 
-  it('年数の補正値は毎年上がる', () => {
-    expect(board.squareAmounts.yearlyGrowth).toBeGreaterThan(0);
+  it('年数の補正値は、1年ごとに 0.2 ずつ上がる', () => {
+    expect(board.squareAmounts.yearlyGrowth).toBe(0.2);
+  });
+
+  it('プラスマス・マイナスマスの金額の候補は、どの月も8つ', () => {
+    for (const month of MONTHS) {
+      expect(board.squareAmounts.plus[month]).toHaveLength(8);
+      expect(board.squareAmounts.minus[month]).toHaveLength(8);
+    }
+    // 8月のプラスと2月のマイナスが、いちばん大きい。
+    expect(Math.max(...board.squareAmounts.plus[8])).toBe(4480 * 10_000);
+    expect(Math.max(...board.squareAmounts.minus[2])).toBe(5580 * 10_000);
+  });
+
+  it('63年目までは、プラスマスは4〜9月に2〜5倍、マイナスマスは10〜3月に2・5・8・10倍の当たりがある', () => {
+    const { plus, minus } = board.squareAmounts.boosts ?? {};
+    expect(plus).toMatchObject({ months: [4, 5, 6, 7, 8, 9], untilYear: 63, factors: [2, 3, 4, 5] });
+    expect(minus).toMatchObject({ months: [10, 11, 12, 1, 2, 3], untilYear: 63, factors: [2, 5, 8, 10] });
+    // 低い確率でだけ当たる。
+    expect(plus!.chance).toBeGreaterThan(0);
+    expect(plus!.chance).toBeLessThanOrEqual(0.1);
+    expect(minus!.chance).toBeGreaterThan(0);
+    expect(minus!.chance).toBeLessThanOrEqual(0.1);
   });
 
   it('カードマスがある', () => {

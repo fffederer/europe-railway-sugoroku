@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from '../board/types';
 import { monthly, noMischief } from '../board/testing';
-import { currentSquare, distanceToDestination, startGame, type GameState } from './engine';
+import {
+  arrivalStreakBonusRate,
+  currentSquare,
+  distanceToDestination,
+  startGame,
+  type GameState,
+} from './engine';
 import { mulberry32 } from './random';
 import {
   board,
@@ -64,17 +70,17 @@ describe('最初の目的地', () => {
 const heading = (destination: string): GameState => ({ ...newGame(), destination });
 
 describe('目的地への到着', () => {
-  it('出目ぴったりで止まると到着になり、援助金 1億1250万円を受け取る', () => {
+  it('出目ぴったりで止まると到着になり、援助金 1億4620万円を受け取る', () => {
     const { state, events } = play(diceSequence(2), [roll, step('B'), step('C'), confirm], heading('C'));
     expect(events).toContainEqual({ type: 'destinationReached', president: 0, destination: 'C' });
     expect(events).toContainEqual({
       type: 'moneyChanged',
       president: 0,
       cause: 'destinationReward',
-      amount: 11250 * MAN,
-      money: 12250 * MAN,
+      amount: 14620 * MAN,
+      money: 15620 * MAN,
     });
-    expect(state.presidents.map((p) => p.money)).toEqual([12250 * MAN, 1000 * MAN]);
+    expect(state.presidents.map((p) => p.money)).toEqual([15620 * MAN, 1000 * MAN]);
   });
 
   it('通過しただけでは到着にならない', () => {
@@ -118,10 +124,84 @@ describe('援助金の額', () => {
 
   it('基準額に年数の補正値を掛けた額になる', () => {
     // 1年目の3月は 1 倍、2年目の4月は 1.5 倍、3年目は 2 倍。
-    expect(reward(after(11))).toBe(11250 * MAN);
-    // 1億1250万円 × 1.5 = 1億6875万円で、10万円未満を四捨五入して 1億6880万円になる。
-    expect(reward(after(12))).toBe(16880 * MAN);
-    expect(reward(after(24))).toBe(22500 * MAN);
+    expect(reward(after(11))).toBe(14620 * MAN);
+    // 1億4620万円 × 1.5 = 2億1930万円。
+    expect(reward(after(12))).toBe(21930 * MAN);
+    expect(reward(after(24))).toBe(29240 * MAN);
+  });
+
+  it('基準額は年数で段階的に上がる', () => {
+    const flat: Board = { ...twoStations, squareAmounts: { ...twoStations.squareAmounts, yearlyGrowth: 0 } };
+    const rewardIn = (year: number): number => {
+      const from = { ...after(0), elapsedMonths: (year - 1) * 12 };
+      return play(diceSequence(1), [roll, step('T'), confirm], from, flat).state.presidents[0]!.money - 1000 * MAN;
+    };
+    expect([1, 7].map(rewardIn)).toEqual([14620 * MAN, 14620 * MAN]);
+    expect([8, 15].map(rewardIn)).toEqual([21350 * MAN, 21350 * MAN]);
+    expect([16, 31].map(rewardIn)).toEqual([32370 * MAN, 32370 * MAN]);
+    expect([32, 63].map(rewardIn)).toEqual([54380 * MAN, 54380 * MAN]);
+    expect([64, 99].map(rewardIn)).toEqual([82220 * MAN, 82220 * MAN]);
+  });
+});
+
+describe('連続到着ボーナス', () => {
+  /** 目的地 B に、行動順で先の社長(0)が出目1で着く。streak は着く前の連続到着の記録。 */
+  const arriveWith = (streak: GameState['arrivalStreak']) =>
+    play(diceSequence(1), [roll, step('B'), confirm], { ...heading('B'), arrivalStreak: streak });
+  const bonusOf = (events: ReturnType<typeof arriveWith>['events']) =>
+    events.filter((e) => e.type === 'moneyChanged' && e.cause === 'arrivalStreakBonus');
+
+  it('ゲームの開始時は、だれも連続して到着していない', () => {
+    expect(startGame(board, twoPresidents, mulberry32, 0).arrivalStreak).toBeNull();
+  });
+
+  it('最初の到着では、ボーナスはなく、連続1回目として数える', () => {
+    const { state, events } = arriveWith(null);
+    expect(bonusOf(events)).toEqual([]);
+    expect(state.arrivalStreak).toEqual({ president: 0, count: 1 });
+  });
+
+  it('同じ社長が2回続けて到着すると、援助金の25%のボーナスを受け取る', () => {
+    const { state, events } = arriveWith({ president: 0, count: 1 });
+    // 1億4620万円の25% = 3655万円で、10万円未満を四捨五入して 3660万円。
+    expect(events).toContainEqual({ type: 'arrivalStreakContinued', president: 0, count: 2 });
+    expect(bonusOf(events)).toEqual([
+      {
+        type: 'moneyChanged',
+        president: 0,
+        cause: 'arrivalStreakBonus',
+        amount: 3660 * MAN,
+        money: (1000 + 14620 + 3660) * MAN,
+      },
+    ]);
+    expect(state.arrivalStreak).toEqual({ president: 0, count: 2 });
+  });
+
+  it('ボーナスは援助金のあとに受け取る', () => {
+    const types = arriveWith({ president: 0, count: 1 }).events.map((e) =>
+      e.type === 'moneyChanged' ? e.cause : e.type,
+    );
+    expect(types.indexOf('destinationReward')).toBeLessThan(types.indexOf('arrivalStreakContinued'));
+    expect(types.indexOf('arrivalStreakContinued')).toBeLessThan(types.indexOf('arrivalStreakBonus'));
+  });
+
+  it('ほかの社長が到着すると、連続は途切れる', () => {
+    const { state, events } = arriveWith({ president: 1, count: 5 });
+    expect(bonusOf(events)).toEqual([]);
+    expect(events.some((e) => e.type === 'arrivalStreakContinued')).toBe(false);
+    expect(state.arrivalStreak).toEqual({ president: 0, count: 1 });
+  });
+
+  it('15回目以降の連続到着は、援助金の1000%', () => {
+    expect(bonusOf(arriveWith({ president: 0, count: 14 }).events)[0]).toMatchObject({ amount: 146200 * MAN });
+    expect(bonusOf(arriveWith({ president: 0, count: 20 }).events)[0]).toMatchObject({ amount: 146200 * MAN });
+  });
+
+  it('ボーナスの割合は、連続した回数で決まる', () => {
+    const counts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+    expect(counts.map(arrivalStreakBonusRate)).toEqual([
+      0, 0.25, 0.5, 1, 1.2, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10,
+    ]);
   });
 });
 
@@ -147,7 +227,7 @@ describe('次の目的地', () => {
       heading('B'),
     );
     expect(events.filter((e) => e.type === 'destinationReached')).toHaveLength(1);
-    expect(state.presidents.map((p) => p.money)).toEqual([12250 * MAN, 1000 * MAN]);
+    expect(state.presidents.map((p) => p.money)).toEqual([15620 * MAN, 1000 * MAN]);
     expect(state.destination).toBe('D');
   });
 });

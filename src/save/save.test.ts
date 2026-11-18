@@ -151,9 +151,26 @@ describe('保存データの形式', () => {
     const { slots, state } = loadAfter((text) => {
       const data = JSON.parse(text);
       delete data.state.closedSections;
+      delete data.state.arrivalStreak;
       return JSON.stringify({ ...data, version: 2 });
     });
-    expect(slots[1]).toEqual({ kind: 'saved', state: { ...state, closedSections: [] }, savedAt: 1 });
+    expect(slots[1]).toEqual({ kind: 'saved', state: { ...state, closedSections: [], arrivalStreak: null }, savedAt: 1 });
+  });
+
+  it('連続到着ボーナスの前の版3で保存されたデータは、だれも連続して到着していないものとして読み込める', () => {
+    const { slots, state } = loadAfter((text) => {
+      const data = JSON.parse(text);
+      delete data.state.arrivalStreak;
+      return JSON.stringify({ ...data, version: 3 });
+    });
+    expect(slots[1]).toEqual({ kind: 'saved', state: { ...state, arrivalStreak: null }, savedAt: 1 });
+  });
+
+  it('連続到着の記録も保存して読み込める', () => {
+    const storage = memoryStorage();
+    const state: GameState = { ...newGame(), arrivalStreak: { president: 1, count: 3 } };
+    saveGame(storage, 0, state, 0);
+    expect(loadSlots(storage, board)[0]).toEqual({ kind: 'saved', state, savedAt: 0 });
   });
 
   it('通れない区間も保存して読み込める', () => {
@@ -200,6 +217,9 @@ describe('保存データの形式', () => {
     ['出題の数が整数でない', withState((s) => (s.presidents[0].quizzesAsked = 0.5))],
     ['通れない区間の記録がない', withState((s) => delete s.closedSections)],
     ['通れない区間が盤面にない区間', withState((s) => (s.closedSections = [{ from: 'A', to: 'D' }]))],
+    ['連続到着の記録がない', withState((s) => delete s.arrivalStreak)],
+    ['連続到着がいない社長のもの', withState((s) => (s.arrivalStreak = { president: 5, count: 2 }))],
+    ['連続到着の回数が 0', withState((s) => (s.arrivalStreak = { president: 0, count: 0 }))],
   ])('形式の合わないデータ(%s)は、壊れているとしてエラーになる', (_name, rewrite) => {
     const { slots, state } = loadAfter(rewrite);
     expect(slots[1]).toEqual({ kind: 'broken', problem: 'corrupted' });

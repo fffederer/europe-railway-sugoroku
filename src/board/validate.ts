@@ -36,6 +36,7 @@ export type BoardProblem = {
     | 'invalidProperty'
     | 'invalidSquareAmount'
     | 'invalidYearlyGrowth'
+    | 'invalidAmountBoost'
     | 'duplicateCardId'
     | 'invalidCard'
     | 'noDrawableCard'
@@ -144,6 +145,21 @@ export function validateBoard(board: Board): BoardProblem[] {
   }
   if (!Number.isFinite(squareAmounts.yearlyGrowth) || squareAmounts.yearlyGrowth < 0) {
     problems.push({ code: 'invalidYearlyGrowth', subject: 'yearlyGrowth' });
+  }
+  for (const kind of ['plus', 'minus'] as const) {
+    const boost = squareAmounts.boosts?.[kind];
+    if (!boost) continue;
+    // 確率は 0〜1、倍率は2以上の整数(金額を10万円単位のままにする)、年数は1以上の整数。
+    const valid =
+      Number.isFinite(boost.chance) &&
+      boost.chance >= 0 &&
+      boost.chance <= 1 &&
+      boost.factors.length > 0 &&
+      boost.factors.every((f) => Number.isInteger(f) && f >= 2) &&
+      Number.isInteger(boost.untilYear) &&
+      boost.untilYear >= 1 &&
+      boost.months.every((m) => MONTHS.includes(m));
+    if (!valid) problems.push({ code: 'invalidAmountBoost', subject: kind });
   }
 
   const cardIds = new Set<string>();

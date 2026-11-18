@@ -102,8 +102,25 @@ export const MONEY_UNIT = 100_000;
 /** 1万円。盤面データの金額を、万円で書くときに使う。 */
 export const MAN = 10_000;
 
+/** 止まると所持金が増減するマスの種類(プラスマス・マイナスマス)。 */
+export type AmountSquareKind = 'plus' | 'minus';
+
 /** 月ごとの金額の候補(円、10万円単位で10万円以上)。止まるたびに、その月の候補から1つを抽選する。 */
 export type MonthlyAmounts = Record<Month, number[]>;
+
+/**
+ * プラスマス・マイナスマスの金額の当たり(boost)。決まった月・年数のうちに止まると、低い確率で金額が何倍かになる。
+ */
+export type AmountBoost = {
+  /** 当たりのある月。 */
+  months: Month[];
+  /** 当たりのある最後の年(この年を含む)。 */
+  untilYear: number;
+  /** 止まったときに当たる確率(0〜1)。 */
+  chance: number;
+  /** 当たったときの倍率の候補(2以上の整数)。同じ確率で1つを抽選する。 */
+  factors: number[];
+};
 
 /** プラスマス・マイナスマスの金額の決め方。遊びながら調整する数値。 */
 export type SquareAmounts = {
@@ -111,6 +128,8 @@ export type SquareAmounts = {
   minus: MonthlyAmounts;
   /** 年数の補正値が1年ごとに上がる幅。補正値は1年目が 1 で、毎年3月の終わりにこの幅だけ上がる。 */
   yearlyGrowth: number;
+  /** 金額の当たり。ない種類のマスは当たらない。 */
+  boosts?: Partial<Record<AmountSquareKind, AmountBoost>>;
 };
 
 export type CardId = string;

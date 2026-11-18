@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { monthly, noMischief } from '../board/testing';
 import { MAN, type Board, type CardDefinition, type Property, type Square } from '../board/types';
 import type { HeldCard } from './cards';
-import { DESTINATION_REWARD_BASE, type Command, type GameSetup, type GameState } from './engine';
+import { destinationRewardBase, type Command, type GameSetup, type GameState } from './engine';
 import { confirm, newGame, play, REMOTE_STATION, roll, step, valueSequence } from './testing';
 
 const property: Property = {
@@ -162,8 +162,8 @@ describe('夜行列車カード', () => {
         type: 'moneyChanged',
         president: 0,
         cause: 'destinationReward',
-        amount: DESTINATION_REWARD_BASE,
-        money: 1000 * MAN + DESTINATION_REWARD_BASE,
+        amount: destinationRewardBase(1),
+        money: 1000 * MAN + destinationRewardBase(1),
       },
       { type: 'koboldMoved', from: null, to: 2, cause: 'farthest' },
       { type: 'destinationChosen', destination: 'C' },
@@ -205,8 +205,8 @@ describe('一斉夜行カード', () => {
         type: 'moneyChanged',
         president: 1,
         cause: 'destinationReward',
-        amount: DESTINATION_REWARD_BASE,
-        money: 1000 * MAN + DESTINATION_REWARD_BASE,
+        amount: destinationRewardBase(1),
+        money: 1000 * MAN + destinationRewardBase(1),
       },
       { type: 'koboldMoved', from: null, to: 0, cause: 'farthest' },
       { type: 'destinationChosen', destination: 'Z' },
@@ -214,7 +214,7 @@ describe('一斉夜行カード', () => {
     expect(state.destination).toBe('Z');
     expect(state.presidents.map((p) => p.money)).toEqual([
       1000 * MAN,
-      1000 * MAN + DESTINATION_REWARD_BASE,
+      1000 * MAN + destinationRewardBase(1),
       1000 * MAN,
     ]);
   });
