@@ -18,7 +18,7 @@
 | ドナウ川の増水 | Danube, 2002_European_floods, 2013_European_floods |
 | バラの谷の花摘み | Rose_Valley,_Bulgaria |
 | 黒土地帯の豊作 | Chernozem, Agriculture_in_Ukraine, Winter_wheat |
-| 地中海の夏のバカンス | Mediterranean_climate |
+| 地中海の夏のバカンス | Mediterranean_climate。説明の文は Tourism_in_Italy, Tourism_in_Malta, Tourism_in_Greece, Tourism_in_Spain, Mediterranean_Sea。対象の駅は各都市の記事 |
 | 北欧の白夜 | Midnight_sun, White_Nights_Festival, Midsummer |
 
 食い違いのうち、説明の文は照合した AI の直す案を下書きに反映してある。人は下の表の「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。
@@ -38,5 +38,20 @@
 | 決定 | イベント | 内容 |
 |---|---|---|
 | 外す(2026-11-18) | 地中海の夏のバカンス | イスタンブールはボスポラス海峡とマルマラ海に面していて、地中海の沿岸ではない。対象から外すか、「地中海とその周りの海」として残すか。(ローマは海岸から約25km 内陸だが、地中海性気候の都市としては合う) |
-| | 地中海の夏のバカンス | 起きたときの説明(`description`)の「地中海の海辺に観光客が集まっています」は出典がない。観光について書いた出典を足すか、文を変えるか。 |
+| 照合して一致、そのまま(2026-11-18) | 地中海の夏のバカンス | 起きたときの説明(`description`)の「地中海の海辺に観光客が集まっています」。観光の記事を探して照合した(下の「追加の照合」)。 |
+| | 地中海の夏のバカンス | ローマは中心部が海岸から約24km 内陸で、海辺の観光地としての記述が見つからなかった。説明の「地中海沿岸の駅」に合わない。対象から外すか、説明を「地中海に近い駅」に変えて残すか。 |
 | 7月だけにする(2026-11-18) | 黒土地帯の豊作 | 起きる月(7〜8月)。収穫が7月後半に始まることは、Wikipedia 以外の出典(UkrAgroConsult "Traditionally, the winter wheat harvest begins in the second half of July" https://ukragroconsult.com/en/news/harvest-in-ukraine-may-start-with-significant-delays/)で確かめた。8月まで続くことの出典は見つからなかった(USDA の作物カレンダー https://ipad.fas.usda.gov/rssiws/al/crop_calendar/umb.aspx は開けなかった)。7〜8月のまま残すか、7月だけにするか。 |
+
+## 追加の照合: 地中海の夏のバカンスの説明と対象の駅(2026-11-18)
+
+下書きとは別の AI(サブエージェント)が、観光について書いた記事を探して照合した。
+
+| 対象 | 結果 | 記事の記述 |
+|---|---|---|
+| 地中海の海辺に観光客が集まる | 一致 | Tourism_in_Italy "seaside tourism is widespread in coastal locations along the Mediterranean Sea"、"in summer, due to the favourable climate"。Tourism_in_Malta "stretched to capacity in the summer months of July and August"。Tourism_in_Greece "peak between May and September"。Tourism_in_Spain "The most popular Spanish mainland coasts are on its Mediterranean side"。Mediterranean_Sea "the beaches became places of longing for many Europeans and travellers." |
+| マルセイユ | 一致 | "the eastern end of the Côte Bleue on the Mediterranean coast" |
+| バルセロナ | 一致 | "facing the Mediterranean Sea" |
+| ナポリ | 一致 | "one of the major Mediterranean port cities" |
+| バレッタ | 一致 | "overlooking the Mediterranean" |
+| アテネ | 一致 | "A significant coastal urban area in the Mediterranean" |
+| ローマ | 食い違い | "the city centre is about 24 km (15 mi) inland from the Tyrrhenian Sea"、"the city territory extends to the shore, where the south-western district of Ostia is located." 海辺の観光地としての記述はない(人が決めること に挙げた) |
