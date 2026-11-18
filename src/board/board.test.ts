@@ -928,7 +928,7 @@ describe('同梱の盤面データ', () => {
       expect(money('mediterranean-vacation')).toEqual({
         kind: 'ownersEarn',
         percent: 10,
-        stations: ['マルセイユ', 'バルセロナ', 'ローマ', 'ナポリ', 'バレッタ', 'アテネ'],
+        stations: ['マルセイユ', 'バルセロナ', 'ナポリ', 'バレッタ', 'アテネ'],
         industry: 'tourism',
       });
       expect(money('white-nights')).toEqual({

@@ -96,7 +96,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     effect: {
       kind: 'ownersEarn',
       target: {
-        stations: ['marseille', 'barcelona', 'rome', 'naples', 'valletta', 'athens'],
+        stations: ['marseille', 'barcelona', 'naples', 'valletta', 'athens'],
         industry: 'tourism',
       },
       percent: 10,
