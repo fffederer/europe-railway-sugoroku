@@ -28,10 +28,10 @@
 
 | 確認 | イベント | 項目 | 記事の記述(要旨) | 反映した内容 |
 |---|---|---|---|---|
-| | 北大西洋の冬の嵐 | 学べる内容 | 「偏西風に乗った」の記述がない(European_windstorm は Polar jet stream の変化に触れるだけ)。"most frequent between October and March, with peak intensity in the winter months" | 「北大西洋で発達した低気圧が、10月から3月を中心に北西ヨーロッパへ強い風をもたらす。嵐は真冬に最も強くなる。」 |
-| | ドナウ川の増水 | 学べる内容 | 2002年・2013年の洪水は、どちらも大雨による("a week of intense rainfall"、"caused by heavy rainfall")。アルプスの雪解けの記述がない | 「アルプスの雪解けと大雨が重なると」を「大雨が続くと」に直し、4つの首都の名前を足した |
-| | 黒土地帯の豊作 | 学べる内容 | 農地の約60%が黒土、主な穀物は冬小麦(Agriculture_in_Ukraine)。冬小麦は "harvested in the summer or early autumn of the next year"(Winter_wheat)。7〜8月はどの記事にもない | 「ウクライナの農地の約6割は肥えた黒土(チェルノーゼム)で、主な穀物は冬小麦。秋にまいた冬小麦は、次の年の夏に収穫する。」。出典に Winter_wheat を足した ★ |
-| | 地中海の夏のバカンス | 学べる内容 | 夏の乾燥は合う("dry summers and wet winters")。「夏に観光客が集まる」は記事にない | 「地中海性気候は、夏に雨が少なく乾いて晴れが続き、冬に雨が多い。」(観光の文を消した) ★ |
+|✓| 北大西洋の冬の嵐 | 学べる内容 | 「偏西風に乗った」の記述がない(European_windstorm は Polar jet stream の変化に触れるだけ)。"most frequent between October and March, with peak intensity in the winter months" | 「北大西洋で発達した低気圧が、10月から3月を中心に北西ヨーロッパへ強い風をもたらす。嵐は真冬に最も強くなる。」 |
+|✓| ドナウ川の増水 | 学べる内容 | 2002年・2013年の洪水は、どちらも大雨による("a week of intense rainfall"、"caused by heavy rainfall")。アルプスの雪解けの記述がない | 「アルプスの雪解けと大雨が重なると」を「大雨が続くと」に直し、4つの首都の名前を足した |
+|✓| 黒土地帯の豊作 | 学べる内容 | 農地の約60%が黒土、主な穀物は冬小麦(Agriculture_in_Ukraine)。冬小麦は "harvested in the summer or early autumn of the next year"(Winter_wheat)。7〜8月はどの記事にもない | 「ウクライナの農地の約6割は肥えた黒土(チェルノーゼム)で、主な穀物は冬小麦。秋にまいた冬小麦は、次の年の夏に収穫する。」。出典に Winter_wheat を足した ★ |
+|✓| 地中海の夏のバカンス | 学べる内容 | 夏の乾燥は合う("dry summers and wet winters")。「夏に観光客が集まる」は記事にない | 「地中海性気候は、夏に雨が少なく乾いて晴れが続き、冬に雨が多い。」(観光の文を消した) ★ |
 
 ## 人が決めること
 
