@@ -361,6 +361,43 @@ describe('区間が通れないとき', () => {
       expect(events.some((e) => e.type === 'turnBlocked')).toBe(false);
       expect(state.turn.phase).toBe('moving');
     });
+
+    /** 同じ状況で、サイコロの代わりに、steps 歩進むカードを使う。 */
+    const useStepsCard = (steps: number) => {
+      const withCard: Board = {
+        ...board,
+        cards: [{ id: 'walk', name: 'walk', description: 'walk', effect: { kind: 'steps', steps }, weight: 1 }],
+      };
+      const state = game(12, { closedSections: [{ from: 'S', to: 'N' }, { from: 'E', to: 'N' }] });
+      return play(
+        diceSequence(1),
+        [{ type: 'useCard', index: 0 }],
+        {
+          ...state,
+          presidents: state.presidents.map((p, i) =>
+            i === 0 ? { ...p, position: 's1', hand: [{ card: 'walk', remainingUses: 1 }] } : p,
+          ),
+        },
+        withCard,
+      );
+    };
+
+    it('カードで始めた移動でも、その月は休みになる(カードは使ったことになる)', () => {
+      const { state, events } = useStepsCard(5);
+      expect(events).toEqual([
+        { type: 'cardUsed', president: 0, card: 'walk', usedUp: true },
+        { type: 'turnBlocked', president: 0 },
+        { type: 'turnStarted', president: 1 },
+      ]);
+      expect(state.presidents[0]!.position).toBe('s1');
+      expect(state.presidents[0]!.hand).toEqual([]);
+    });
+
+    it('カードの歩数が動けるマス数までなら、進める', () => {
+      const { state, events } = useStepsCard(4);
+      expect(events.some((e) => e.type === 'turnBlocked')).toBe(false);
+      expect(state.turn.phase).toBe('moving');
+    });
   });
 
   it('いる駅から出る区間が1つでも通れれば、休みにならない', () => {

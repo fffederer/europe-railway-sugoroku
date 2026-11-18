@@ -324,7 +324,7 @@ export type GameEvent =
   | { type: 'turnSkipped'; president: number; remaining: number }
   /**
    * 社長が、ランダムイベントで通れない区間に阻まれて動けないので、その月は休みになり、番が飛ばされた。
-   * いる駅から出る区間がすべて通れないとき(番の初め)と、振った出目の数だけ進んで止まれるマスがないとき(振ったあと)。
+   * いる駅から出る区間がすべて通れないとき(番の初め)と、サイコロやカードで始めた移動の歩数ちょうどで止まれるマスがないとき。
    */
   | { type: 'turnBlocked'; president: number }
   /** 社長が徐行になった。months か月の間、サイコロの目が 1〜maxFace になる。 */
@@ -834,7 +834,7 @@ function actionTaken(state: GameState): RejectionReason | null {
 
 /**
  * サイコロを振って、出目の数だけ進む移動を始める。
- * 通れない区間に阻まれて、出目の数だけ進んで止まれるマスがなければ、その月は休みになり、番を終える。
+ * 通れない区間に阻まれて、出目の数だけ進んで止まれるマスがなければ、その月は休みになり、番を終える(restIfNoStop)。
  */
 function rollDice(board: Board, state: GameState, random: RandomSource): Result {
   const taken = actionTaken(state);
@@ -853,14 +853,20 @@ function rollDice(board: Board, state: GameState, random: RandomSource): Result 
       card: null,
     },
   };
-  const events: GameEvent[] = [{ type: 'diceRolled', value: face, faces }];
-  if (state.closedSections.length === 0 || planRoutes(board, rolled).stops.length > 0) {
-    return { state: rolled, events };
-  }
-  const passed = endTurn(board, rolled, random);
+  return restIfNoStop(board, { state: rolled, events: [{ type: 'diceRolled', value: face, faces }] }, random);
+}
+
+/**
+ * 移動を始めたところ(started)で、通れない区間に阻まれて、歩数ちょうどで止まれるマスがなければ、
+ * 動かずにその月は休みになり、番を終える。止まれるマスがあれば、そのまま返す。
+ */
+function restIfNoStop(board: Board, started: Result, random: RandomSource): Result {
+  const { state } = started;
+  if (state.closedSections.length === 0 || planRoutes(board, state).stops.length > 0) return started;
+  const passed = endTurn(board, state, random);
   return {
     state: passed.state,
-    events: [...events, { type: 'turnBlocked', president: state.currentIndex }, ...passed.events],
+    events: [...started.events, { type: 'turnBlocked', president: state.currentIndex }, ...passed.events],
   };
 }
 
@@ -907,6 +913,8 @@ function useCard(
     { type: 'cardUsed', president, card: held.card, usedUp },
     ...effect.events,
   ];
+  // 移動を始めるカードでも、歩数ちょうどで止まれるマスがなければ、その月は休み。
+  if (effect.state.turn.phase === 'moving') return restIfNoStop(board, { state: effect.state, events }, random);
   if (effect.state.turn.phase !== 'awaitingRoll') return { state: effect.state, events };
   const warped = warpPresidents(board, effect.state, effect.warps ?? [], random);
   events.push(...warped.events);
