@@ -32,12 +32,12 @@ import {
 } from './kobold';
 import {
   canEnter,
-  closedSquares,
   drawMonthlyEvent,
   passableNeighborsOf,
   type EventMoneyChange,
 } from './events';
 import { pickOne, rollFaces, type RandomSource } from './random';
+import { planRoutes } from './route';
 
 /** 社長の色。地図の上で社長を見分けるために使う。 */
 export const PRESIDENT_COLORS = ['red', 'blue', 'green', 'orange', 'purple'] as const;
@@ -324,7 +324,7 @@ export type GameEvent =
   | { type: 'turnSkipped'; president: number; remaining: number }
   /**
    * 社長が、ランダムイベントで通れない区間に阻まれて動けないので、その月は休みになり、番が飛ばされた。
-   * いる駅から出る区間がすべて通れないときと、通れない区間の途中にいるとき。
+   * いる駅から出る区間がすべて通れないとき(番の初め)と、振った出目の数だけ進んで止まれるマスがないとき(振ったあと)。
    */
   | { type: 'turnBlocked'; president: number }
   /** 社長が徐行になった。months か月の間、サイコロの目が 1〜maxFace になる。 */
@@ -802,7 +802,7 @@ export function applyCommand(
   }
   switch (command.type) {
     case 'rollDice':
-      return rollDice(state, random);
+      return rollDice(board, state, random);
     case 'useCard':
       return useCard(board, state, command.index, command.target ?? null, random);
     case 'discardCard':
@@ -832,25 +832,35 @@ function actionTaken(state: GameState): RejectionReason | null {
   return state.turn.card === null ? 'alreadyRolled' : 'cardUsedThisMonth';
 }
 
-function rollDice(state: GameState, random: RandomSource): Result {
+/**
+ * サイコロを振って、出目の数だけ進む移動を始める。
+ * 通れない区間に阻まれて、出目の数だけ進んで止まれるマスがなければ、その月は休みになり、番を終える。
+ */
+function rollDice(board: Board, state: GameState, random: RandomSource): Result {
   const taken = actionTaken(state);
   if (taken) return rejected(state, taken);
   const maxFace = currentPresident(state).slow?.maxFace;
   const { faces, rngState } = rollFaces(1, random, state.rngState, maxFace);
   const face = faces[0]!;
-  return {
-    state: {
-      ...state,
-      rngState,
-      turn: {
-        phase: 'moving',
-        roll: face,
-        faces,
-        path: [currentPresident(state).position],
-        card: null,
-      },
+  const rolled: GameState = {
+    ...state,
+    rngState,
+    turn: {
+      phase: 'moving',
+      roll: face,
+      faces,
+      path: [currentPresident(state).position],
+      card: null,
     },
-    events: [{ type: 'diceRolled', value: face, faces }],
+  };
+  const events: GameEvent[] = [{ type: 'diceRolled', value: face, faces }];
+  if (state.closedSections.length === 0 || planRoutes(board, rolled).stops.length > 0) {
+    return { state: rolled, events };
+  }
+  const passed = endTurn(board, rolled, random);
+  return {
+    state: passed.state,
+    events: [...events, { type: 'turnBlocked', president: state.currentIndex }, ...passed.events],
   };
 }
 
@@ -970,7 +980,7 @@ function discardCard(board: Board, state: GameState, index: number, random: Rand
  *
  * 直前のマスへ戻る操作は、いつでも1歩の取り消し。行き止まりでも例外はなく、
  * 往復で出目を消費することはできない。
- * ランダムイベントで通れない区間には、駅から入れない(区間の途中にいる社長は、その月は休みになるので動かない)。
+ * ランダムイベントで通れない区間には、駅から入れない(区間の途中からは、どちら向きにも進める)。
  */
 function classifyStep(
   board: Board,
@@ -1636,13 +1646,12 @@ function skipTurn(board: Board, started: Result, state: GameState, skipped: Game
 }
 
 /**
- * いまの番の社長が、通れない区間に阻まれて動けないか。
- * いる駅から出る区間がすべて通れないとき(出口がない)と、通れない区間の途中にいるとき。
+ * いまの番の社長が、通れない区間に阻まれて、いる駅から出られないか(出る区間がすべて通れない)。
+ * 通れない区間の途中にいる社長は、どちら向きにも進めるので、当てはまらない。
  */
 function isBlocked(board: Board, state: GameState): boolean {
   if (state.closedSections.length === 0) return false;
-  const { position } = currentPresident(state);
-  return closedSquares(board, state).has(position) || passableNeighborsOf(board, state, position).length === 0;
+  return passableNeighborsOf(board, state, currentPresident(state).position).length === 0;
 }
 
 /** いまの番の社長が徐行なら、残りの月数を1つ減らす。0 になったら、もとに戻る。 */

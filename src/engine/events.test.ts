@@ -323,9 +323,44 @@ describe('区間が通れないとき', () => {
     expect(state.presidents[1]!.position).toBe('N');
   });
 
-  it('通れない区間の途中にいる社長も、その月は休みになる', () => {
-    const { events } = handOver('s1', [{ from: 'S', to: 'N' }]);
-    expect(events).toContainEqual({ type: 'turnBlocked', president: 1 });
+  it('通れない区間の途中にいる社長は、番が来るとサイコロを振れて、どちら向きにも進める', () => {
+    const handed = handOver('s1', [{ from: 'S', to: 'N' }]);
+    expect(handed.events.at(-1)).toEqual({ type: 'turnStarted', president: 1 });
+    const { state } = play(diceSequence(1), [roll], handed.state, board);
+    expect(availableSteps(board, state).map((s) => s.to).sort()).toEqual(['S', 's2']);
+  });
+
+  describe('出目の数だけ進んで止まれるマスがないとき', () => {
+    /**
+     * S–N と E–N が通れない12月に、社長0が s1 にいて、出目 face を振る。
+     * s1 から動けるのは、S 側へ S・e1・e2・E の4マス、s2 側へ s2・N の2マスまで。
+     */
+    const rollAt = (face: number) => {
+      const state = game(12, { closedSections: [{ from: 'S', to: 'N' }, { from: 'E', to: 'N' }] });
+      return play(
+        diceSequence(face),
+        [roll],
+        { ...state, presidents: state.presidents.map((p, i) => (i === 0 ? { ...p, position: 's1' } : p)) },
+        board,
+      );
+    };
+
+    it('その月は休みになり、動かずに次の社長の番になる', () => {
+      const { state, events } = rollAt(5);
+      expect(events).toEqual([
+        { type: 'diceRolled', value: 5, faces: [5] },
+        { type: 'turnBlocked', president: 0 },
+        { type: 'turnStarted', president: 1 },
+      ]);
+      expect(state.presidents[0]!.position).toBe('s1');
+      expect(state.currentIndex).toBe(1);
+    });
+
+    it('動けるマス数までの出目なら、休みにならずに進める', () => {
+      const { state, events } = rollAt(4);
+      expect(events.some((e) => e.type === 'turnBlocked')).toBe(false);
+      expect(state.turn.phase).toBe('moving');
+    });
   });
 
   it('いる駅から出る区間が1つでも通れれば、休みにならない', () => {
