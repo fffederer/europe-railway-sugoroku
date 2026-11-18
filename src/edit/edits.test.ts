@@ -29,7 +29,6 @@ const quiz: Quiz = {
   choices: ['シャルル・ド・ゴール空港', 'ヒースロー空港', 'スキポール空港', 'テーゲル空港'],
   answer: 0,
   topic: 'landmark',
-  source: 'https://en.wikipedia.org/wiki/Charles_de_Gaulle_Airport',
 };
 
 describe('編集結果を盤面に反映する', () => {
@@ -67,6 +66,11 @@ describe('JSON ファイルへの書き出しと読み込み', () => {
       quizzes: { paris: [quiz], london: [] },
     };
     expect(parseEdits(exportEdits(edits), bundled)).toEqual({ ok: true, edits });
+  });
+
+  it('出典を持っていた前の版のクイズも読め、出典は捨てる', () => {
+    const old = { format: 'europe-railway-sugoroku/edits', version: 1, properties: {}, quizzes: { paris: [{ ...quiz, source: 'https://example.org' }] } };
+    expect(parseEdits(JSON.stringify(old), bundled)).toEqual({ ok: true, edits: { properties: {}, quizzes: { paris: [quiz] } } });
   });
 });
 
@@ -116,7 +120,7 @@ describe('不正なファイルの読み込み', () => {
     expect(
       problemsOf(
         fileWith((f) => {
-          f.quizzes.paris.push({ ...quiz, question: '', choices: ['a', 'a', 'b', 'c'], answer: 4, topic: 'sports', source: '' });
+          f.quizzes.paris.push({ ...quiz, question: '', choices: ['a', 'a', 'b', 'c'], answer: 4, topic: 'sports' });
           f.quizzes.london = [{ ...quiz, choices: ['a', 'b', 'c'] }];
           f.quizzes['paris-london-1'] = [];
         }),
@@ -126,7 +130,6 @@ describe('不正なファイルの読み込み', () => {
       'quizzes.paris[1].choices',
       'quizzes.paris[1].answer',
       'quizzes.paris[1].topic',
-      'quizzes.paris[1].source',
       'quizzes.london[0].choices',
       'quizzes.paris-london-1',
     ]);

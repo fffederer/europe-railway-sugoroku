@@ -6,6 +6,21 @@
 - 照合: 下書きとは別の AI(サブエージェント)が、英語版 Wikipedia の出典記事16本を開いて照合した(2026-11-18)。出典が開けない記事はなかった。
 - 結果: 一致4種(アルプスの大雪、バルト海の結氷、バラの谷の花摘み、北欧の白夜)と、ドナウ川の対象の4駅。食い違い4種。
 
+## 照合に使った記事
+
+出典はデータに持たない([手順](../data-workflow.md))ので、照合に使った英語版 Wikipedia の記事をここに残す。
+
+| イベント | 記事 |
+|---|---|
+| アルプスの大雪 | Simplon_Pass, Gotthard_Base_Tunnel |
+| バルト海の結氷 | Baltic_Sea, Icebreaker |
+| 北大西洋の冬の嵐 | European_windstorm |
+| ドナウ川の増水 | Danube, 2002_European_floods, 2013_European_floods |
+| バラの谷の花摘み | Rose_Valley,_Bulgaria |
+| 黒土地帯の豊作 | Chernozem, Agriculture_in_Ukraine, Winter_wheat |
+| 地中海の夏のバカンス | Mediterranean_climate |
+| 北欧の白夜 | Midnight_sun, White_Nights_Festival, Midsummer |
+
 食い違いのうち、説明の文は照合した AI の直す案を下書きに反映してある。人は下の表の「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。
 対象の駅や起きる月は、チケット16で承認された一覧そのものなので、反映せずに「人が決めること」に挙げた。
 
@@ -22,6 +37,6 @@
 
 | 決定 | イベント | 内容 |
 |---|---|---|
-| | 地中海の夏のバカンス | イスタンブールはボスポラス海峡とマルマラ海に面していて、地中海の沿岸ではない。対象から外すか、「地中海とその周りの海」として残すか。(ローマは海岸から約25km 内陸だが、地中海性気候の都市としては合う) |
+| 外す(2026-11-18) | 地中海の夏のバカンス | イスタンブールはボスポラス海峡とマルマラ海に面していて、地中海の沿岸ではない。対象から外すか、「地中海とその周りの海」として残すか。(ローマは海岸から約25km 内陸だが、地中海性気候の都市としては合う) |
 | | 地中海の夏のバカンス | 起きたときの説明(`description`)の「地中海の海辺に観光客が集まっています」は出典がない。観光について書いた出典を足すか、文を変えるか。 |
-| | 黒土地帯の豊作 | 起きる月(7〜8月)。収穫が7月後半に始まることは、Wikipedia 以外の出典(UkrAgroConsult "Traditionally, the winter wheat harvest begins in the second half of July" https://ukragroconsult.com/en/news/harvest-in-ukraine-may-start-with-significant-delays/)で確かめた。8月まで続くことの出典は見つからなかった(USDA の作物カレンダー https://ipad.fas.usda.gov/rssiws/al/crop_calendar/umb.aspx は開けなかった)。7〜8月のまま残すか、7月だけにするか。 |
+| 7月だけにする(2026-11-18) | 黒土地帯の豊作 | 起きる月(7〜8月)。収穫が7月後半に始まることは、Wikipedia 以外の出典(UkrAgroConsult "Traditionally, the winter wheat harvest begins in the second half of July" https://ukragroconsult.com/en/news/harvest-in-ukraine-may-start-with-significant-delays/)で確かめた。8月まで続くことの出典は見つからなかった(USDA の作物カレンダー https://ipad.fas.usda.gov/rssiws/al/crop_calendar/umb.aspx は開けなかった)。7〜8月のまま残すか、7月だけにするか。 |

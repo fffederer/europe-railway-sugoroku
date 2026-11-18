@@ -22,7 +22,6 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
         { from: 'vienna', to: 'ljubljana' },
       ],
     },
-    sources: ['Simplon_Pass', 'Gotthard_Base_Tunnel'],
   },
   {
     id: 'baltic-ice',
@@ -38,7 +37,6 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
         { from: 'helsinki', to: 'tallinn' },
       ],
     },
-    sources: ['Baltic_Sea', 'Icebreaker'],
   },
   {
     id: 'atlantic-storm',
@@ -55,7 +53,6 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
         { from: 'copenhagen', to: 'oslo' },
       ],
     },
-    sources: ['European_windstorm'],
   },
   {
     id: 'danube-flood',
@@ -69,7 +66,6 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
       target: { stations: ['vienna', 'bratislava', 'budapest', 'belgrade'] },
       percent: 5,
     },
-    sources: ['Danube', '2002_European_floods', '2013_European_floods'],
   },
   {
     id: 'rose-harvest',
@@ -79,18 +75,16 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     months: [5, 6],
     chance: 0.4,
     effect: { kind: 'ownersEarn', target: { properties: ['sofia-2'] }, percent: 30 },
-    sources: ['Rose_Valley,_Bulgaria'],
   },
   {
     id: 'chernozem-harvest',
     name: '黒土地帯の豊作',
     description: '黒土地帯で小麦が豊作です。キーウの「穀物の倉庫」の持ち主は、物件の価格の30%を臨時収入として受け取ります。',
     lesson: 'ウクライナの農地の約6割は肥えた黒土(チェルノーゼム)で、主な穀物は冬小麦。秋にまいた冬小麦は、次の年の夏に収穫する。',
-    months: [7, 8],
+    // 冬小麦の収穫が始まる7月だけ(docs/data-review/17-random-events.md で人が決めた)。
+    months: [7],
     chance: 0.4,
     effect: { kind: 'ownersEarn', target: { properties: ['kyiv-2'] }, percent: 30 },
-    // 起きる月(7〜8月)は、収穫が7月に始まることまでしか出典で確かめられていない(docs/data-review/17-random-events.md)。
-    sources: ['Chernozem', 'Agriculture_in_Ukraine', 'Winter_wheat'],
   },
   {
     id: 'mediterranean-vacation',
@@ -102,12 +96,11 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     effect: {
       kind: 'ownersEarn',
       target: {
-        stations: ['marseille', 'barcelona', 'rome', 'naples', 'valletta', 'athens', 'istanbul'],
+        stations: ['marseille', 'barcelona', 'rome', 'naples', 'valletta', 'athens'],
         industry: 'tourism',
       },
       percent: 10,
     },
-    sources: ['Mediterranean_climate'],
   },
   {
     id: 'white-nights',
@@ -124,6 +117,5 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
       },
       percent: 10,
     },
-    sources: ['Midnight_sun', 'White_Nights_Festival', 'Midsummer'],
   },
 ];

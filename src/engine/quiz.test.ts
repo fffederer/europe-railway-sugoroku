@@ -25,7 +25,6 @@ const info: StationInfo = {
   population: 1_000_000,
   description: '川の町。',
   history: '昔、橋がかかった。',
-  source: 'https://example.org/town',
 };
 
 /** 正解が answer 番目の選択肢のクイズ。 */
@@ -34,7 +33,6 @@ const quiz = (answer: number): Quiz => ({
   choices: ['あ', 'い', 'う', 'え'],
   answer,
   topic: 'history',
-  source: 'https://example.org/quiz',
 });
 
 /**
@@ -55,7 +53,6 @@ const quizBoard: Board = {
               price: 1000 * MAN,
               ratePercent: 10,
               description: 'パンを売る。',
-              source: 'https://example.org/bakery',
             },
           ]
         : [];

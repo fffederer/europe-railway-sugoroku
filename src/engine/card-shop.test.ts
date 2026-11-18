@@ -14,7 +14,6 @@ const property = (id: string, price: number): Property => ({
   price,
   ratePercent: 10,
   description: '',
-  source: '',
 });
 
 const station = (id: string, extra: Partial<Extract<Square, { kind: 'station' }>> = {}): Square => ({

@@ -18,8 +18,6 @@ export type Property = {
   /** 収益率(%、0 以上の整数)。決算の収益は、価格にこれを掛けた額。 */
   ratePercent: number;
   description: string;
-  /** 解説の出典。 */
-  source: string;
 };
 
 /** クイズの題材の区分: 首都、特産品・産業、名所、近くの山脈・河川・海、歴史。 */
@@ -37,8 +35,6 @@ export type Quiz = {
   /** 正解の選択肢の番号(0始まり)。正解はちょうど1つ。 */
   answer: number;
   topic: QuizTopic;
-  /** 出典。 */
-  source: string;
 };
 
 /** 駅の都市の解説。駅に初めて止まったときに表示する。 */
@@ -49,8 +45,6 @@ export type StationInfo = {
   description: string;
   /** 歴史上の出来事。 */
   history: string;
-  /** 出典。 */
-  source: string;
 };
 
 /** 駅: 実在の都市に対応するマス。 */
@@ -235,8 +229,6 @@ export type RandomEventDefinition = {
   months: Month[];
   chance: number;
   effect: RandomEventEffect;
-  /** 地理・気候上の根拠の出典。英語版 Wikipedia の記事名(URL の末尾)を1つ以上。 */
-  sources: string[];
 };
 
 /** 盤面: マスを頂点、路線を辺とするグラフ。 */

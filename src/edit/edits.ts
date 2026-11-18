@@ -78,7 +78,6 @@ const sameQuiz = (a: Quiz, b: Quiz): boolean =>
   a.question === b.question &&
   a.answer === b.answer &&
   a.topic === b.topic &&
-  a.source === b.source &&
   a.choices.length === b.choices.length &&
   a.choices.every((c, i) => c === b.choices[i]);
 
@@ -125,7 +124,17 @@ export function parseEdits(text: string, board: Board): ParseResult {
   problems.push(...checkEdits({ properties: file.properties, quizzes: file.quizzes }, board));
   if (problems.length > 0) return { ok: false, problems };
   const { properties, quizzes } = file as DataEdits;
-  return { ok: true, edits: { properties, quizzes } };
+  return { ok: true, edits: { properties, quizzes: withoutDroppedKeys(quizzes) } };
+}
+
+/** 前の版のクイズにあった項目(出典)を捨てたクイズの一覧。 */
+function withoutDroppedKeys(quizzes: DataEdits['quizzes']): DataEdits['quizzes'] {
+  return Object.fromEntries(
+    Object.entries(quizzes).map(([id, list]) => [
+      id,
+      list.map((quiz) => Object.fromEntries(Object.entries(quiz).filter(([key]) => !DROPPED_QUIZ_KEYS.includes(key))) as Quiz),
+    ]),
+  );
 }
 
 const rejected = (at: string, message: string): ParseResult => ({ ok: false, problems: [{ at, message }] });
@@ -198,13 +207,15 @@ export function checkEdits(edits: { properties: unknown; quizzes: unknown }, boa
   return problems;
 }
 
-const QUIZ_KEYS = ['question', 'choices', 'answer', 'topic', 'source'];
+const QUIZ_KEYS = ['question', 'choices', 'answer', 'topic'];
+/** 前の版のクイズにあった項目。読み込むときに捨てる。 */
+const DROPPED_QUIZ_KEYS = ['source'];
 
 function quizProblems(quiz: unknown, at: string): EditProblem[] {
   if (!isRecord(quiz)) return [{ at, message: 'クイズのオブジェクトにしてください。' }];
   const problems: EditProblem[] = [];
   const problem = (field: string, message: string): void => void problems.push({ at: `${at}.${field}`, message });
-  const { question, choices, answer, topic, source } = quiz;
+  const { question, choices, answer, topic } = quiz;
   if (!isFilledText(question)) problem('question', '問題文を書いてください。');
   const soundChoices =
     Array.isArray(choices) &&
@@ -216,9 +227,8 @@ function quizProblems(quiz: unknown, at: string): EditProblem[] {
     problem('answer', `正解の選択肢の番号(0〜${QUIZ_CHOICES - 1})にしてください。`);
   }
   if (!QUIZ_TOPICS.includes(topic as Quiz['topic'])) problem('topic', `題材は ${QUIZ_TOPICS.join('・')} のどれかにしてください。`);
-  if (!isFilledText(source)) problem('source', '出典を書いてください。');
   for (const key of Object.keys(quiz)) {
-    if (!QUIZ_KEYS.includes(key)) problem(key, 'クイズにない項目です。');
+    if (!QUIZ_KEYS.includes(key) && !DROPPED_QUIZ_KEYS.includes(key)) problem(key, 'クイズにない項目です。');
   }
   return problems;
 }

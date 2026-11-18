@@ -23,7 +23,6 @@ const property = (id: string, price: number, industry: Property['industry'] = 'f
   price,
   ratePercent: 10,
   description: '説明',
-  source: '出典',
 });
 
 const station = (id: string, properties: Property[] = []): Square => ({
@@ -51,7 +50,6 @@ const event = (
   months,
   chance,
   effect,
-  sources: ['出典'],
 });
 
 /** 12月だけ、S–N の区間が通れなくなる(30%)。 */

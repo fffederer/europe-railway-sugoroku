@@ -177,7 +177,6 @@ describe('物件の検証', () => {
     price: 10_000_000,
     ratePercent: 50,
     description: 'パンを売る。',
-    source: 'https://example.org/bakery',
   };
   /** 駅 A が properties を持つ盤面。 */
   const withProperties = (...properties: Property[]): Board => ({
@@ -201,8 +200,8 @@ describe('物件の検証', () => {
     expect(validateBoard(board)).toEqual([{ code: 'duplicatePropertyId', subject: 'a1' }]);
   });
 
-  it('名称・解説・出典のどれかが空の物件を報告する', () => {
-    for (const field of ['name', 'description', 'source'] as const) {
+  it('名称・解説のどれかが空の物件を報告する', () => {
+    for (const field of ['name', 'description'] as const) {
       expect(validateBoard(withProperties({ ...property, [field]: ' ' }))).toEqual([
         { code: 'invalidProperty', subject: 'a1' },
       ]);
@@ -243,13 +242,11 @@ describe('解説とクイズの検証', () => {
     choices: ['パリ', 'ローマ', 'ベルリン', 'マドリード'],
     answer: 0,
     topic: 'capital',
-    source: 'https://example.org/paris',
   };
   const info: StationInfo = {
     population: 2_000_000,
     description: '川の町。',
     history: '昔、橋がかかった。',
-    source: 'https://example.org/town',
   };
   /** 駅 A が、解説 info とクイズ quizzes を持つ盤面。 */
   const withStation = (change: Partial<StationSquare>): Board => ({
@@ -270,7 +267,6 @@ describe('解説とクイズの検証', () => {
     ['正解の番号が負の', { answer: -1 }],
     ['正解の番号が整数でない', { answer: 0.5 }],
     ['問題文がない', { question: '' }],
-    ['出典がない', { source: ' ' }],
     ['題材の区分がない', { topic: 'sports' as Quiz['topic'] }],
   ])('%s クイズを報告する', (_, change) => {
     expect(validateBoard(withStation({ quizzes: [quiz, { ...quiz, ...change }] }))).toEqual([
@@ -281,7 +277,6 @@ describe('解説とクイズの検証', () => {
   it.each<[string, Partial<StationInfo>]>([
     ['一言の解説がない', { description: '' }],
     ['歴史上の出来事がない', { history: ' ' }],
-    ['出典がない', { source: '' }],
     ['人口が正の整数でない', { population: 0 }],
   ])('%s 解説を報告する', (_, change) => {
     expect(validateBoard(withStation({ info: { ...info, ...change } }))).toEqual([
@@ -458,7 +453,7 @@ describe('ランダムイベントの検証', () => {
         ? {
             ...s,
             properties: [
-              { id: 'c1', name: 'c1', industry: 'food', price: 1_000_000, ratePercent: 10, description: 'd', source: 's' },
+              { id: 'c1', name: 'c1', industry: 'food', price: 1_000_000, ratePercent: 10, description: 'd' },
             ],
           }
         : s,
@@ -472,7 +467,6 @@ describe('ランダムイベントの検証', () => {
     months: [12],
     chance: 0.3,
     effect: { kind: 'closeSections', sections: [{ from: 'A', to: 'C' }] },
-    sources: ['出典'],
     ...change,
   });
   const withEvents = (...events: RandomEventDefinition[]): Board => ({ ...base, events });
@@ -653,7 +647,7 @@ describe('同梱の盤面データ', () => {
     }
   });
 
-  it('どの駅にも、名称・解説・出典のある物件が3〜8件ある', () => {
+  it('どの駅にも、名称・解説のある物件が3〜8件ある', () => {
     for (const station of stations) {
       if (station.kind !== 'station') continue;
       expect(station.properties.length, station.id).toBeGreaterThanOrEqual(3);
@@ -661,23 +655,21 @@ describe('同梱の盤面データ', () => {
       for (const property of station.properties) {
         expect(property.name, property.id).not.toBe('');
         expect(property.description, property.id).not.toBe('');
-        expect(property.source, property.id).toMatch(/^https:\/\//);
       }
     }
   });
 
-  it('どの駅にも、人口・一言の解説・歴史上の出来事と、その出典がある', () => {
+  it('どの駅にも、人口・一言の解説・歴史上の出来事がある', () => {
     for (const station of stations) {
       if (station.kind !== 'station') continue;
       expect(station.info, station.id).toBeDefined();
       expect(station.info!.population, station.id).toBeGreaterThan(0);
       expect(station.info!.description, station.id).not.toBe('');
       expect(station.info!.history, station.id).not.toBe('');
-      expect(station.info!.source, station.id).toMatch(/^https:\/\//);
     }
   });
 
-  it('どの駅にも、出典のある4択クイズが3問あり、題材は首都・特産品と産業・名所・自然・歴史の区分', () => {
+  it('どの駅にも、4択クイズが3問あり、題材は首都・特産品と産業・名所・自然・歴史の区分', () => {
     const topics = new Set<string>();
     for (const station of stations) {
       if (station.kind !== 'station') continue;
@@ -685,7 +677,6 @@ describe('同梱の盤面データ', () => {
       for (const quiz of station.quizzes!) {
         expect(quiz.choices, `${station.id}: ${quiz.question}`).toHaveLength(4);
         expect(QUIZ_TOPICS, `${station.id}: ${quiz.question}`).toContain(quiz.topic);
-        expect(quiz.source, `${station.id}: ${quiz.question}`).toMatch(/^https:\/\//);
         topics.add(quiz.topic);
       }
       // 1つの駅の3問は、違う題材から出す。
@@ -889,7 +880,7 @@ describe('同梱の盤面データ', () => {
         [[11, 12, 1, 2], 0.2],
         [[5, 6, 7, 8], 0.1],
         [[5, 6], 0.4],
-        [[7, 8], 0.4],
+        [[7], 0.4],
         [[7, 8], 0.4],
         [[6], 0.5],
       ]);
@@ -937,7 +928,7 @@ describe('同梱の盤面データ', () => {
       expect(money('mediterranean-vacation')).toEqual({
         kind: 'ownersEarn',
         percent: 10,
-        stations: ['マルセイユ', 'バルセロナ', 'ローマ', 'ナポリ', 'バレッタ', 'アテネ', 'イスタンブール'],
+        stations: ['マルセイユ', 'バルセロナ', 'ローマ', 'ナポリ', 'バレッタ', 'アテネ'],
         industry: 'tourism',
       });
       expect(money('white-nights')).toEqual({

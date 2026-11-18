@@ -2467,12 +2467,6 @@ button.buy[aria-pressed='true'] {
   margin: 0;
 }
 
-.dialog-card p.learning-source {
-  font-size: 12px;
-  color: #7b8794;
-  overflow-wrap: anywhere;
-}
-
 .dialog-card h2.quiz-question {
   font-size: 20px;
   line-height: 1.5;

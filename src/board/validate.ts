@@ -210,11 +210,11 @@ export function validateBoard(board: Board): BoardProblem[] {
   return problems;
 }
 
-/** ID・名称・解説・出典があり、業種が5区分のどれかで、価格が10万円単位の正の金額、収益率が 0 以上の整数か。 */
+/** ID・名称・解説があり、業種が5区分のどれかで、価格が10万円単位の正の金額、収益率が 0 以上の整数か。 */
 function isSoundProperty(property: Property): boolean {
-  const { id, name, industry, price, ratePercent, description, source } = property;
+  const { id, name, industry, price, ratePercent, description } = property;
   return (
-    [id, name, description, source].every((text) => text.trim() !== '') &&
+    [id, name, description].every((text) => text.trim() !== '') &&
     INDUSTRIES.includes(industry) &&
     Number.isInteger(price / MONEY_UNIT) &&
     price > 0 &&
@@ -227,16 +227,16 @@ const isPositiveInteger = (value: number): boolean => Number.isInteger(value) &&
 
 const isFilled = (text: string): boolean => text.trim() !== '';
 
-/** 人口が1以上の整数で、一言の解説・歴史上の出来事・出典があるか。 */
-function isSoundStationInfo({ population, description, history, source }: StationInfo): boolean {
-  return isPositiveInteger(population) && [description, history, source].every(isFilled);
+/** 人口が1以上の整数で、一言の解説・歴史上の出来事があるか。 */
+function isSoundStationInfo({ population, description, history }: StationInfo): boolean {
+  return isPositiveInteger(population) && [description, history].every(isFilled);
 }
 
 /**
  * 正解がちょうど1つの4択か: 選択肢がちょうど4つで、どれも空でなく、互いに違い、正解の番号が選択肢のどれかを指す。
- * 問題文と出典があり、題材が5区分のどれかか。
+ * 問題文があり、題材が5区分のどれかか。
  */
-function isSoundQuiz({ question, choices, answer, topic, source }: Quiz): boolean {
+function isSoundQuiz({ question, choices, answer, topic }: Quiz): boolean {
   return (
     choices.length === QUIZ_CHOICES &&
     choices.every(isFilled) &&
@@ -245,7 +245,6 @@ function isSoundQuiz({ question, choices, answer, topic, source }: Quiz): boolea
     answer >= 0 &&
     answer < choices.length &&
     isFilled(question) &&
-    isFilled(source) &&
     QUIZ_TOPICS.includes(topic)
   );
 }
@@ -327,9 +326,8 @@ function isSoundMischief({ effect, weight }: MischiefDefinition): boolean {
  * 通れなくする区間は盤面にある区間で、物件の対象は盤面にある駅(か物件)を1つ以上挙げ、割合は 0 より大きい。
  */
 function isSoundEvent(board: Board, propertyIds: Set<string>, event: RandomEventDefinition): boolean {
-  const { id, name, description, lesson, months, chance, effect, sources } = event;
-  const texts =
-    sources.length > 0 && [id, name, description, lesson, ...sources].every((text) => text.trim() !== '');
+  const { id, name, description, lesson, months, chance, effect } = event;
+  const texts = [id, name, description, lesson].every(isFilled);
   const monthsSound =
     months.length > 0 &&
     new Set(months).size === months.length &&

@@ -96,10 +96,6 @@ function propertyTable(
         element('strong', 'property-discount-price', formatMoney(price)),
       );
     }
-    const source = element('a', 'property-source', '出典');
-    source.href = property.source;
-    source.target = '_blank';
-    source.rel = 'noopener noreferrer';
     const row = element(
       'tr',
       owner === null ? '' : 'is-owned',
@@ -107,7 +103,7 @@ function propertyTable(
         'td',
         'property-name',
         element('strong', '', property.name),
-        element('span', 'property-description', property.description, ' ', source),
+        element('span', 'property-description', property.description),
       ),
       element('td', 'property-industry', INDUSTRY_NAMES[property.industry]),
       priceCell,

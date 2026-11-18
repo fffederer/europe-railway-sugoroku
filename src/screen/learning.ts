@@ -29,25 +29,6 @@ export function populationLabel(population: number): string {
   return `約${rounded.toLocaleString('ja-JP')}万人`;
 }
 
-/** 出典の URL を、読める名前にする(英語版 Wikipedia なら「Wikipedia: 記事名」)。URL として読めなければそのまま。 */
-export function sourceLabel(url: string): string {
-  const label = url.replace(/^https:\/\/en\.wikipedia\.org\/wiki\//, 'Wikipedia: ');
-  try {
-    return decodeURIComponent(label);
-  } catch {
-    return label;
-  }
-}
-
-/** 出典へのリンク。 */
-function sourceLink(url: string): HTMLParagraphElement {
-  const link = element('a', '', sourceLabel(url));
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  return element('p', 'learning-source', '出典: ', link);
-}
-
 /** 駅の解説の窓。国名・国旗・人口規模・一言の解説・歴史上の出来事を出す。 */
 export function createStationInfoDialog(station: StationSquare, close: () => void): HTMLElement {
   const info = station.info;
@@ -69,7 +50,6 @@ export function createStationInfoDialog(station: StationSquare, close: () => voi
     element('p', 'learning-kicker', '📖 駅の解説'),
     heading,
     facts,
-    ...(info ? [sourceLink(info.source)] : []),
     actionButton('閉じる', 'primary', close),
   );
 }
@@ -129,7 +109,6 @@ export function createQuizResultDialog(
     element('h2', 'quiz-question', quiz.question),
     list,
     ...(correct && reward !== null ? [element('p', 'quiz-reward', `${formatMoney(reward)} を受け取りました。`)] : []),
-    sourceLink(quiz.source),
     actionButton('次へ', 'primary', close),
   );
 }

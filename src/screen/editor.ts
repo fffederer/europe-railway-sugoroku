@@ -24,7 +24,7 @@ import {
   type PropertyEdit,
 } from '../edit/edits';
 import { actionButton, element, INDUSTRY_NAMES } from './assets';
-import { choiceMark, QUIZ_TOPIC_NAMES, sourceLabel } from './learning';
+import { choiceMark, QUIZ_TOPIC_NAMES } from './learning';
 
 /**
  * 編集画面(PC のブラウザ向け): 駅を選んで、物件(名称・価格・収益率・解説文)とクイズ(問題文・選択肢・正解)を編集する。
@@ -234,7 +234,6 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
     const station = selected;
     const heading = element('h2', '', station.nameKana, element('span', 'editor-name-en', station.nameEn));
     const parts: Node[] = [heading];
-    if (station.info) parts.push(sourceLine('駅の解説の出典', station.info.source));
 
     // 物件
     parts.push(element('h3', '', '物件'));
@@ -258,7 +257,6 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
             choices: Array.from({ length: QUIZ_CHOICES }, () => ''),
             answer: 0,
             topic: QUIZ_TOPICS[0],
-            source: '',
           }),
         true,
       );
@@ -308,7 +306,6 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
         field('収益率(%)', at('ratePercent'), [rate]),
       ),
       field('解説文', at('description'), [description]),
-      sourceLine('出典', property.source),
     );
     card.dataset.property = property.id;
     return card;
@@ -352,23 +349,6 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
     }
     topic.addEventListener('change', () => edit((q) => (q.topic = topic.value as Quiz['topic'])));
 
-    const source = element('input', '');
-    source.type = 'url';
-    source.placeholder = 'https://en.wikipedia.org/wiki/...';
-    source.value = quiz.source;
-    const sourceLink = element('a', 'editor-source-open', '開く');
-    sourceLink.target = '_blank';
-    sourceLink.rel = 'noopener';
-    const updateLink = (): void => {
-      sourceLink.href = source.value;
-      sourceLink.hidden = !/^https?:\/\//.test(source.value);
-    };
-    updateLink();
-    source.addEventListener('input', () => {
-      updateLink();
-      edit((q) => (q.source = source.value));
-    });
-
     const removeArea = element('span', 'editor-remove');
     const showRemove = (): void => {
       removeArea.replaceChildren(actionButton('このクイズを削除', 'editor-danger', askRemove));
@@ -388,7 +368,7 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
       element('p', 'editor-card-kind', `クイズ ${index + 1}`, removeArea),
       field('問題文', at('question'), [question]),
       field('選択肢(丸を付けたものが正解)', `${at('choices')} ${at('answer')}`, [choices], true),
-      element('div', 'editor-row', field('題材', at('topic'), [topic]), field('出典', at('source'), [source, sourceLink])),
+      field('題材', at('topic'), [topic]),
     );
   }
 
@@ -419,15 +399,6 @@ function field(label: string, at: string, inputs: HTMLElement[], group = false):
   if (group) wrapper.setAttribute('role', 'group');
   wrapper.dataset.at = at;
   return wrapper;
-}
-
-/** 出典へのリンク。 */
-function sourceLine(label: string, url: string): HTMLElement {
-  const link = element('a', '', sourceLabel(url));
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  return element('p', 'editor-source', `${label}: `, link);
 }
 
 /** 編集結果を JSON ファイルとしてダウンロードさせる。 */

@@ -14,7 +14,6 @@ const property = (id: string, price: number): Property => ({
   price,
   ratePercent: 10,
   description: '',
-  source: '',
 });
 
 /** 割引カード: 今いる駅で、1件を半額で買える。 */

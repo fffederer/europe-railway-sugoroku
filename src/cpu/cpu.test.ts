@@ -30,7 +30,6 @@ const property = (id: string, price: number, ratePercent = 10): Property => ({
   price,
   ratePercent,
   description: '',
-  source: '',
 });
 
 const station = (id: string, properties: Property[] = []) =>

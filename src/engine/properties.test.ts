@@ -23,7 +23,6 @@ const property = (id: string, price: number, ratePercent: number): Property => (
   price,
   ratePercent,
   description: '',
-  source: '',
 });
 
 /**

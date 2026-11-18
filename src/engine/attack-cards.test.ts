@@ -12,7 +12,6 @@ const property: Property = {
   price: 1000 * MAN,
   ratePercent: 10,
   description: '説明',
-  source: '出典',
 };
 
 const station = (id: string, properties: Property[] = []): Square => ({
