@@ -2601,27 +2601,6 @@ button.hud-choice:disabled {
   cursor: not-allowed;
 }
 
-/* 移動を確定する前に、止まるマスの効果を見せて尋ねる窓。 */
-.stop-prompt h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.stop-prompt-effects {
-  margin: 0;
-  padding: 8px 12px 8px 28px;
-  border-radius: 8px;
-  background: #f0f4f8;
-  font-size: 14px;
-  text-align: left;
-}
-
-.stop-prompt-note {
-  margin: 0;
-  color: #52606d;
-  font-size: 13px;
-}
-
 /* 遊び方の説明の窓。 */
 .howto-body {
   display: flex;
