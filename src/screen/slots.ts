@@ -14,6 +14,8 @@ export type SlotActions = {
   resume(slot: number, state: GameState): void;
   /** 読めない保存データを消して、保存枠 slot を空にする。 */
   clear(slot: number): void;
+  /** 遊び方の説明を開く。 */
+  showHowTo(): void;
 };
 
 /**
@@ -31,13 +33,15 @@ export function createStartScreen(slots: SlotContent[], actions: SlotActions): H
   lead.className = 'setup-lead';
   lead.textContent =
     '保存枠を選んでください。ゲームは、毎月の終わりに、選んだ枠へ自動で保存されます。';
+  const howTo = button('❓ 遊び方', actions.showHowTo);
+  howTo.classList.add('howto-open');
   const list = document.createElement('ul');
   list.className = 'slots';
   list.append(...slots.map((content, slot) => slotItem(slot, content, actions)));
   const editor = document.createElement('a');
   editor.href = 'editor.html';
   editor.textContent = '物件とクイズの編集(PC 向け)';
-  card.append(title, lead, list, editor);
+  card.append(title, howTo, lead, list, editor);
   screen.append(card);
   return screen;
 }

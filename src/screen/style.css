@@ -2584,3 +2584,60 @@ button.quiz-choice {
 .learning-table th:nth-child(n + 2) {
   text-align: right;
 }
+
+/*
+ * 押せないボタン。灰色の点線の枠と薄い地で、押せるボタンと見分ける。
+ * 色を付けたボタン(primary など)の指定より後に置き、押せないときはこちらを優先する。
+ */
+button:disabled,
+button.primary:disabled,
+button.buy:disabled,
+button.hud-choice:disabled {
+  border-style: dotted;
+  border-color: #9aa5b1;
+  background: #eef0f2;
+  color: #7b8794;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* 移動を確定する前に、止まるマスの効果を見せて尋ねる窓。 */
+.stop-prompt h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.stop-prompt-effects {
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  border-radius: 8px;
+  background: #f0f4f8;
+  font-size: 14px;
+  text-align: left;
+}
+
+.stop-prompt-note {
+  margin: 0;
+  color: #52606d;
+  font-size: 13px;
+}
+
+/* 遊び方の説明の窓。 */
+.howto-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.howto-section h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.howto-section p + p {
+  margin-top: 6px;
+}
+
+button.howto-open {
+  align-self: flex-start;
+}

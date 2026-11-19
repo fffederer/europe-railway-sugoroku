@@ -41,17 +41,20 @@ import {
 import { mulberry32 } from '../engine/random';
 import { planRoutes, routeCommands, type Route, type RoutePlan, type Stop } from '../engine/route';
 import {
+  actionButton,
   assetsOverview,
   createAssetsDialog,
   createBuyingPrompt,
   createBuyingWindow,
   createSellingWindow,
   createSettlementDialog,
+  element,
 } from './assets';
 import { colorCode } from './colors';
 import { conditionLabels, KOBOLD_ICON } from './condition';
 import { holdSpotlight, playCelebration, playRoulette } from './effects';
 import { createDiscardDialog, createHandDialog } from './hand';
+import { createHowToDialog } from './howto';
 import { createHud, renderHud, tumbleDice } from './hud';
 import {
   createQuizDialog,
@@ -68,6 +71,7 @@ import { formatMoney, moneyElement } from './money';
 import { clearSlot, loadSlots, saveGame, type SaveStorage } from '../save/save';
 import { createSetupScreen, defaultSetup } from './setup';
 import { createStartScreen } from './slots';
+import { stopPreview } from './stop-preview';
 import { fitScreen } from './fit';
 import { createUpdater, type Updater } from './update';
 import { registerSW } from 'virtual:pwa-register';
@@ -204,6 +208,11 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         clear: (slot) => {
           clearSlot(storage, slot);
           showStart();
+        },
+        showHowTo: () => {
+          const howTo = createHowToDialog(() => howTo.remove());
+          root.append(howTo);
+          howTo.querySelector<HTMLElement>('button.primary')?.focus();
         },
       }),
     );
@@ -365,6 +374,15 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     let randomEvent: Extract<GameEvent, { type: 'randomEvent' }> | null = null;
     let assetsOpen = false;
     let handOpen = false;
+    let howToOpen = false;
+    // 「ここに止まる」を押したあと、止まるマスの効果を見せて、移動を確定するかを尋ねている間。
+    let askingStop = false;
+    /** 移動を確定する前に、止まるマスの効果を見せて尋ねる。 */
+    const askStop = (): void => {
+      if (busy || cpuTurn() || state.turn.phase !== 'moving' || remainingSteps(state) > 0) return;
+      askingStop = true;
+      render();
+    };
     // 人間の社長が初めて止まった駅の解説を、閉じるまで窓で出す。ボタンで開いた解説も、ここに入る。
     let stationInfo: StationSquare | null = null;
     // 人間の社長が答えたクイズの答え合わせを、閉じるまで窓で出す。reward は正解して受け取った額。
@@ -417,6 +435,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       randomEvent !== null ||
       spotlight !== null ||
       assetsOpen ||
+      howToOpen ||
       stationInfo !== null ||
       quizResult !== null;
 
@@ -465,6 +484,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       }
       state = next;
       routedFrom = from;
+      askingStop = false;
       message = [
         `「${squareName(currentSquare(state))}」まで進めます。止まるなら「ここに止まる」を、行先を変えるなら、ほかの光っているマスを押してください。`,
       ];
@@ -520,6 +540,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       if (busy) return;
       // 手で操作したら、経路を任せた状態をやめる(止まれるマスは、いまいるマスから数え直す)。
       routedFrom = null;
+      askingStop = false;
       const before = state;
       // 早送りの間は、CPU の行動の演出を省いて、メッセージだけを出す。
       const skipEffects = fastForward && currentPresident(before).cpu !== null;
@@ -874,6 +895,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         routed: routedFrom !== null,
         center,
         takeRoute,
+        askStop,
         locked,
       });
       centerMap(spotlight ?? center);
@@ -910,6 +932,11 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           render();
         },
         openHand,
+        askStop,
+        () => {
+          howToOpen = true;
+          render();
+        },
         plan.stops.length > 0,
         locked,
         locked ? null : infoStation(),
@@ -931,6 +958,23 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       if (locked || celebrating || spotlight !== null || learning) {
         // CPU は窓を使わずに買う・売るので、結果のメッセージだけを出す。
         // 到着のお祝いや、地図の上で場所を見せている間も、窓を出さない。
+      } else if (askingStop && state.turn.phase === 'moving' && remainingSteps(state) === 0) {
+        // 止まるか尋ねる窓も、物件を買う窓と同じく、描くたびに作り直す(.buying で消える)。
+        mapArea.append(
+          createStopPrompt(
+            squareName(currentSquare(state)),
+            stopPreview(board, state),
+            () => {
+              askingStop = false;
+              dispatch({ type: 'confirmMove' });
+            },
+            () => {
+              askingStop = false;
+              render();
+            },
+          ),
+        );
+        mapArea.querySelector<HTMLElement>('.stop-prompt button.primary')?.focus();
       } else if (state.turn.phase === 'buying' && askBeforeBuying) {
         mapArea.append(
           createBuyingPrompt(
@@ -968,6 +1012,14 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       // 最後の決算の窓を閉じてから、最終結果を出す。
       if (spotlight) {
         // 決まった目的地を見せ終わってから、窓を出す。
+      } else if (howToOpen) {
+        // 遊び方は、ほかの窓より前に出す(押したのに出ないように見えないよう)。閉じると、元の窓に戻る。
+        root.append(
+          createHowToDialog(() => {
+            howToOpen = false;
+            render();
+          }),
+        );
       } else if (learning && !celebrating) {
         // 到着のお祝いのあとで、解説、クイズ、答え合わせの順に出す。
         root.append(learningDialog());
@@ -1393,6 +1445,8 @@ type StopChoice = {
   routed: boolean;
   center: SquareId;
   takeRoute: (route: Route) => void;
+  /** 「ここに止まる」を押したとき。止まるマスの効果を見せて、確定するかを尋ねる。 */
+  askStop: () => void;
   locked: boolean;
 };
 
@@ -1518,7 +1572,7 @@ function renderOverlay(
     return;
   } else if (remainingSteps(state) === 0) {
     overlay.append(
-      mapTag('confirm', 'ここに止まる', here, avoid, () => dispatch({ type: 'confirmMove' })),
+      mapTag('confirm', 'ここに止まる', here, avoid, choice.askStop),
     );
   } else {
     overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
@@ -1756,6 +1810,46 @@ function mapTag(
   return tag;
 }
 
+/** 番の社長が操作できない間(CPU の番や、演出・案内の途中)に、押せないボタンに出す理由。 */
+const LOCKED_REASON = 'いまは操作できません(CPU の番か、案内の途中です)';
+
+/** 押せないボタンには、押せない理由を、指を乗せたときに出す。 */
+function explainDisabled(element: HTMLButtonElement, reason: string): HTMLButtonElement {
+  if (element.disabled) element.title = reason;
+  return element;
+}
+
+/**
+ * 移動を確定する前に、止まるマスの効果を見せて尋ねる窓。地図の上に重ねて出す。
+ * 確定すると、やり直せない。
+ */
+function createStopPrompt(
+  squareName: string,
+  effects: string[],
+  onStop: () => void,
+  onCancel: () => void,
+): HTMLElement {
+  // 見た目と置き場所は、物件を買うかを尋ねる窓と同じにする。
+  const box = element(
+    'section',
+    'buying buying-prompt stop-prompt',
+    element('h2', '', `「${squareName}」に止まりますか？`),
+    ...(effects.length > 0
+      ? [element('ul', 'stop-prompt-effects', ...effects.map((line) => element('li', '', line)))]
+      : []),
+    element('p', 'stop-prompt-note', '止まると移動が確定し、やり直せません。'),
+    element(
+      'div',
+      'buying-prompt-actions',
+      actionButton('止まる', 'primary', onStop),
+      actionButton('やめる', 'cancel', onCancel),
+    ),
+  );
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', '移動を確定しますか？');
+  return box;
+}
+
 function button(label: string, enabled: boolean, onClick: () => void): HTMLButtonElement {
   const element = document.createElement('button');
   element.type = 'button';
@@ -1776,6 +1870,8 @@ function renderPanel(
   quit: () => void,
   openAssets: () => void,
   openHand: () => void,
+  askStop: () => void,
+  openHowTo: () => void,
   canChooseStop: boolean,
   locked: boolean,
   infoStation: StationSquare | null,
@@ -1842,11 +1938,19 @@ function renderPanel(
   const actions = document.createElement('div');
   actions.className = 'actions';
   actions.append(
-    button('🎲 サイコロを振る', state.turn.phase === 'awaitingRoll' && !locked, () =>
-      dispatch({ type: 'rollDice' }),
+    explainDisabled(
+      button('🎲 サイコロを振る', state.turn.phase === 'awaitingRoll' && !locked, () =>
+        dispatch({ type: 'rollDice' }),
+      ),
+      locked ? LOCKED_REASON : moving ? 'サイコロは、移動を始める前に振ります' : 'いまはサイコロを振れません',
     ),
-    button('このマスに止まる(確定)', moving && remaining === 0 && !locked, () =>
-      dispatch({ type: 'confirmMove' }),
+    explainDisabled(
+      button('このマスに止まる(確定)', moving && remaining === 0 && !locked, askStop),
+      locked
+        ? LOCKED_REASON
+        : moving
+          ? `あと ${remaining} 歩進んでから止まれます`
+          : 'サイコロを振って進んでから止まれます',
     ),
   );
 
@@ -1921,8 +2025,12 @@ function renderPanel(
         index === state.currentIndex ? here : president.position,
       ),
     ),
+    button('❓ 遊び方', true, openHowTo),
     button('資産と物件を見る', true, openAssets),
-    button('手札を見る', !over && !locked, openHand),
+    explainDisabled(
+      button('手札を見る', !over && !locked, openHand),
+      over ? 'ゲームは終わりました' : LOCKED_REASON,
+    ),
     button(
       infoStation ? `📖 ${infoStation.nameKana}の解説を見る` : '📖 駅の解説を見る',
       infoStation !== null,
