@@ -58,7 +58,7 @@ const board: Board = {
         property('s3', 300 * MAN),
         property('s4', 30 * MAN),
       ],
-      cardShop: ['discount'],
+      cardShop: true,
     },
     { id: 'X', kind: 'plus', lat: 0, lon: 0 },
     { id: REMOTE_STATION, kind: 'station', lat: 0, lon: 0, nameKana: 'Z', nameEn: 'Z', properties: [] },

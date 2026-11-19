@@ -201,7 +201,7 @@ export type Discount = { percentOff: number; remaining: number | null };
  * buying は、番の社長が止まった駅で物件を買う段階。discount があれば、カードを使って今いる駅で割引で買う段階。
  * selling は、所持金がマイナスになった番の社長が、売る物件を選ぶ段階。
  * discarding は、手札が上限を超えた番の社長が、捨てる1枚を選ぶ段階。
- * shopping は、番の社長が止まった駅のカード売り場で、カードを買う段階。物件を買う段階のあとに来る。
+ * shopping は、番の社長が止まった駅のカード売り場で、カードを買ったり、手札を売ったりする段階。物件を買う段階のあとに来る。
  * quiz は、人間の番の社長が止まった駅で、クイズに答える段階。物件を買う段階の前に来る。
  */
 export type Turn =
@@ -211,8 +211,11 @@ export type Turn =
   | { phase: 'buying'; discount?: Discount }
   | { phase: 'selling' }
   | { phase: 'discarding' }
-  | { phase: 'shopping' }
+  | ShoppingTurn
   | { phase: 'gameOver' };
+
+/** カード売り場で買う段階。lineup は、止まったときに抽選した品ぞろえ(カードの ID)。 */
+export type ShoppingTurn = { phase: 'shopping'; lineup: CardId[] };
 
 export type Command =
   | { type: 'rollDice' }
@@ -241,6 +244,8 @@ export type Command =
    * 手札が上限の枚数のときは、discard に、先に捨てる1枚(手札の中の番号、0始まり)を選ぶ。
    */
   | { type: 'buyCard'; card: CardId; discard?: number }
+  /** 止まった駅のカード売り場で、手札のカードを1枚売る。index は手札の中の番号(0始まり)。 */
+  | { type: 'sellCard'; index: number }
   /** カード売り場を出て、番を終える。 */
   | { type: 'finishShopping' }
   /** 出題されたクイズに答える。choice は選んだ選択肢の番号(0始まり)。 */
@@ -287,6 +292,7 @@ export type RejectionReason =
   | 'shopping'
   | 'notShopping'
   | 'notSoldAtShop'
+  | 'notSellable'
   | 'handFull'
   | 'notAtStation'
   | 'nothingToBuy'
@@ -305,10 +311,14 @@ export type GameEvent =
   | { type: 'discardRequired'; president: number }
   /** 社長がカードを捨てた。 */
   | { type: 'cardDiscarded'; president: number; card: CardId }
-  /** 社長がカード売り場のある駅に止まり、売り場でカードを買える段階になった。 */
-  | { type: 'cardShopOpened'; president: number; station: SquareId }
+  /** 社長がカード売り場のある駅に止まり、売り場でカードを買える段階になった。lineup は抽選した品ぞろえ。 */
+  | { type: 'cardShopOpened'; president: number; station: SquareId; lineup: CardId[] }
   /** 社長が売り場でカードを買った。price は払った金額、money は払ったあとの所持金。 */
   | { type: 'cardBought'; president: number; card: CardId; price: number; money: number }
+  /** 社長が売り場で手札のカードを売った。price は受け取った金額、money は受け取ったあとの所持金。 */
+  | { type: 'cardSold'; president: number; card: CardId; price: number; money: number }
+  /** 社長が使ったカードの効果が、失敗して何も起きなかった(カードはなくなる)。 */
+  | { type: 'cardFailed'; president: number; card: CardId }
   /**
    * ダイヤ改正: year 年目の4月の初めに、カード売り場の価格がそれまでの2倍になった。
    * factor は、1年目の価格に対する倍率。monthStarted に続けて返る。
@@ -560,16 +570,55 @@ export function shopPriceOf(state: GameState, card: CardDefinition): number {
   return (card.price ?? 0) * shopPriceFactor(state);
 }
 
-/**
- * 駅のカード売り場の品ぞろえ。盤面データの並びの順。
- * 売り場のない駅や、駅でないマスでは空。
- */
-export function cardShopAt(board: Board, station: SquareId): CardDefinition[] {
-  const ids = stationAt(board, station)?.cardShop ?? [];
-  return ids.flatMap((id) => {
+/** カード売り場で売り値として受け取る、価格に対する割合。 */
+export const CARD_SALE_RATE = 1 / 4;
+
+/** カード売り場1か所に並ぶカードの種類の数。 */
+export const SHOP_LINEUP_SIZE = 4;
+
+/** カード売り場に置けるカード(売り場での価格があるもの)。盤面データの並びの順。 */
+export function shopCards(board: Board): CardDefinition[] {
+  return board.cards.filter((card) => card.price !== undefined);
+}
+
+/** 駅にカード売り場があるか。駅でないマスでは false。 */
+export function hasCardShop(board: Board, station: SquareId): boolean {
+  return stationAt(board, station)?.cardShop === true;
+}
+
+/** いま開いている売り場の品ぞろえ。売り場にいないときは空。 */
+export function shopLineup(board: Board, state: GameState): CardDefinition[] {
+  if (state.turn.phase !== 'shopping') return [];
+  return state.turn.lineup.flatMap((id) => {
     const card = cardDefinition(board, id);
     return card && card.price !== undefined ? [card] : [];
   });
+}
+
+/** いま、カード売り場でこのカードを売るときに受け取る金額。売り場に置けないカードは売れないので null。 */
+export function cardSalePriceOf(state: GameState, card: CardDefinition): number | null {
+  if (card.price === undefined) return null;
+  return roundMoney(shopPriceOf(state, card) * CARD_SALE_RATE);
+}
+
+/**
+ * 売り場の品ぞろえを抽選する。売り場に置けるカードから、重ならないように SHOP_LINEUP_SIZE 種を選ぶ。
+ * 並びは盤面データの順。
+ */
+function drawLineup(
+  board: Board,
+  random: RandomSource,
+  rngState: number,
+): { lineup: CardId[]; rngState: number } {
+  const rest = shopCards(board);
+  const chosen = new Set<CardId>();
+  while (chosen.size < SHOP_LINEUP_SIZE && rest.length > 0) {
+    const drawn = random.next(rngState);
+    rngState = drawn.state;
+    const [card] = rest.splice(Math.floor(drawn.value * rest.length), 1);
+    chosen.add(card!.id);
+  }
+  return { lineup: shopCards(board).filter((card) => chosen.has(card.id)).map((card) => card.id), rngState };
 }
 
 /** 設定した年数が終わり、ゲームが終わっているか。 */
@@ -783,6 +832,8 @@ export function applyCommand(
     switch (command.type) {
       case 'buyCard':
         return buyCard(board, state, command.card, command.discard ?? null, random);
+      case 'sellCard':
+        return sellCard(board, state, command.index);
       case 'finishShopping':
         // 売り場で所持金がマイナスになることはないので、借金があっても前の番からのもの。
         return finishStop(board, state, random, false);
@@ -817,6 +868,7 @@ export function applyCommand(
     case 'sellProperties':
       return rejected(state, 'notSelling');
     case 'buyCard':
+    case 'sellCard':
     case 'finishShopping':
       return rejected(state, 'notShopping');
   }
@@ -1247,10 +1299,11 @@ function afterBuying(
 ): Result {
   const president = state.currentIndex;
   const station = currentPresident(state).position;
-  if (cardShopAt(board, station).length === 0) return finishStop(board, state, random, debtIsNew);
+  if (!hasCardShop(board, station)) return finishStop(board, state, random, debtIsNew);
+  const { lineup, rngState } = drawLineup(board, random, state.rngState);
   return {
-    state: { ...state, turn: { phase: 'shopping' } },
-    events: [{ type: 'cardShopOpened', president, station }],
+    state: { ...state, rngState, turn: { phase: 'shopping', lineup } },
+    events: [{ type: 'cardShopOpened', president, station, lineup }],
   };
 }
 
@@ -1267,8 +1320,8 @@ function buyCard(
   random: RandomSource,
 ): Result {
   const president = state.currentIndex;
-  const { position, hand } = currentPresident(state);
-  const card = cardShopAt(board, position).find((sold) => sold.id === id);
+  const { hand } = currentPresident(state);
+  const card = shopLineup(board, state).find((sold) => sold.id === id);
   if (!card) return rejected(state, 'notSoldAtShop');
   const price = shopPriceOf(state, card);
   const money = currentPresident(state).money - price;
@@ -1292,6 +1345,31 @@ function buyCard(
       ),
     },
     events: [...events, { type: 'cardBought', president, card: id, price, money }],
+  };
+}
+
+/**
+ * いまの番の社長が、止まった駅のカード売り場で、手札のカードを1枚売る。
+ * 売り値は、いまの売り場での価格の CARD_SALE_RATE。売り場に置けないカード(価格がない)は売れない。
+ * 定期券は、残りの回数にかかわらず同じ売り値。
+ */
+function sellCard(board: Board, state: GameState, index: number): Result {
+  const president = state.currentIndex;
+  const { hand, money } = currentPresident(state);
+  const held = hand[index];
+  if (!held) return rejected(state, 'noSuchCard');
+  const definition = cardDefinition(board, held.card);
+  const price = definition ? cardSalePriceOf(state, definition) : null;
+  if (price === null) return rejected(state, 'notSellable');
+  const after = money + price;
+  return {
+    state: {
+      ...state,
+      presidents: state.presidents.map((p, i) =>
+        i === president ? { ...p, money: after, hand: hand.filter((_, j) => j !== index) } : p,
+      ),
+    },
+    events: [{ type: 'cardSold', president, card: held.card, price, money: after }],
   };
 }
 

@@ -12,13 +12,13 @@ import {
 import { cardDefinition, cardUseProblem, HAND_LIMIT } from '../engine/cards';
 import {
   buyingPriceOf,
-  cardShopAt,
   currentPresident,
   discountOf,
   distanceToDestination,
   ownerOf,
   propertiesOf,
   salePriceOf,
+  shopLineup,
   shopPriceOf,
   totalAssets,
   yearMultiplier,
@@ -439,11 +439,11 @@ function propertiesToBuy(board: Board, state: GameState, settings: CpuSettings):
  * 手元に残す金額を割らずに買えるものを、残す値打ちの高い順(同じなら売り場の並びの順)に買う。
  */
 function cardToBuy(board: Board, state: GameState, settings: CpuSettings): CardId | null {
-  const { hand, position } = currentPresident(state);
+  const { hand } = currentPresident(state);
   if (hand.length >= Math.min(settings.shopHandSize, HAND_LIMIT)) return null;
   const budget = budgetOf(board, state, settings);
   let best: CardDefinition | null = null;
-  for (const sold of cardShopAt(board, position)) {
+  for (const sold of shopLineup(board, state)) {
     if (hand.some((held) => held.card === sold.id)) continue;
     if (shopPriceOf(state, sold) > budget) continue;
     if (!best || keepValueOf(sold) > keepValueOf(best)) best = sold;

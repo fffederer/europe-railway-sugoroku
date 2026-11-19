@@ -8,17 +8,17 @@ import { MAN, type CardDefinition } from './types';
 
 /** 列車の種別。きっぷと定期券に、同じ4種がある。ticketPrice・passPrice は、売り場での価格(万円)。 */
 const TRAINS = [
-  { id: 'rapid', name: '快速', dice: 2, ticketWeight: 14, passWeight: 4, ticketPrice: 200, passPrice: 1000 },
-  { id: 'express', name: '特急', dice: 3, ticketWeight: 10, passWeight: 3, ticketPrice: 500, passPrice: 2500 },
-  { id: 'high-speed', name: '高速鉄道', dice: 4, ticketWeight: 6, passWeight: 2, ticketPrice: 1500, passPrice: 7500 },
+  { id: 'rapid', name: '快速', dice: 2, ticketWeight: 14, passWeight: 4, ticketPrice: 400, passPrice: 8000 },
+  { id: 'express', name: '特急', dice: 3, ticketWeight: 10, passWeight: 3, ticketPrice: 4000, passPrice: 30_000 },
+  { id: 'high-speed', name: '高速鉄道', dice: 4, ticketWeight: 6, passWeight: 2, ticketPrice: 7000, passPrice: 50_000 },
   {
     id: 'transcontinental',
     name: '大陸横断急行',
     dice: 5,
     ticketWeight: 3,
     passWeight: 1,
-    ticketPrice: 4000,
-    passPrice: 20_000,
+    ticketPrice: 20_000,
+    passPrice: 100_000,
   },
 ] as const;
 
@@ -29,7 +29,7 @@ const PASS_USES = { min: 5, max: 7 };
 const FIXED_STEPS = [1, 2, 3, 4, 5, 6] as const;
 const FIXED_STEPS_WEIGHT = 6;
 /** マスきっぷの、売り場での価格(万円)。 */
-const FIXED_STEPS_PRICE = 100;
+const FIXED_STEPS_PRICE = 5000;
 
 const tickets: CardDefinition[] = TRAINS.map(({ id, name, dice, ticketWeight, ticketPrice }) => ({
   id: `ticket-${id}`,
@@ -68,13 +68,16 @@ const CHARTER_RANGE = 3;
 /** 徐行の月数と、その間のサイコロの目の上限。 */
 const SLOW = { months: 3, maxFace: 3 };
 
+/** 妖精おまかせカードが失敗する確率。 */
+const FAIRY_FAIL_CHANCE = 1 / 8;
+
 /** 割引カードの割引の割合(%)と買える件数、見本市カードの割引の割合(%)。 */
 const DISCOUNT = { percentOff: 50, limit: 1 };
 const FAIR_PERCENT_OFF = 20;
 
 /**
  * 遠距離移動・妨害・お金・物件割引のカード。
- * 夜行列車・一斉夜行・チャーター機・信号故障・全線運休・妖精おまかせ・債務免除は、カード売り場には置かず
+ * チャーター機・信号故障・全線運休・徐行・債務免除は、カード売り場には置かず
  * (売り場での価格を付けない)、カードマスで低い確率で出る。
  * 5か月の休みは非常に強いので、信号故障カードと全線運休カードの出やすさは、特に低く保つ。
  */
@@ -85,6 +88,7 @@ const specials: CardDefinition[] = [
     description: 'どこかの駅へ、ランダムに移動する。着いた駅に止まる。',
     effect: { kind: 'warp', target: 'self' },
     weight: 1.5,
+    price: 4000 * MAN,
   },
   {
     id: 'night-train-all',
@@ -92,6 +96,7 @@ const specials: CardDefinition[] = [
     description: '全社長が、それぞれ、どこかの駅へランダムに移動する。',
     effect: { kind: 'warp', target: 'all' },
     weight: 1,
+    price: 30_000 * MAN,
   },
   {
     id: 'charter',
@@ -120,7 +125,6 @@ const specials: CardDefinition[] = [
     description: `選んだ社長1人のサイコロの目を、${SLOW.months}か月の間、最大${SLOW.maxFace}にする。`,
     effect: { kind: 'slow', ...SLOW },
     weight: 3,
-    price: 800 * MAN,
   },
   {
     id: 'blow',
@@ -128,7 +132,7 @@ const specials: CardDefinition[] = [
     description: '選んだ社長1人を、どこかの駅へランダムに移動させる。',
     effect: { kind: 'warp', target: 'one' },
     weight: 3,
-    price: 1000 * MAN,
+    price: 10_000 * MAN,
   },
   {
     id: 'blow-all',
@@ -136,14 +140,15 @@ const specials: CardDefinition[] = [
     description: '自分以外の全社長を、それぞれ、どこかの駅へランダムに移動させる。',
     effect: { kind: 'warp', target: 'others' },
     weight: 2,
-    price: 3000 * MAN,
+    price: 60_000 * MAN,
   },
   {
     id: 'fairy',
     name: '妖精おまかせカード',
-    description: '自分に付いているコボルトを、選んだ社長1人に移す。コボルトが付いていないときは使えない。',
-    effect: { kind: 'passKobold' },
+    description: `自分に付いているコボルトを、選んだ社長1人に移す。${Math.round(1 / FAIRY_FAIL_CHANCE)}回に1回くらい失敗する。コボルトが付いていないときは使えない。`,
+    effect: { kind: 'passKobold', failChance: FAIRY_FAIL_CHANCE },
     weight: 1,
+    price: 10_000 * MAN,
   },
   {
     id: 'debt-relief',
@@ -158,7 +163,7 @@ const specials: CardDefinition[] = [
     description: `今いる駅の持ち主のいない物件を、${DISCOUNT.limit}件だけ半額で買える。駅にいるときだけ使える。`,
     effect: { kind: 'discount', ...DISCOUNT },
     weight: 3,
-    price: 500 * MAN,
+    price: 10_000 * MAN,
   },
   {
     id: 'fair',
@@ -166,7 +171,7 @@ const specials: CardDefinition[] = [
     description: `今いる駅の持ち主のいない物件を、何件でも${FAIR_PERCENT_OFF / 10}割引で買える。駅にいるときだけ使える。`,
     effect: { kind: 'discount', percentOff: FAIR_PERCENT_OFF },
     weight: 2,
-    price: 2000 * MAN,
+    price: 5000 * MAN,
   },
 ];
 

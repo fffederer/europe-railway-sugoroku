@@ -22,7 +22,7 @@ import { validateBoard } from './validate';
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
  * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に、ランダムイベントは events.ts に書く。
  * 区間の途中には、駅の間の実際の距離に比例した数の駅以外のマスを、等間隔で置く。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
- * カード売り場のある駅には、品ぞろえ(cardShop)を書く。売り場での価格は、カードの定義の側にある。
+ * カード売り場のある駅には、cardShop を書く。品ぞろえは止まるたびに抽選し、売り場での価格は、カードの定義の側にある。
  */
 
 type StationDef = Omit<StationSquare, 'kind' | 'properties'>;
@@ -45,22 +45,6 @@ const PLAIN_SHARES: [PlainSquare['kind'], number][] = [
   ['card', 0.2],
 ];
 
-// カード売り場の品ぞろえ。
-/** 安いきっぷと、短いマスきっぷ。 */
-const CHEAP_SHOP = ['ticket-rapid', 'ticket-express', 'steps-1', 'steps-2', 'steps-3', 'discount'];
-/** 定期券と、妨害のカード。 */
-const PASS_SHOP = ['pass-rapid', 'pass-express', 'ticket-high-speed', 'steps-4', 'slow', 'blow'];
-/** 高いカード。 */
-const PREMIUM_SHOP = [
-  'pass-high-speed',
-  'ticket-transcontinental',
-  'pass-transcontinental',
-  'steps-5',
-  'steps-6',
-  'blow-all',
-  'fair',
-];
-
 const STATIONS: StationDef[] = [
   // 西ヨーロッパと島国
   { id: 'paris', nameKana: 'パリ', nameEn: 'Paris', country: 'FR', lat: 48.8566, lon: 2.3522 },
@@ -75,7 +59,7 @@ const STATIONS: StationDef[] = [
     country: 'BE',
     lat: 50.8503,
     lon: 4.3517,
-    cardShop: CHEAP_SHOP,
+    cardShop: true,
   },
   { id: 'amsterdam', nameKana: 'アムステルダム', nameEn: 'Amsterdam', country: 'NL', lat: 52.3676, lon: 4.9041 },
   { id: 'luxembourg', nameKana: 'ルクセンブルク', nameEn: 'Luxembourg', country: 'LU', lat: 49.6116, lon: 6.1319 },
@@ -87,7 +71,7 @@ const STATIONS: StationDef[] = [
     country: 'ES',
     lat: 40.4168,
     lon: -3.7038,
-    cardShop: CHEAP_SHOP,
+    cardShop: true,
   },
   { id: 'barcelona', nameKana: 'バルセロナ', nameEn: 'Barcelona', country: 'ES', lat: 41.3874, lon: 2.1686 },
   { id: 'lisbon', nameKana: 'リスボン', nameEn: 'Lisbon', country: 'PT', lat: 38.7223, lon: -9.1393 },
@@ -100,7 +84,7 @@ const STATIONS: StationDef[] = [
     country: 'DE',
     lat: 50.1109,
     lon: 8.6821,
-    cardShop: PASS_SHOP,
+    cardShop: true,
   },
   { id: 'munich', nameKana: 'ミュンヘン', nameEn: 'Munich', country: 'DE', lat: 48.1351, lon: 11.582 },
   { id: 'zurich', nameKana: 'チューリッヒ', nameEn: 'Zurich', country: 'CH', lat: 47.3769, lon: 8.5417 },
@@ -111,7 +95,7 @@ const STATIONS: StationDef[] = [
     country: 'AT',
     lat: 48.2082,
     lon: 16.3738,
-    cardShop: PASS_SHOP,
+    cardShop: true,
   },
   { id: 'prague', nameKana: 'プラハ', nameEn: 'Prague', country: 'CZ', lat: 50.0755, lon: 14.4378 },
   { id: 'bratislava', nameKana: 'ブラチスラバ', nameEn: 'Bratislava', country: 'SK', lat: 48.1486, lon: 17.1077 },
@@ -123,7 +107,7 @@ const STATIONS: StationDef[] = [
     country: 'PL',
     lat: 52.2297,
     lon: 21.0122,
-    cardShop: ['ticket-rapid', 'pass-rapid', 'steps-2', 'steps-3', 'blow', 'fair'],
+    cardShop: true,
   },
   // イタリアとマルタ
   {
@@ -133,7 +117,7 @@ const STATIONS: StationDef[] = [
     country: 'IT',
     lat: 45.4642,
     lon: 9.19,
-    cardShop: PREMIUM_SHOP,
+    cardShop: true,
   },
   { id: 'rome', nameKana: 'ローマ', nameEn: 'Rome', country: 'IT', lat: 41.9028, lon: 12.4964 },
   { id: 'naples', nameKana: 'ナポリ', nameEn: 'Naples', country: 'IT', lat: 40.8518, lon: 14.2681, port: true },
@@ -149,7 +133,7 @@ const STATIONS: StationDef[] = [
     lat: 59.3293,
     lon: 18.0686,
     port: true,
-    cardShop: ['ticket-rapid', 'ticket-express', 'ticket-high-speed', 'steps-4', 'steps-5', 'slow'],
+    cardShop: true,
   },
   { id: 'helsinki', nameKana: 'ヘルシンキ', nameEn: 'Helsinki', country: 'FI', lat: 60.1699, lon: 24.9384, port: true },
   { id: 'tallinn', nameKana: 'タリン', nameEn: 'Tallinn', country: 'EE', lat: 59.437, lon: 24.7536, port: true },
@@ -165,7 +149,7 @@ const STATIONS: StationDef[] = [
     country: 'RU',
     lat: 55.7558,
     lon: 37.6173,
-    cardShop: ['ticket-rapid', 'pass-high-speed', 'ticket-transcontinental', 'steps-6', 'blow-all', 'fair'],
+    cardShop: true,
   },
   {
     id: 'saint-petersburg',

@@ -176,14 +176,13 @@ export function validateBoard(board: Board): BoardProblem[] {
     problems.push({ code: 'noDrawableCard', subject: 'cards' });
   }
 
-  // カード売り場に置けるのは、売り場での価格があるカードだけ。品ぞろえは1種以上で、同じカードは重ねない。
-  const sellable = new Set(board.cards.filter((card) => card.price !== undefined).map((c) => c.id));
+  // カード売り場の品ぞろえは、売り場での価格があるカードから抽選する。そういうカードが1つもなければ、売り場は置けない。
+  const sellable = board.cards.some((card) => card.price !== undefined);
   for (const square of board.squares) {
     if (square.kind !== 'station' || square.cardShop === undefined) continue;
-    const shop = square.cardShop;
-    const sound =
-      shop.length > 0 && new Set(shop).size === shop.length && shop.every((id) => sellable.has(id));
-    if (!sound) problems.push({ code: 'invalidCardShop', subject: square.id });
+    if (square.cardShop !== true || !sellable) {
+      problems.push({ code: 'invalidCardShop', subject: square.id });
+    }
   }
 
   board.kobold.mischiefs.forEach((mischief, index) => {
@@ -291,9 +290,13 @@ function isSoundEffect(effect: CardEffect): boolean {
         effect.percentOff < 100 &&
         (effect.limit === undefined || isPositiveInteger(effect.limit))
       );
+    case 'passKobold':
+      return (
+        effect.failChance === undefined ||
+        (Number.isFinite(effect.failChance) && effect.failChance >= 0 && effect.failChance < 1)
+      );
     case 'warp':
     case 'clearDebt':
-    case 'passKobold':
       return true;
   }
 }

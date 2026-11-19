@@ -574,6 +574,40 @@ describe('妖精おまかせカード', () => {
     }
   });
 
+  describe('失敗の確率があるとき', () => {
+    /** 1/8 の確率で失敗する妖精おまかせカードの盤面。 */
+    const risky: Board = {
+      ...withMischiefs(NOTHING),
+      cards: [card('fairy', { kind: 'passKobold', failChance: 1 / 8 }), BLOW, NIGHT_TRAIN],
+    };
+
+    it('乱数が確率を下回ると失敗し、コボルトは移らず、カードはなくなる', () => {
+      const { state, events } = play(
+        valueSequence(0.1),
+        [useFairy(2)],
+        game(['S', 'S', 'S'], { kobold: 0 }, fairyInHand),
+        risky,
+      );
+      expect(events.slice(0, 2)).toEqual([
+        { type: 'cardUsed', president: 0, card: 'fairy', usedUp: true },
+        { type: 'cardFailed', president: 0, card: 'fairy' },
+      ]);
+      expect(state.kobold).toBe(0);
+      expect(state.presidents[0]!.hand).toEqual([]);
+    });
+
+    it('乱数が確率以上なら成功して、コボルトを移す', () => {
+      const { state, events } = play(
+        valueSequence(0.125),
+        [useFairy(2)],
+        game(['S', 'S', 'S'], { kobold: 0 }, fairyInHand),
+        risky,
+      );
+      expect(events).toContainEqual({ type: 'koboldMoved', from: 0, to: 2, cause: 'card' });
+      expect(state.kobold).toBe(2);
+    });
+  });
+
   it('移す相手を選ばないと使えない。自分は選べない', () => {
     const before = game(['S', 'S', 'S'], { kobold: 0 }, fairyInHand);
     expect(play(valueSequence(0), [useFairy()], before, board).events).toEqual([

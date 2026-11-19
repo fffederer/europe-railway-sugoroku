@@ -85,6 +85,7 @@ const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   shopping: '先に、カード売り場を出てください。',
   notShopping: 'いまはカード売り場にいません。',
   notSoldAtShop: 'そのカードは、この売り場に置いていません。',
+  notSellable: 'そのカードは、売り場で売れません。',
   handFull: '手札がいっぱいです。代わりに捨てるカードを選んでください。',
   notAtStation: 'このカードは、駅にいるときだけ使えます。',
   nothingToBuy: 'この駅には、持ち主のいない物件がありません。',
@@ -244,16 +245,22 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       'saved' in from ? from.saved : startGame(board, from.setup, mulberry32, Date.now() >>> 0);
     /** いまの状態を保存枠に保存する。保存できたかを返す。番の初めか、ゲームが終わったときに呼ぶ。 */
     const autosave = (): boolean => saveGame(storage, slot, state, Date.now());
-    let message: Message = [
+    // 始めたとき・再開したときのメッセージ。1枚目を出してから、メッセージ欄を押すと次の1枚を出す。
+    const openingPages: Message[] =
       'saved' in from
         ? isOver(state)
-          ? endingMessage(state)
-          : `${calendarLabel(calendar(state))}から再開します。\n${turnMessage(currentPresident(state))}`
-        : `行動順が決まりました。最初の目的地は「${squareName(state.destination)}」です。\n` +
-          turnMessage(currentPresident(state)),
-    ];
+          ? [[endingMessage(state)]]
+          : [
+              [`${calendarLabel(calendar(state))}から再開します。`],
+              [turnMessage(currentPresident(state))],
+            ]
+        : [
+            ['行動順が決まりました。'],
+            [`最初の目的地は「${squareName(state.destination)}」です。\n${turnMessage(currentPresident(state))}`],
+          ];
     // 新しいゲームは、始めたときにも保存して、選んだ枠をこのゲームのものにする。
-    if ('setup' in from && !autosave()) message.push(`\n${SAVE_FAILED_MESSAGE}`);
+    if ('setup' in from && !autosave()) openingPages.at(-1)!.push(`\n${SAVE_FAILED_MESSAGE}`);
+    let message: Message = openingPages.shift()!;
     /** 目的地の候補の駅名。excluded(いまの目的地か、開始駅)は候補にならない。 */
     const candidateNames = (excluded: SquareId): string[] =>
       board.squares.filter((s) => s.kind === 'station' && s.id !== excluded).map((s) => squareName(s.id));
@@ -262,6 +269,32 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
 
     // サイコロ・到着・ルーレットの演出の間は、操作を受け付けない。
     let busy = false;
+    // メッセージ欄を押して次の1枚へ進めるのを待っている間の、次へ進める関数。待っていなければ null。
+    let noticeWait: (() => void) | null = null;
+    /**
+     * いまの1枚を出したまま、メッセージ欄が押されたら(auto なら少し待って)、rest の次の1枚に替える。
+     * rest を出し終えたら done を呼ぶ。
+     */
+    const showPages = (rest: Message[], auto: boolean, done: () => void): void => {
+      const page = rest.shift();
+      if (page === undefined) {
+        done();
+        return;
+      }
+      let timer: number | null = null;
+      const next = (): void => {
+        if (noticeWait !== next) return;
+        if (timer !== null) window.clearTimeout(timer);
+        noticeWait = null;
+        message = page;
+        showPages(rest, auto, done);
+      };
+      noticeWait = next;
+      render();
+      if (auto) {
+        timer = window.setTimeout(next, fastForward ? NOTICE_FAST_MILLISECONDS : CPU_ACTION_MILLISECONDS);
+      }
+    };
     // 到着の演出の間は、物件を買う窓を出さずに、メッセージ欄を出す。
     let celebrating = false;
     // 決まった目的地を見せている間は、その駅を地図の中心にし、決算などの窓を出さない。
@@ -495,7 +528,24 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       const reached = result.events.find((event) => event.type === 'destinationReached');
       const bought = result.events.filter((event) => event.type === 'propertyBought');
       const sold = result.events.filter((event) => event.type === 'propertySold');
-      const described: Message = [];
+      // メッセージは、つながりのある文章ごとに1枚にまとめ、メッセージ欄を押すと1枚ずつ進める。
+      const pages: Message[] = [];
+      /** 文章を足す。joined なら前の1枚に続け(ownLine なら行を改める)、そうでなければ新しい1枚にする。 */
+      const addPage = (text: Message, joined: boolean, ownLine = true): void => {
+        const last = pages.at(-1);
+        if (joined && last) last.push(ownLine ? '\n' : ' ', ...text);
+        else pages.push([...text]);
+      };
+      // 番が移ったときの案内(月の変わり目・月の初めのランダムイベント・次の目的地・番の社長)は、
+      // ほかの文章と分けて、最後の1枚にする。
+      const notice: Message = [];
+      const turnPassed = result.events.some((event) => event.type === 'turnStarted');
+      const isNotice = (event: GameEvent): boolean =>
+        turnPassed &&
+        (event.type === 'turnStarted' ||
+          event.type === 'monthStarted' ||
+          event.type === 'randomEvent' ||
+          event.type === 'destinationChosen');
       const moved = result.events.filter((event) => event.type === 'presidentMoved');
       const rested = result.events.filter((event) => event.type === 'restStarted');
       const skipped = result.events.filter((event) => event.type === 'turnSkipped');
@@ -549,8 +599,8 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         const summary = summarized(event);
         if (summary === null) continue;
         if (summary !== undefined) {
-          if (described.length > 0) described.push('\n');
-          described.push(summary);
+          // カードの効果で移動した・休みになったことは、カードを使った文章に続ける。休みで飛ばされた番は別の1枚。
+          addPage([summary], event.type !== 'turnSkipped');
           continue;
         }
         // まとめて買った・売ったときは、物件ごとの文章の代わりに、最後の1件のところで合計を出す。
@@ -558,12 +608,14 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           event.type === 'propertyBought' ? bought : event.type === 'propertySold' ? sold : [];
         if ((event.type === 'propertyBought' || event.type === 'propertySold') && batch.length > 1) {
           if (event !== batch.at(-1)) continue;
-          if (described.length > 0) described.push(' ');
-          described.push(
-            `${state.presidents[event.president]!.name}社長は 物件${batch.length}件を 合計 ${formatMoney(
-              batch.reduce((sum, b) => sum + b.price, 0),
-            )} で${event.type === 'propertyBought' ? '買った' : '売った'}。\n所持金は `,
-            balancePart(event.money),
+          addPage(
+            [
+              `${state.presidents[event.president]!.name}社長は 物件${batch.length}件を 合計 ${formatMoney(
+                batch.reduce((sum, b) => sum + b.price, 0),
+              )} で${event.type === 'propertyBought' ? '買った' : '売った'}。\n所持金は `,
+              balancePart(event.money),
+            ],
+            false,
           );
           continue;
         }
@@ -598,15 +650,22 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           event.type === 'settlementHeld' ||
           event.type === 'gameEnded' ||
           event.type === 'monthStarted';
-        if (described.length > 0) described.push(ownLine ? '\n' : ' ');
-        described.push(...description);
+        if (isNotice(event)) {
+          if (notice.length > 0) notice.push(ownLine ? '\n' : ' ');
+          notice.push(...description);
+        } else {
+          addPage(description, joinsPrevious(event), ownLine);
+        }
       }
+      if (notice.length > 0) pages.push(notice);
       // 毎月の終わり(次の月の初めの番になったところ)と、ゲームが終わったときに、自動保存する。
       const monthEnded = result.events.some(
         (event) => event.type === 'monthStarted' || event.type === 'gameEnded',
       );
-      if (monthEnded && !autosave()) described.push(`\n${SAVE_FAILED_MESSAGE}`);
-      if (described.length > 0) message = described;
+      if (monthEnded && !autosave()) addPage([SAVE_FAILED_MESSAGE], true);
+      // 1枚目を演出の間に出し、残りは演出のあとで、メッセージ欄を押すたびに1枚ずつ出す。
+      if (pages.length > 0) message = pages[0]!;
+      const laterPages = pages.slice(1);
       // 物件を買う窓・売る窓・売り場の窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない
       // (CPU の番は窓を出さないので、メッセージ欄を出す)。
       const windowOpen =
@@ -621,13 +680,17 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       ) {
         askBeforeBuying = true;
       }
+      // CPU の番から CPU の番へ続くときは、メッセージ欄を押さなくても、少し待って次の1枚へ進める。
+      const cpuOnly = currentPresident(before).cpu !== null && cpuTurn();
       const rolled = result.events.find((event) => event.type === 'diceRolled');
       if (rolled && !skipEffects) {
         busy = true;
-        tumbleDice(hud, rolled.faces.length, () => {
-          busy = false;
-          render();
-        });
+        tumbleDice(hud, rolled.faces.length, () =>
+          showPages(laterPages, cpuOnly, () => {
+            busy = false;
+            render();
+          }),
+        );
         return;
       }
 
@@ -728,6 +791,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         });
       }
       if (skipEffects) effects.length = 0;
+      if (laterPages.length > 0) effects.push((done) => showPages(laterPages, cpuOnly, done));
       busy = effects.length > 0;
       const runNext = (): void => {
         const effect = effects.shift();
@@ -793,7 +857,8 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       if (!mapArea.isConnected) return;
       // CPU の番と、カードの効果で移動した社長を見せている間は、操作する札や窓を出さない。
       const cpu = cpuTurn();
-      const locked = cpu || warpShown !== null;
+      // 番の案内の前の文章を出して待っている間も、操作する札や窓を出さない。
+      const locked = cpu || warpShown !== null || noticeWait !== null;
       // 移動した社長を見せている間は、あとの演出で発表する内容がメッセージで先に見えないよう、移動のことだけを出す。
       const shownMessage: Message = warpShown
         ? [
@@ -822,11 +887,14 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         destination,
         // 止まれるマスを選べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
         // 移動した社長を見せている間は、地図の上の札が知らせるので、出さない。
-        !warpShown && ((messageOnMap && plan.stops.length === 0) || celebrating) ? message : null,
+        noticeWait !== null || (!warpShown && ((messageOnMap && plan.stops.length === 0) || celebrating))
+          ? message
+          : null,
         dispatch,
         openHand,
         routeChoices(),
         locked,
+        noticeWait,
       );
       renderPanel(
         panel,
@@ -968,9 +1036,17 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       scheduleCpu();
     };
 
+    /** 始めたとき・再開したときのメッセージの残りを出してから、番を始める。 */
+    const showOpeningPages = (): void => {
+      busy = true;
+      showPages(openingPages, cpuTurn(), () => {
+        busy = false;
+        render();
+      });
+    };
     // 続きから再開するときは、すぐに番を始める。
     if ('saved' in from) {
-      render();
+      showOpeningPages();
       return;
     }
     // 最初の目的地もルーレットで発表してから、最初の番を始める。
@@ -985,11 +1061,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         chosen: squareName(state.destination),
         result: 'に決定！',
       },
-      () =>
-        showDestination(() => {
-          busy = false;
-          render();
-        }),
+      () => showDestination(showOpeningPages),
     );
   };
 
@@ -999,6 +1071,32 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
 /** 移動の途中の1歩(まだ歩数が残っている)。地図の札が残り歩数を出すので、メッセージ欄は出さない。 */
 function isMidMoveStep(event: GameEvent): boolean {
   return (event.type === 'stepped' || event.type === 'stepUndone') && event.remaining > 0;
+}
+
+/**
+ * 前の出来事の結果として起きる出来事か。メッセージでは、前の文章と同じ1枚に続けて出す。
+ * そうでない出来事は、内容のつながりがないので、新しい1枚にする。
+ */
+function joinsPrevious(event: GameEvent): boolean {
+  switch (event.type) {
+    case 'discardRequired': // カードを手に入れて、手札が上限を超えた。
+    case 'discountOffered': // 割引のカードを使った。
+    case 'slowStarted': // カードを使って徐行になった。
+    case 'monopolyAchieved': // 物件を買って独占した。
+    case 'monopolyLost': // 物件を売って(売られて)独占が解けた。
+    case 'arrivalStreakContinued': // 目的地に続けて到着した。
+      return true;
+    case 'moneyChanged':
+      // 到着の援助金と、クイズの賞金・上乗せは、到着とクイズの文章に続ける。
+      return (
+        event.cause === 'destinationReward' ||
+        event.cause === 'quizPrize' ||
+        event.cause === 'destinationQuizBonus' ||
+        event.cause === 'arrivalStreakBonus'
+      );
+    default:
+      return false;
+  }
 }
 
 function calendarLabel({ year, month }: { year: number; month: number }): string {
@@ -1055,7 +1153,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     }
     case 'cardShopOpened':
       return [
-        `「${squareName(event.station)}」にはカード売り場がある。${byCpu ? '' : 'カードを買えます。'}`,
+        `「${squareName(event.station)}」にはカード売り場がある。${byCpu ? '' : 'カードを買ったり、手札を売ったりできます。'}`,
       ];
     case 'cardBought': {
       const name = `${state.presidents[event.president]!.name}社長`;
@@ -1063,6 +1161,17 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
         `${name}は「${names.card(event.card)}」を ${formatMoney(event.price)} で買った。\n所持金は `,
         balancePart(event.money),
       ];
+    }
+    case 'cardSold': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [
+        `${name}は「${names.card(event.card)}」を ${formatMoney(event.price)} で売った。\n所持金は `,
+        balancePart(event.money),
+      ];
+    }
+    case 'cardFailed': {
+      const name = `${state.presidents[event.president]!.name}社長`;
+      return [`しかし「${names.card(event.card)}」は失敗！ ${name}には何も起きなかった。`];
     }
     case 'timetableRevised':
       return [
@@ -1189,8 +1298,8 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
       if (event.cause === 'farthest') {
         return [
           event.from === event.to
-            ? `${KOBOLD_ICON} コボルトは、目的地から最も遠い${to}に付いたまま。`
-            : `${KOBOLD_ICON} 目的地から最も遠い${to}に、コボルトが付いた！`,
+            ? `${KOBOLD_ICON} コボルトは、目的地から最も遠い【${to}】に付いたまま。`
+            : `${KOBOLD_ICON} 目的地から最も遠い【${to}】に、コボルトが付いた！`,
         ];
       }
       const from = event.from === null ? '' : `${state.presidents[event.from]!.name}社長から `;
@@ -1235,11 +1344,11 @@ function describeMischief(
   const mischief = `${KOBOLD_ICON} コボルトの悪さ！ `;
   switch (outcome.kind) {
     case 'propertySold':
-      // 失う物件・カードの名前は、赤文字で目立たせる。
+      // 失う物件・カードの名前は、赤文字で目立たせる(かぎかっこは赤くしない)。
       return [
-        `${mischief}${name}の`,
-        { text: `「${names.property(outcome.property)}」`, tone: 'loss' },
-        ` を ${formatMoney(outcome.price)} で勝手に売った。\n所持金は `,
+        `${mischief}${name}の「`,
+        { text: names.property(outcome.property), tone: 'loss' },
+        `」 を ${formatMoney(outcome.price)} で勝手に売った。\n所持金は `,
         balancePart(outcome.money),
       ];
     case 'moneyTaken':
@@ -1251,9 +1360,9 @@ function describeMischief(
       ];
     case 'cardDiscarded':
       return [
-        `${mischief}${name}の`,
-        { text: `「${names.card(outcome.card)}」`, tone: 'loss' },
-        ' を捨ててしまった。',
+        `${mischief}${name}の「`,
+        { text: names.card(outcome.card), tone: 'loss' },
+        '」 を捨ててしまった。',
       ];
     case 'nothing':
       return [`${KOBOLD_ICON} コボルトは、${name}のそばで何もしなかった。`];
@@ -1551,6 +1660,8 @@ function destinationPointer(center: Point, destination: Point): SVGGElement | nu
 const CPU_STEP_MILLISECONDS = 280;
 const CPU_ACTION_MILLISECONDS = 1100;
 const CPU_FAST_MILLISECONDS = 40;
+/** 早送りの間に、番の案内の前の文章を出しておく時間。 */
+const NOTICE_FAST_MILLISECONDS = 300;
 
 /** 決まった目的地を見せておく時間(地図が動いて、旗が立つまでを含む)。 */
 const DESTINATION_SPOTLIGHT_MILLISECONDS = 2600;

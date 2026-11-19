@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { monthly, noMischief } from '../board/testing';
 import type { Board, CardDefinition, Property, Square } from '../board/types';
 import { HAND_LIMIT, type HeldCard } from './cards';
-import { cardShopAt, shopPriceOf, type Command, type GameState } from './engine';
+import {
+  cardSalePriceOf,
+  hasCardShop,
+  shopCards,
+  shopPriceOf,
+  SHOP_LINEUP_SIZE,
+  type Command,
+  type GameState,
+} from './engine';
 import { confirm, diceSequence, newGame, play, REMOTE_STATION, roll, step, twoPresidents } from './testing';
 
 const MAN = 10_000;
@@ -46,6 +54,14 @@ const RAPID_PASS: CardDefinition = {
   weight: 1,
   price: 500 * MAN,
 };
+/** 売り場に置かないカード(価格がない)。 */
+const NIGHT_TRAIN: CardDefinition = {
+  id: 'nightTrain',
+  name: '夜行列車カード',
+  description: 'どこかの駅へ移動する',
+  effect: { kind: 'warp', target: 'self' },
+  weight: 1,
+};
 /** 売り場で 2000万円の特急きっぷ。初期所持金(1000万円)では買えない。 */
 const EXPRESS: CardDefinition = {
   id: 'express',
@@ -55,13 +71,23 @@ const EXPRESS: CardDefinition = {
   weight: 1,
   price: 2000 * MAN,
 };
-/** 売り場に置かないカード(価格がない)。 */
-const NIGHT_TRAIN: CardDefinition = {
-  id: 'nightTrain',
-  name: '夜行列車カード',
-  description: 'どこかの駅へ移動する',
-  effect: { kind: 'warp', target: 'self' },
+/** 売り場で 100万円の1マスきっぷ。 */
+const STEP: CardDefinition = {
+  id: 'step',
+  name: '1マスきっぷ',
+  description: '1マス進む',
+  effect: { kind: 'steps', steps: 1 },
   weight: 1,
+  price: 100 * MAN,
+};
+/** 売り場で 300万円のふっとばしカード。 */
+const BLOW: CardDefinition = {
+  id: 'blow',
+  name: 'ふっとばしカード',
+  description: '選んだ社長をどこかの駅へ移動させる',
+  effect: { kind: 'warp', target: 'one' },
+  weight: 1,
+  price: 300 * MAN,
 };
 
 /**
@@ -70,15 +96,18 @@ const NIGHT_TRAIN: CardDefinition = {
  *   P(駅。売り場と物件) - S(開始駅) - M(駅。売り場) - N(駅。売り場なし)
  *   Z(目的地。どこともつながっていない駅)
  *
- * M の売り場は快速きっぷ・快速定期券・特急きっぷ、P の売り場は快速きっぷ。P の物件は p1(300万円)。
+ * 売り場に置けるカードは、快速きっぷ・快速定期券・特急きっぷ・1マスきっぷ・ふっとばしの5種(盤面の並びの順)。
+ * 夜行列車カードは価格がないので置けない。P の物件は p1(300万円)。
+ * 品ぞろえの抽選は、残っている候補から乱数の値で1つずつ選ぶ。出目1(乱数の値 1/12)なら、いつも候補の先頭を選ぶので、
+ * 品ぞろえは快速きっぷ・快速定期券・特急きっぷ・1マスきっぷになる。
  */
 const board: Board = {
   startStationId: 'S',
   squares: [
     station('S'),
-    station('M', { cardShop: ['rapid', 'rapidPass', 'express'] }),
+    station('M', { cardShop: true }),
     station('N'),
-    station('P', { cardShop: ['rapid'], properties: [property('p1', 300 * MAN)] }),
+    station('P', { cardShop: true, properties: [property('p1', 300 * MAN)] }),
     station(REMOTE_STATION),
   ],
   links: [
@@ -91,9 +120,12 @@ const board: Board = {
     minus: monthly(() => [10 * MAN]),
     yearlyGrowth: 0,
   },
-  cards: [RAPID, RAPID_PASS, EXPRESS, NIGHT_TRAIN],
+  cards: [RAPID, NIGHT_TRAIN, RAPID_PASS, EXPRESS, STEP, BLOW],
   kobold: noMischief,
 };
+
+/** 出目1のときの品ぞろえ。 */
+const FIRST_LINEUP = ['rapid', 'rapidPass', 'express', 'step'];
 
 const held = (card: CardDefinition, remainingUses = 1): HeldCard => ({ card: card.id, remainingUses });
 
@@ -110,15 +142,38 @@ const run = (commands: Command[], from: GameState = holding()) => play(dice, com
 const stopAt = (to: string): Command[] => [roll, step(to), confirm];
 const buyCard = (card: CardDefinition, discard?: number): Command =>
   discard === undefined ? { type: 'buyCard', card: card.id } : { type: 'buyCard', card: card.id, discard };
+const sellCard = (index: number): Command => ({ type: 'sellCard', index });
 const finishShopping: Command = { type: 'finishShopping' };
 
 describe('カード売り場', () => {
-  it('売り場のある駅に止まると、売り場が開く', () => {
+  it('売り場のある駅に止まると、品ぞろえを抽選して売り場が開く', () => {
     const { state, events } = run(stopAt('M'));
-    expect(state.turn).toEqual({ phase: 'shopping' });
-    expect(events.at(-1)).toEqual({ type: 'cardShopOpened', president: 0, station: 'M' });
+    expect(state.turn).toEqual({ phase: 'shopping', lineup: FIRST_LINEUP });
+    expect(events.at(-1)).toEqual({ type: 'cardShopOpened', president: 0, station: 'M', lineup: FIRST_LINEUP });
     // 売り場を出るまで、番は進まない。
     expect(state.currentIndex).toBe(0);
+  });
+
+  it('品ぞろえは4種で、価格のあるカードから重ならずに選ぶ。止まるたびに抽選し直す', () => {
+    expect(SHOP_LINEUP_SIZE).toBe(4);
+    // P で物件の購入を終えると、売り場が開き、品ぞろえを抽選する。
+    // 出目1(乱数の値 1/12)ならいつも候補の先頭を、出目6(乱数の値 11/12)ならいつも候補の最後を選ぶ。
+    const atP = holding();
+    const buying: GameState = {
+      ...atP,
+      turn: { phase: 'buying' },
+      presidents: atP.presidents.map((p, i) => (i === 0 ? { ...p, position: 'P' } : p)),
+    };
+    const afterBuying = (face: number) =>
+      play(diceSequence(face), [{ type: 'finishBuying' }], buying, board).state.turn;
+    expect(afterBuying(1)).toEqual({ phase: 'shopping', lineup: FIRST_LINEUP });
+    expect(afterBuying(6)).toEqual({ phase: 'shopping', lineup: ['rapidPass', 'express', 'step', 'blow'] });
+  });
+
+  it('売り場に置けるカードが4種より少なければ、全部を並べる', () => {
+    const small: Board = { ...board, cards: [RAPID, NIGHT_TRAIN, STEP] };
+    const { state } = play(dice, stopAt('M'), newGame(twoPresidents, 0, small), small);
+    expect(state.turn).toEqual({ phase: 'shopping', lineup: ['rapid', 'step'] });
   });
 
   it('売り場のない駅では、売り場は開かない', () => {
@@ -129,10 +184,9 @@ describe('カード売り場', () => {
     expect(state.turn).toEqual({ phase: 'awaitingRoll' });
   });
 
-  it('売り場の品ぞろえは、盤面データで駅ごとに決まる', () => {
-    expect(cardShopAt(board, 'M').map((card) => card.id)).toEqual(['rapid', 'rapidPass', 'express']);
-    expect(cardShopAt(board, 'P').map((card) => card.id)).toEqual(['rapid']);
-    expect(cardShopAt(board, 'N')).toEqual([]);
+  it('売り場のある駅と、売り場に置けるカードは、盤面データで決まる', () => {
+    expect(['S', 'M', 'N', 'P'].map((id) => hasCardShop(board, id))).toEqual([false, true, false, true]);
+    expect(shopCards(board).map((card) => card.id)).toEqual(['rapid', 'rapidPass', 'express', 'step', 'blow']);
   });
 
   it('所持金でカードを買うと、手札の最後に加わり、価格の分だけ所持金が減る', () => {
@@ -168,15 +222,13 @@ describe('カード売り場', () => {
     expect(state).toBe(before.state);
   });
 
-  it('その売り場に置いていないカードは買えない', () => {
-    const atP = run([...stopAt('P'), { type: 'finishBuying' }]);
-    expect(run([buyCard(RAPID_PASS)], atP.state).events).toEqual([
-      { type: 'commandRejected', reason: 'notSoldAtShop' },
-    ]);
+  it('品ぞろえにないカードは買えない', () => {
     const atM = run(stopAt('M'));
-    expect(run([buyCard(NIGHT_TRAIN)], atM.state).events).toEqual([
-      { type: 'commandRejected', reason: 'notSoldAtShop' },
-    ]);
+    for (const card of [BLOW, NIGHT_TRAIN]) {
+      expect(run([buyCard(card)], atM.state).events).toEqual([
+        { type: 'commandRejected', reason: 'notSoldAtShop' },
+      ]);
+    }
   });
 
   it('売り場にいないときは、カードを買えない', () => {
@@ -193,8 +245,55 @@ describe('カード売り場', () => {
     const stopped = run(stopAt('P'));
     expect(stopped.state.turn).toEqual({ phase: 'buying' });
     const { state, events } = run([{ type: 'finishBuying' }], stopped.state);
-    expect(state.turn).toEqual({ phase: 'shopping' });
-    expect(events).toEqual([{ type: 'cardShopOpened', president: 0, station: 'P' }]);
+    expect(state.turn).toEqual({ phase: 'shopping', lineup: FIRST_LINEUP });
+    expect(events).toEqual([{ type: 'cardShopOpened', president: 0, station: 'P', lineup: FIRST_LINEUP }]);
+  });
+
+  describe('手札を売る', () => {
+    it('売り場での価格の1/4で売れ、手札から除かれる。品ぞろえにないカードも売れる(300万円の1/4 は、四捨五入して80万円)', () => {
+      const { state, events } = run([...stopAt('M'), sellCard(1)], holding(held(RAPID), held(BLOW)));
+      expect(state.presidents[0]!.hand).toEqual([held(RAPID)]);
+      expect(state.presidents[0]!.money).toBe(1080 * MAN);
+      expect(events.at(-1)).toEqual({ type: 'cardSold', president: 0, card: 'blow', price: 80 * MAN, money: 1080 * MAN });
+    });
+
+    it('売り値は10万円単位に四捨五入する。定期券は残りの回数にかかわらず同じ', () => {
+      // 500万円の1/4 は 125万円なので、130万円。
+      const { state } = run([...stopAt('M'), sellCard(0)], holding(held(RAPID_PASS, 2)));
+      expect(state.presidents[0]!.money).toBe(1130 * MAN);
+    });
+
+    it('続けて売ったり買ったりでき、売り場にいる間は番が進まない', () => {
+      const { state } = run(
+        [...stopAt('M'), sellCard(0), sellCard(0), buyCard(STEP)],
+        holding(held(EXPRESS), held(EXPRESS)),
+      );
+      expect(state.presidents[0]!.hand).toEqual([held(STEP)]);
+      expect(state.presidents[0]!.money).toBe(1900 * MAN);
+      expect(state.turn.phase).toBe('shopping');
+    });
+
+    it('価格のないカードは売れない', () => {
+      const before = run(stopAt('M'), holding(held(NIGHT_TRAIN))).state;
+      const { state, events } = run([sellCard(0)], before);
+      expect(events).toEqual([{ type: 'commandRejected', reason: 'notSellable' }]);
+      expect(state).toBe(before);
+    });
+
+    it('手札にない番号は売れない。売り場にいないときは売れない', () => {
+      const atM = run(stopAt('M'), holding(held(RAPID))).state;
+      expect(run([sellCard(1)], atM).events).toEqual([{ type: 'commandRejected', reason: 'noSuchCard' }]);
+      expect(run([sellCard(0)], holding(held(RAPID))).events).toEqual([
+        { type: 'commandRejected', reason: 'notShopping' },
+      ]);
+    });
+
+    it('売り値は、ダイヤ改正で上がった価格の1/4', () => {
+      const revised: GameState = { ...holding(), elapsedMonths: 16 * 12 };
+      expect(cardSalePriceOf(holding(), RAPID)).toBe(50 * MAN);
+      expect(cardSalePriceOf(revised, RAPID)).toBe(100 * MAN);
+      expect(cardSalePriceOf(revised, NIGHT_TRAIN)).toBeNull();
+    });
   });
 
   describe('手札が8枚のとき', () => {

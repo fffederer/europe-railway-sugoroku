@@ -1389,6 +1389,37 @@ button.hud-choice:disabled .hud-choice-icon {
   pointer-events: auto;
 }
 
+/* 押すと次の文章へ進むメッセージ欄。右下で印が弾む。 */
+.hud-message.is-next {
+  position: relative;
+  cursor: pointer;
+  padding-right: 48px;
+}
+
+.hud-message-next {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  font-size: 20px;
+  color: var(--hud-frame);
+  animation: hud-message-next 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes hud-message-next {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-message-next {
+    animation: none;
+  }
+}
+
 /* 金額の色。増えた金額は青、減った金額とマイナスの所持金は赤。 */
 .tone-gain {
   color: #1d5fd6;
@@ -2278,6 +2309,16 @@ button.buy[aria-pressed='true'] {
   font-size: 13px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+.shop-section-title {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.shop-sections > .shop-section-title:first-child {
+  margin-top: 0;
 }
 
 .shop-discard {

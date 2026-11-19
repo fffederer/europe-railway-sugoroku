@@ -62,10 +62,10 @@ export type StationSquare = {
   port?: true;
   properties: Property[];
   /**
-   * カード売り場の品ぞろえ(カードの ID)。売り場のない駅では省く。
-   * 置けるのは、売り場での価格(CardDefinition.price)があるカードだけ。
+   * カード売り場のある駅。売り場のない駅では省く。
+   * 品ぞろえは、止まるたびに、売り場での価格(CardDefinition.price)があるカードから抽選する。
    */
-  cardShop?: CardId[];
+  cardShop?: true;
   /** 都市の解説。テスト用の小さな盤面では省ける。 */
   info?: StationInfo;
   /** その駅のクイズ(同梱の盤面では3問)。テスト用の小さな盤面では省ける。省くか空なら、出題しない。 */
@@ -150,6 +150,7 @@ export type CardTarget = 'self' | 'one' | 'others' | 'all';
  * - slow: 選んだ社長1人のサイコロの目を、months か月の間、1〜maxFace にする。
  * - clearDebt: 使った社長の借金を帳消しにする。借金がないときは使えない。
  * - passKobold: 使った社長に付いているコボルトを、選んだ社長1人に移す。付いていないときは使えない。
+ *   failChance(0以上1未満)があれば、その確率で失敗して何も起きない(カードはなくなる)。
  * - discount: 今いる駅の物件を買う段階になり、持ち主のいない物件を percentOff(%)引きで買える。
  *   limit は買える件数の上限で、省くと何件でも買える。持ち主のいない物件のある駅にいるときだけ使える。
  */
@@ -161,7 +162,7 @@ export type CardEffect =
   | { kind: 'rest'; target: 'one' | 'others'; months: { min: number; max: number } }
   | { kind: 'slow'; months: number; maxFace: number }
   | { kind: 'clearDebt' }
-  | { kind: 'passKobold' }
+  | { kind: 'passKobold'; failChance?: number }
   | { kind: 'discount'; percentOff: number; limit?: number };
 
 /** カードの定義。遊びながら調整する数値(出やすさ、使える回数)を含む。 */

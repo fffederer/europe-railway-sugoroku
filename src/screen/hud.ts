@@ -28,6 +28,7 @@ export type HudDestination = { name: string; distance: number };
  * message が null のときは、メッセージ欄を出さない。openHand は、手札の窓を開く。
  * routeChoices は、移動中に経路の結果を選ぶ選択肢(なければ null)。メッセージ欄と同じ中央の列に出す。
  * locked は、CPU の番で操作を受け付けないか。行動を選ぶ窓を出さない。
+ * onMessageNext は、メッセージ欄を押して次の文章へ進めるときに呼ぶ(進めないときは null)。
  */
 export function renderHud(
   hud: HTMLElement,
@@ -38,6 +39,7 @@ export function renderHud(
   openHand: () => void,
   routeChoices: HTMLElement | null = null,
   locked = false,
+  onMessageNext: (() => void) | null = null,
 ): void {
   if (isOver(state)) {
     hud.replaceChildren();
@@ -61,6 +63,25 @@ export function renderHud(
     const text = document.createElement('span');
     renderMessage(text, message);
     bar.append(text);
+    if (onMessageNext !== null) {
+      // 押すと次の文章へ進む。進めることが分かるよう、右下に印を出す。
+      bar.classList.add('is-next');
+      bar.tabIndex = 0;
+      bar.setAttribute('role', 'button');
+      bar.setAttribute('aria-label', 'メッセージを進める');
+      const mark = document.createElement('span');
+      mark.className = 'hud-message-next';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = '▼';
+      bar.append(mark);
+      bar.addEventListener('click', onMessageNext);
+      bar.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onMessageNext();
+        }
+      });
+    }
     bottom.append(bar);
   }
 

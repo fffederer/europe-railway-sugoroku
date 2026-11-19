@@ -512,13 +512,13 @@ describe('CPU が捨てるカード', () => {
 
 /**
  * 売り場と割引のテスト用の盤面。環状の盤面(board)の H にカード売り場があり、
- * マスきっぷ(100万円)、きっぷ(200万円)、ふっとばし(300万円)の順に並ぶ。
+ * 品ぞろえは、マスきっぷ(100万円)、きっぷ(200万円)、ふっとばし(300万円)の順に並ぶ(テストで決める)。
  * 割引カードは1件だけ半額、見本市カードは何件でも2割引。
  */
 const shopBoard: Board = {
   ...board,
   squares: board.squares.map((s) =>
-    s.id === 'H' ? { ...station('H'), cardShop: ['steps-2', 'ticket-2', 'blow'] } : s,
+    s.id === 'H' ? { ...station('H'), cardShop: true } : s,
   ),
   cards: [
     { ...card('steps-2', { kind: 'steps', steps: 2 }), price: 100 * MAN },
@@ -532,7 +532,7 @@ const shopBoard: Board = {
 describe('CPU のカード売り場', () => {
   /** 番の社長が、H の売り場にいる。 */
   const shopping = (first: Partial<President> = {}): GameState =>
-    game({ position: 'H', ...first }, { turn: { phase: 'shopping' } });
+    game({ position: 'H', ...first }, { turn: { phase: 'shopping', lineup: ['steps-2', 'ticket-2', 'blow'] } });
   const shop = (first: Partial<President>, settings: CpuSettings = plain) =>
     playTurn(shopBoard, shopping(first), diceSequence(1), settings);
   const buy = (id: string): Command => ({ type: 'buyCard', card: id });

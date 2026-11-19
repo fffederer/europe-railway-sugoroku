@@ -136,10 +136,19 @@ const CARD_EFFECTS: { [K in CardEffect['kind']]: CardEffectHandler<Extract<CardE
       events: [{ type: 'moneyChanged', president, cause: 'debtCleared', amount: debt, money: 0 }],
     };
   },
-  /** 使った社長に付いているコボルトを、選んだ社長1人に移す。 */
-  passKobold(state, _effect, { target }) {
+  /** 使った社長に付いているコボルトを、選んだ社長1人に移す。failChance の確率で失敗し、何も起きない。 */
+  passKobold(state, effect, { card, target, random }) {
     const [president] = targetsOf(state, 'one', target);
-    return president === undefined ? { state, events: [] } : moveKobold(state, president, 'card');
+    if (president === undefined) return { state, events: [] };
+    if (effect.failChance) {
+      const drawn = random.next(state.rngState);
+      const next = { ...state, rngState: drawn.state };
+      if (drawn.value < effect.failChance) {
+        return { state: next, events: [{ type: 'cardFailed', president: state.currentIndex, card }] };
+      }
+      return moveKobold(next, president, 'card');
+    }
+    return moveKobold(state, president, 'card');
   },
   /** 使った社長が、今いる駅の物件を、割引の価格で買う段階になる。 */
   discount(state, effect) {
