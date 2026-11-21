@@ -10,7 +10,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
   {
     id: 'alpine-snow',
     name: 'アルプスの大雪',
-    description: 'アルプスに大雪が降り、峠を越える区間(チューリッヒ–ミラノ、マルセイユ–ミラノ、ウィーン–リュブリャナ)が今月は通れません。',
+    description: 'アルプスに大雪が降り、峠を越える区間(チューリッヒ–ミラノ、リヨン–ミラノ、ウィーン–リュブリャナ)が今月は通れません。',
     lesson: 'アルプス山脈は冬に雪が深く、高い峠の多くは10月から4月まで閉ざされる。そのため峠の下に長い鉄道トンネルが掘られた。',
     months: [12, 1, 2],
     chance: 0.3,
@@ -18,7 +18,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
       kind: 'closeSections',
       sections: [
         { from: 'zurich', to: 'milan' },
-        { from: 'marseille', to: 'milan' },
+        { from: 'lyon', to: 'milan' },
         { from: 'vienna', to: 'ljubljana' },
       ],
     },
@@ -41,14 +41,15 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
   {
     id: 'atlantic-storm',
     name: '北大西洋の冬の嵐',
-    description: '大西洋から嵐がやって来て、航路(ロンドン–ダブリン、コペンハーゲン–レイキャビク、コペンハーゲン–オスロ)が今月は通れません。',
+    description: '大西洋から嵐がやって来て、航路(リバプール–ダブリン、リバプール–ベルファスト、コペンハーゲン–レイキャビク、コペンハーゲン–オスロ)が今月は通れません。',
     lesson: '北大西洋で発達した低気圧が、10月から3月を中心に北西ヨーロッパへ強い風をもたらす。嵐は真冬に最も強くなる。',
     months: [11, 12, 1, 2],
     chance: 0.2,
     effect: {
       kind: 'closeSections',
       sections: [
-        { from: 'london', to: 'dublin' },
+        { from: 'liverpool', to: 'dublin' },
+        { from: 'liverpool', to: 'belfast' },
         { from: 'copenhagen', to: 'reykjavik' },
         { from: 'copenhagen', to: 'oslo' },
       ],
@@ -96,7 +97,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     effect: {
       kind: 'ownersEarn',
       target: {
-        stations: ['marseille', 'barcelona', 'naples', 'valletta', 'athens'],
+        stations: ['marseille', 'nice', 'barcelona', 'naples', 'valletta', 'athens'],
         industry: 'tourism',
       },
       percent: 10,

@@ -125,6 +125,13 @@ export const BUNDLED_NATURAL_FEATURES: NaturalFeature[] = [
   },
   {
     kind: 'river',
+    nameKana: 'ガロンヌ川',
+    nameEn: 'Garonne',
+    label: [44.25, 1.0],
+    line: [[42.8, 0.9], [43.11, 0.72], [43.6, 1.44], [44.2, 0.62], [44.5, 0.17], [44.84, -0.57], [45.03, -0.55], [45.6, -1.05]],
+  },
+  {
+    kind: 'river',
     nameKana: 'ポー川',
     nameEn: 'Po',
     label: [44.8, 10.6],

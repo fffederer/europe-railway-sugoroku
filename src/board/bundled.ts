@@ -18,7 +18,7 @@ import {
 import { validateBoard } from './validate';
 
 /**
- * 同梱の盤面データ(約40駅の版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
+ * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランドの主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
  * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に、ランダムイベントは events.ts に書く。
  * 区間の途中には、駅の間の実際の距離に比例した数の駅以外のマスを、等間隔で置く。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
@@ -34,8 +34,8 @@ const START_STATION_ID = 'paris';
 
 /** 駅以外のマス1つあたりの距離(km)の目安。区間のマス数は、距離をこれで割って四捨五入する。 */
 const KILOMETERS_PER_SQUARE = 130;
-/** 1つの区間に置く駅以外のマスの数の範囲。 */
-const MIN_SQUARES_PER_SECTION = 1;
+/** 1つの区間に置く駅以外のマスの数の範囲。近い都市どうし(ウィーンとブラチスラバなど)は、マスを挟まずに隣り合う。 */
+const MIN_SQUARES_PER_SECTION = 0;
 const MAX_SQUARES_PER_SECTION = 6;
 
 /** 駅以外のマスの種類の割合。 */
@@ -49,8 +49,36 @@ const STATIONS: StationDef[] = [
   // 西ヨーロッパと島国
   { id: 'paris', nameKana: 'パリ', nameEn: 'Paris', country: 'FR', lat: 48.8566, lon: 2.3522 },
   { id: 'marseille', nameKana: 'マルセイユ', nameEn: 'Marseille', country: 'FR', lat: 43.2965, lon: 5.3698 },
-  { id: 'london', nameKana: 'ロンドン', nameEn: 'London', country: 'GB', lat: 51.5074, lon: -0.1278, port: true },
+  {
+    id: 'lyon',
+    nameKana: 'リヨン',
+    nameEn: 'Lyon',
+    country: 'FR',
+    lat: 45.764,
+    lon: 4.8357,
+    cardShop: true,
+  },
+  { id: 'lille', nameKana: 'リール', nameEn: 'Lille', country: 'FR', lat: 50.6292, lon: 3.0573 },
+  { id: 'strasbourg', nameKana: 'ストラスブール', nameEn: 'Strasbourg', country: 'FR', lat: 48.5734, lon: 7.7521 },
+  { id: 'bordeaux', nameKana: 'ボルドー', nameEn: 'Bordeaux', country: 'FR', lat: 44.8378, lon: -0.5792 },
+  { id: 'toulouse', nameKana: 'トゥールーズ', nameEn: 'Toulouse', country: 'FR', lat: 43.6047, lon: 1.4442 },
+  { id: 'nice', nameKana: 'ニース', nameEn: 'Nice', country: 'FR', lat: 43.7102, lon: 7.262 },
+  { id: 'london', nameKana: 'ロンドン', nameEn: 'London', country: 'GB', lat: 51.5074, lon: -0.1278 },
+  { id: 'cardiff', nameKana: 'カーディフ', nameEn: 'Cardiff', country: 'GB', lat: 51.4816, lon: -3.1791 },
+  {
+    id: 'manchester',
+    nameKana: 'マンチェスター',
+    nameEn: 'Manchester',
+    country: 'GB',
+    lat: 53.4808,
+    lon: -2.2426,
+    cardShop: true,
+  },
+  { id: 'liverpool', nameKana: 'リバプール', nameEn: 'Liverpool', country: 'GB', lat: 53.4084, lon: -2.9916, port: true },
+  { id: 'edinburgh', nameKana: 'エディンバラ', nameEn: 'Edinburgh', country: 'GB', lat: 55.9533, lon: -3.1883 },
+  { id: 'belfast', nameKana: 'ベルファスト', nameEn: 'Belfast', country: 'GB', lat: 54.5973, lon: -5.9301, port: true },
   { id: 'dublin', nameKana: 'ダブリン', nameEn: 'Dublin', country: 'IE', lat: 53.3498, lon: -6.2603, port: true },
+  { id: 'cork', nameKana: 'コーク', nameEn: 'Cork', country: 'IE', lat: 51.8985, lon: -8.4756 },
   { id: 'reykjavik', nameKana: 'レイキャビク', nameEn: 'Reykjavik', country: 'IS', lat: 64.1466, lon: -21.9426, port: true },
   {
     id: 'brussels',
@@ -61,7 +89,9 @@ const STATIONS: StationDef[] = [
     lon: 4.3517,
     cardShop: true,
   },
+  { id: 'antwerp', nameKana: 'アントウェルペン', nameEn: 'Antwerp', country: 'BE', lat: 51.2194, lon: 4.4025 },
   { id: 'amsterdam', nameKana: 'アムステルダム', nameEn: 'Amsterdam', country: 'NL', lat: 52.3676, lon: 4.9041 },
+  { id: 'rotterdam', nameKana: 'ロッテルダム', nameEn: 'Rotterdam', country: 'NL', lat: 51.9244, lon: 4.4777 },
   { id: 'luxembourg', nameKana: 'ルクセンブルク', nameEn: 'Luxembourg', country: 'LU', lat: 49.6116, lon: 6.1319 },
   // イベリア半島
   {
@@ -170,17 +200,44 @@ const STATIONS: StationDef[] = [
 ];
 
 const SECTIONS: SectionDef[] = [
-  // 西ヨーロッパ(ロンドンへは英仏海峡トンネルの鉄道で渡る)
-  { from: 'paris', to: 'london' },
-  { from: 'paris', to: 'brussels' },
+  // フランス
+  { from: 'paris', to: 'lille' },
   { from: 'paris', to: 'luxembourg' },
-  { from: 'paris', to: 'marseille' },
-  { from: 'brussels', to: 'amsterdam' },
+  { from: 'paris', to: 'strasbourg' },
+  { from: 'paris', to: 'lyon' },
+  { from: 'paris', to: 'bordeaux' },
+  { from: 'bordeaux', to: 'toulouse' },
+  { from: 'toulouse', to: 'marseille' },
+  { from: 'lyon', to: 'marseille' },
+  { from: 'lyon', to: 'strasbourg' },
+  // リヨンからミラノへは、アルプスをフレジュスのトンネルで越える。
+  { from: 'lyon', to: 'milan' },
+  { from: 'marseille', to: 'nice' },
+  // ニースからミラノへは、ジェノヴァ回りの海沿いの路線。
+  { from: 'nice', to: 'milan' },
+  { from: 'strasbourg', to: 'frankfurt' },
+  { from: 'strasbourg', to: 'zurich' },
+  // ベネルクス
+  { from: 'lille', to: 'brussels' },
+  { from: 'brussels', to: 'antwerp' },
+  { from: 'antwerp', to: 'rotterdam' },
+  { from: 'rotterdam', to: 'amsterdam' },
   { from: 'brussels', to: 'luxembourg' },
   { from: 'luxembourg', to: 'frankfurt' },
   { from: 'amsterdam', to: 'berlin' },
+  // イギリス(ロンドンへは、英仏海峡トンネルを通ってリールから渡る)
+  { from: 'lille', to: 'london' },
+  { from: 'london', to: 'cardiff' },
+  { from: 'london', to: 'manchester' },
+  { from: 'manchester', to: 'liverpool' },
+  { from: 'manchester', to: 'edinburgh' },
+  { from: 'london', to: 'edinburgh' },
+  // アイルランド島(グレートブリテン島からは航路で渡る)
+  { from: 'liverpool', to: 'dublin', sea: true },
+  { from: 'liverpool', to: 'belfast', sea: true },
+  { from: 'belfast', to: 'dublin' },
+  { from: 'dublin', to: 'cork' },
   // 島国への航路
-  { from: 'london', to: 'dublin', sea: true },
   { from: 'copenhagen', to: 'reykjavik', sea: true },
   { from: 'naples', to: 'valletta', sea: true },
   // イベリア半島
@@ -193,7 +250,6 @@ const SECTIONS: SectionDef[] = [
   { from: 'frankfurt', to: 'zurich' },
   { from: 'munich', to: 'zurich' },
   { from: 'zurich', to: 'milan' },
-  { from: 'marseille', to: 'milan' },
   { from: 'munich', to: 'vienna' },
   { from: 'munich', to: 'prague' },
   { from: 'berlin', to: 'prague' },

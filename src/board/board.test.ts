@@ -582,7 +582,7 @@ describe('同梱の盤面データ', () => {
     const named = (kind: string) =>
       BUNDLED_NATURAL_FEATURES.filter((f) => f.kind === kind).map((f) => f.nameKana);
     expect(named('mountains')).toEqual(expect.arrayContaining(['アルプス山脈', 'ピレネー山脈', 'カルパティア山脈']));
-    expect(named('river')).toEqual(expect.arrayContaining(['ライン川', 'ドナウ川', 'セーヌ川']));
+    expect(named('river')).toEqual(expect.arrayContaining(['ライン川', 'ドナウ川', 'セーヌ川', 'ガロンヌ川']));
     expect(named('sea')).toEqual(expect.arrayContaining(['地中海', '北海', 'バルト海', '黒海']));
     expect(named('strait')).toEqual(expect.arrayContaining(['ドーバー海峡', 'ボスポラス海峡', 'ジブラルタル海峡']));
     for (const feature of BUNDLED_NATURAL_FEATURES) {
@@ -604,11 +604,38 @@ describe('同梱の盤面データ', () => {
     expect(start).toMatchObject({ nameKana: 'パリ', nameEn: 'Paris' });
   });
 
-  it('駅は約40で、総マス数は約200', () => {
-    expect(stations.length).toBeGreaterThanOrEqual(36);
-    expect(stations.length).toBeLessThanOrEqual(44);
-    expect(board.squares.length).toBeGreaterThanOrEqual(180);
-    expect(board.squares.length).toBeLessThanOrEqual(220);
+  it('駅は約55で、総マス数は約240(約40駅で約200、約300駅で約800の間を、駅の数に比例させた目安)', () => {
+    expect(stations.length).toBeGreaterThanOrEqual(50);
+    expect(stations.length).toBeLessThanOrEqual(60);
+    expect(board.squares.length).toBeGreaterThanOrEqual(220);
+    expect(board.squares.length).toBeLessThanOrEqual(260);
+  });
+
+  it('フランス・ベネルクス・イギリス・アイルランドに、主要都市の駅が約20ある', () => {
+    const region = ['FR', 'BE', 'NL', 'LU', 'GB', 'IE'];
+    const inRegion = stations.filter((s) => s.kind === 'station' && region.includes(s.country ?? ''));
+    expect(inRegion.length).toBeGreaterThanOrEqual(18);
+    expect(inRegion.length).toBeLessThanOrEqual(22);
+    expect(inRegion.map((s) => (s.kind === 'station' ? s.nameKana : ''))).toEqual(
+      expect.arrayContaining([
+        'リヨン', 'リール', 'ストラスブール', 'ボルドー', 'トゥールーズ', 'ニース',
+        'アントウェルペン', 'ロッテルダム',
+        'マンチェスター', 'リバプール', 'エディンバラ', 'カーディフ', 'ベルファスト',
+        'コーク',
+      ]),
+    );
+  });
+
+  it('アイルランド島の駅(ベルファストを含む)へは、グレートブリテン島から航路でだけ渡れる', () => {
+    const land: Board = { ...board, links: board.links.filter((link) => !link.sea) };
+    const reachable = squaresWithin(land, board.startStationId, Infinity);
+    for (const id of ['dublin', 'cork', 'belfast']) expect(reachable, id).not.toContain(id);
+    const fromIreland = squaresWithin(land, 'dublin', Infinity);
+    expect(fromIreland).toEqual(expect.arrayContaining(['cork', 'belfast']));
+  });
+
+  it('リバプールとマンチェスターは近いので、マスを挟まずに隣り合う', () => {
+    expect(neighborsOf(board, 'liverpool')).toContain('manchester');
   });
 
   it('駅以外のマスの内訳は、プラス約45%、マイナス約35%、カード約20%', () => {
@@ -661,7 +688,7 @@ describe('同梱の盤面データ', () => {
 
   it('駅の間のマス数は実際の距離に比例する(長い区間ほどマスが少なくなることはない)', () => {
     for (const a of sections) {
-      expect(a.squares, `${a.from}-${a.to}`).toBeGreaterThanOrEqual(1);
+      expect(a.squares, `${a.from}-${a.to}`).toBeGreaterThanOrEqual(0);
       expect(a.squares, `${a.from}-${a.to}`).toBeLessThanOrEqual(6);
       for (const b of sections) {
         if (a.km > b.km) expect(a.squares, `${a.from}-${a.to} と ${b.from}-${b.to}`).toBeGreaterThanOrEqual(b.squares);
@@ -728,6 +755,29 @@ describe('同梱の盤面データ', () => {
       stations.flatMap((s) => (s.kind === 'station' ? s.properties.map((p) => p.industry) : [])),
     );
     expect([...used].sort()).toEqual([...INDUSTRIES].sort());
+  });
+
+  it('近い都市どうしは、マスを挟まずに隣り合う(ウィーンとブラチスラバ)', () => {
+    expect(neighborsOf(board, 'vienna')).toContain('bratislava');
+  });
+
+  it('地図の上で、路線どうしが交差しない', () => {
+    const at = new Map(
+      board.squares.map((s) => [s.id, { x: s.lon * Math.cos((s.lat * Math.PI) / 180), y: s.lat }]),
+    );
+    type P = { x: number; y: number };
+    const side = (a: P, b: P, c: P): number => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    const crossing: string[] = [];
+    board.links.forEach((l, i) => {
+      for (const m of board.links.slice(i + 1)) {
+        if ([l.a, l.b].some((id) => id === m.a || id === m.b)) continue;
+        const [p, q, r, t] = [at.get(l.a)!, at.get(l.b)!, at.get(m.a)!, at.get(m.b)!];
+        if (side(p, q, r) * side(p, q, t) < 0 && side(r, t, p) * side(r, t, q) < 0) {
+          crossing.push(`${l.a}-${l.b} と ${m.a}-${m.b}`);
+        }
+      }
+    });
+    expect(crossing).toEqual([]);
   });
 
   it('行き止まりと分岐と環状の路線を含む', () => {
@@ -942,9 +992,14 @@ describe('同梱の盤面データ', () => {
 
     it('通れなくなる区間は、承認された一覧の区間', () => {
       const names = (id: string) => closedBy(id).map(({ from, to }) => `${stationName(from)}–${stationName(to)}`);
-      expect(names('alpine-snow')).toEqual(['チューリッヒ–ミラノ', 'マルセイユ–ミラノ', 'ウィーン–リュブリャナ']);
+      expect(names('alpine-snow')).toEqual(['チューリッヒ–ミラノ', 'リヨン–ミラノ', 'ウィーン–リュブリャナ']);
       expect(names('baltic-ice')).toEqual(['ストックホルム–ヘルシンキ', 'ヘルシンキ–タリン']);
-      expect(names('atlantic-storm')).toEqual(['ロンドン–ダブリン', 'コペンハーゲン–レイキャビク', 'コペンハーゲン–オスロ']);
+      expect(names('atlantic-storm')).toEqual([
+        'リバプール–ダブリン',
+        'リバプール–ベルファスト',
+        'コペンハーゲン–レイキャビク',
+        'コペンハーゲン–オスロ',
+      ]);
     });
 
     it('結氷と嵐で通れなくなるのは、航路だけ', () => {
@@ -982,7 +1037,7 @@ describe('同梱の盤面データ', () => {
       expect(money('mediterranean-vacation')).toEqual({
         kind: 'ownersEarn',
         percent: 10,
-        stations: ['マルセイユ', 'バルセロナ', 'ナポリ', 'バレッタ', 'アテネ'],
+        stations: ['マルセイユ', 'ニース', 'バルセロナ', 'ナポリ', 'バレッタ', 'アテネ'],
         industry: 'tourism',
       });
       expect(money('white-nights')).toEqual({
