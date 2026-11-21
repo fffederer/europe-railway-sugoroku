@@ -625,11 +625,11 @@ describe('同梱の盤面データ', () => {
     expect(start).toMatchObject({ nameKana: 'パリ', nameEn: 'Paris' });
   });
 
-  it('駅は約105で、総マス数は約440(約40駅で約200、約300駅で約800の間を、駅の数に比例させた目安より多め)', () => {
+  it('駅は約104で、総マス数は約430(約40駅で約200、約300駅で約800の間を、駅の数に比例させた目安より多め)', () => {
     expect(stations.length).toBeGreaterThanOrEqual(100);
     expect(stations.length).toBeLessThanOrEqual(110);
-    expect(board.squares.length).toBeGreaterThanOrEqual(420);
-    expect(board.squares.length).toBeLessThanOrEqual(460);
+    expect(board.squares.length).toBeGreaterThanOrEqual(410);
+    expect(board.squares.length).toBeLessThanOrEqual(450);
   });
 
   it('フランス・ベネルクス・イギリス・アイルランドに、主要都市の駅が約20ある', () => {
@@ -745,7 +745,7 @@ describe('同梱の盤面データ', () => {
       expect.arrayContaining([
         'スプリト', 'サラエボ', 'ポドゴリツァ', 'ティラナ', 'スコピエ',
         'プロヴディフ', 'ヴァルナ', 'クルジュ=ナポカ', 'キシナウ',
-        'リヴィウ', 'オデーサ', 'カザン',
+        'リヴィウ', 'オデーサ',
       ]),
     );
     // 国の単位で追加するので、この地域のどの国にも駅がある。

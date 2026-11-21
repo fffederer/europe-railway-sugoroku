@@ -285,7 +285,6 @@ const STATIONS: StationDef[] = [
     lat: 59.9311,
     lon: 30.3609,
   },
-  { id: 'kazan', nameKana: 'カザン', nameEn: 'Kazan', country: 'RU', lat: 55.7963, lon: 49.1088 },
   // バルカン半島とイスタンブール
   { id: 'ljubljana', nameKana: 'リュブリャナ', nameEn: 'Ljubljana', country: 'SI', lat: 46.0569, lon: 14.5058 },
   { id: 'zagreb', nameKana: 'ザグレブ', nameEn: 'Zagreb', country: 'HR', lat: 45.815, lon: 15.9819 },
@@ -580,8 +579,6 @@ const SECTIONS: SectionDef[] = [
   { from: 'minsk', to: 'moscow' },
   { from: 'kyiv', to: 'moscow' },
   { from: 'moscow', to: 'saint-petersburg' },
-  // モスクワからカザンへは、ウラジーミル、ムーロム、アルザマス、カナシュを通る。
-  { from: 'moscow', to: 'kazan', via: [[56.13, 40.41], [55.57, 42.05], [55.39, 43.84], [55.51, 47.49]] },
   // バルト三国
   { from: 'vilnius', to: 'kaisiadorys' },
   { from: 'kaisiadorys', to: 'kaunas' },
