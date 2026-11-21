@@ -1141,7 +1141,7 @@ describe('同梱の盤面データ', () => {
     it('通れなくなる区間は、承認された一覧の区間', () => {
       const names = (id: string) => closedBy(id).map(({ from, to }) => `${stationName(from)}–${stationName(to)}`);
       expect(names('alpine-snow')).toEqual(['チューリッヒ–ミラノ', 'リヨン–トリノ', 'ファドゥーツ–インスブルック', 'ウィーン–リュブリャナ']);
-      expect(names('baltic-ice')).toEqual(['ストックホルム–ヘルシンキ', 'ヘルシンキ–タリン']);
+      expect(names('baltic-ice')).toEqual(['ストックホルム–ヘルシンキ', 'ストックホルム–トゥルク', 'ヘルシンキ–タリン']);
       expect(names('atlantic-storm')).toEqual([
         'リバプール–ダブリン',
         'リバプール–ベルファスト',
@@ -1191,7 +1191,11 @@ describe('同梱の盤面データ', () => {
       expect(money('white-nights')).toEqual({
         kind: 'ownersEarn',
         percent: 10,
-        stations: ['コペンハーゲン', 'ストックホルム', 'ヘルシンキ', 'タリン', 'リガ', 'サンクトペテルブルク', 'レイキャビク'],
+        stations: [
+          'コペンハーゲン', 'ストックホルム', 'ヘルシンキ', 'タリン', 'リガ', 'サンクトペテルブルク', 'レイキャビク',
+          'オーフス', 'オーデンセ', 'ベルゲン', 'トロンハイム', 'ヨーテボリ', 'ウプサラ', 'キルナ',
+          'トゥルク', 'タンペレ', 'ロヴァニエミ', 'タルトゥ',
+        ],
         industry: 'tourism',
       });
     });

@@ -27,7 +27,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
   {
     id: 'baltic-ice',
     name: 'バルト海の結氷',
-    description: 'バルト海の北部が凍り、航路(ストックホルム–ヘルシンキ、ヘルシンキ–タリン)が今月は通れません。',
+    description: 'バルト海の北部が凍り、航路(ストックホルム–ヘルシンキ、ストックホルム–トゥルク、ヘルシンキ–タリン)が今月は通れません。',
     lesson: 'バルト海北部(ボスニア湾・フィンランド湾)は冬に凍り、2〜3月に氷が最も広がる。フィンランドは砕氷船で航路を保つ。',
     months: [1, 2, 3],
     chance: 0.3,
@@ -35,6 +35,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
       kind: 'closeSections',
       sections: [
         { from: 'stockholm', to: 'helsinki' },
+        { from: 'stockholm', to: 'turku' },
         { from: 'helsinki', to: 'tallinn' },
       ],
     },
@@ -114,7 +115,12 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
     effect: {
       kind: 'ownersEarn',
       target: {
-        stations: ['copenhagen', 'stockholm', 'helsinki', 'tallinn', 'riga', 'saint-petersburg', 'reykjavik'],
+        stations: [
+          'copenhagen', 'stockholm', 'helsinki', 'tallinn', 'riga', 'saint-petersburg', 'reykjavik',
+          // 25 で足した、北緯55度より北の駅(人の判断、2026-11-21)。
+          'aarhus', 'odense', 'bergen', 'trondheim', 'gothenburg', 'uppsala', 'kiruna',
+          'turku', 'tampere', 'rovaniemi', 'tartu',
+        ],
         industry: 'tourism',
       },
       percent: 10,
