@@ -884,7 +884,7 @@ describe('同梱の盤面データ', () => {
   });
 
   it('同じ線路を通る路線は、駅以外の分岐のマスで分かれる(ナルボンヌ、ペフリヴァンキョイなど)', () => {
-    for (const id of ['narbonne', 'pehlivankoy', 'fredericia', 'lund', 'laxa', 'hallsberg', 'katrineholm', 'tapa', 'kaisiadorys']) {
+    for (const id of ['narbonne', 'pehlivankoy', 'fredericia', 'lund', 'laxa', 'hallsberg', 'katrineholm', 'tapa', 'kaisiadorys', 'boden', 'kemi']) {
       const square = board.squares.find((s) => s.id === id);
       expect(square?.kind, id).not.toBe('station');
       expect(neighborsOf(board, id), id).toHaveLength(3);
@@ -903,6 +903,9 @@ describe('同梱の盤面データ', () => {
     expect(connected('hallsberg', 'katrineholm') && connected('hallsberg', 'stockholm') && connected('katrineholm', 'stockholm')).toBe(true);
     expect(connected('tallinn', 'tapa') && connected('tapa', 'saint-petersburg')).toBe(true);
     expect(connected('vilnius', 'kaisiadorys') && connected('kaisiadorys', 'kaunas') && connected('kaisiadorys', 'riga')).toBe(true);
+    // キルナとロヴァニエミへの線路は、ボーデンとケミで分かれ、ボスニア湾の奥(ハパランダとトルニオ)を回って結ばれる。
+    expect(connected('uppsala', 'boden') && connected('boden', 'kiruna') && connected('tampere', 'kemi') && connected('kemi', 'rovaniemi')).toBe(true);
+    expect(connected('boden', 'kemi')).toBe(true);
   });
 
   it('近い都市どうしは、マスを挟まずに隣り合う(ウィーンとブラチスラバ)', () => {
