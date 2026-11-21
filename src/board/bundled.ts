@@ -21,14 +21,25 @@ import { validateBoard } from './validate';
  * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランド、ドイツ・アルプス・中欧、イベリア半島・イタリア・ギリシャと周辺の主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
  * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に、ランダムイベントは events.ts に書く。
- * 区間の途中には、駅の間の実際の距離に比例した数の駅以外のマスを、等間隔で置く。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
+ * 区間の途中には、実際の主要な鉄道の経由地をたどった道のりに比例した数の駅以外のマスを、その線の上に等間隔で置く。
+ * 2つの路線が同じ線路を通る所には、分岐のマス(駅以外のマス)を置いて路線を分ける。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
  * カード売り場のある駅には、cardShop を書く。品ぞろえは止まるたびに抽選し、売り場での価格は、カードの定義の側にある。
  */
 
 type StationDef = Omit<StationSquare, 'kind' | 'properties'>;
 
-/** 駅どうしをつなぐ区間。sea は航路(両端は港のある駅)。 */
-type SectionDef = { from: string; to: string; sea?: true };
+/** 緯度と経度。 */
+type LatLon = [lat: number, lon: number];
+
+/**
+ * 駅や分岐のマスどうしをつなぐ区間。sea は航路(両端は港のある駅)。
+ * via は、実際の主要な鉄道が通る経由地(区間の途中の点)。マスは経由地をたどる線の上に置き、マスの数もその道のりで決める。
+ * 海岸が入り組んだ所でも、陸の路線のマスが海の上に来ないようにする。
+ */
+type SectionDef = { from: string; to: string; sea?: true; via?: LatLon[] };
+
+/** 分岐のマス: 2つの路線が同じ線路を通るときに、線路が分かれる所に置く、駅以外のマス。 */
+type JunctionDef = { id: string; lat: number; lon: number };
 
 const START_STATION_ID = 'paris';
 
@@ -265,6 +276,13 @@ const STATIONS: StationDef[] = [
   { id: 'istanbul', nameKana: 'イスタンブール', nameEn: 'Istanbul', country: 'TR', lat: 41.0082, lon: 28.9784 },
 ];
 
+const JUNCTIONS: JunctionDef[] = [
+  // トゥールーズからの線路と、バルセロナからの線路が合わさり、マルセイユへ向かう。
+  { id: 'narbonne', lat: 43.184, lon: 3.004 },
+  // ソフィアからの線路(エディルネ経由)と、テッサロニキからの線路(ウズンキョプリュ経由)が合わさり、イスタンブールへ向かう。
+  { id: 'pehlivankoy', lat: 41.35, lon: 26.92 },
+];
+
 const SECTIONS: SectionDef[] = [
   // フランス
   { from: 'paris', to: 'lille' },
@@ -273,7 +291,13 @@ const SECTIONS: SectionDef[] = [
   { from: 'paris', to: 'lyon' },
   { from: 'paris', to: 'bordeaux' },
   { from: 'bordeaux', to: 'toulouse' },
-  { from: 'toulouse', to: 'marseille' },
+  // トゥールーズからマルセイユへは、カルカソンヌとナルボンヌを通り、ラングドックの海沿いを行く。
+  { from: 'toulouse', to: 'narbonne', via: [[43.213, 2.351]] },
+  {
+    from: 'narbonne',
+    to: 'marseille',
+    via: [[43.344, 3.216], [43.605, 3.88], [43.837, 4.36], [43.806, 4.66], [43.677, 4.631], [43.58, 5.0]],
+  },
   { from: 'lyon', to: 'marseille' },
   { from: 'lyon', to: 'strasbourg' },
   // リヨンからトリノへは、アルプスをフレジュスのトンネルで越える。
@@ -302,7 +326,7 @@ const SECTIONS: SectionDef[] = [
   // アイルランド島(グレートブリテン島からは航路で渡る)
   { from: 'liverpool', to: 'dublin', sea: true },
   { from: 'liverpool', to: 'belfast', sea: true },
-  { from: 'belfast', to: 'dublin' },
+  { from: 'belfast', to: 'dublin', via: [[54.176, -6.349], [54.0, -6.405], [53.717, -6.35]] },
   { from: 'dublin', to: 'cork' },
   // 島国への航路
   { from: 'copenhagen', to: 'reykjavik', sea: true },
@@ -311,7 +335,8 @@ const SECTIONS: SectionDef[] = [
   { from: 'palermo', to: 'valletta', sea: true },
   { from: 'athens', to: 'nicosia', sea: true },
   // イベリア半島
-  { from: 'marseille', to: 'barcelona' },
+  // バルセロナからは、ジローナとペルピニャンを通ってナルボンヌでトゥールーズからの線路と合わさり、マルセイユへ向かう。
+  { from: 'barcelona', to: 'narbonne', via: [[41.98, 2.82], [42.27, 2.96], [42.699, 2.895]] },
   { from: 'barcelona', to: 'madrid' },
   { from: 'madrid', to: 'lisbon' },
   { from: 'lisbon', to: 'porto' },
@@ -319,10 +344,10 @@ const SECTIONS: SectionDef[] = [
   { from: 'lisbon', to: 'seville' },
   { from: 'madrid', to: 'seville' },
   { from: 'madrid', to: 'valencia' },
-  { from: 'valencia', to: 'barcelona' },
+  { from: 'valencia', to: 'barcelona', via: [[39.986, -0.051], [40.812, 0.521], [41.05, 0.9], [41.119, 1.245]] },
   { from: 'madrid', to: 'bilbao' },
-  // ビルバオからボルドーへは、ピレネー山脈の西の端の、大西洋沿いを通る。
-  { from: 'bilbao', to: 'bordeaux' },
+  // ビルバオからボルドーへは、サン・セバスティアン、アンダイエ、バイヨンヌ、ダックスを通る。
+  { from: 'bilbao', to: 'bordeaux', via: [[43.318, -1.981], [43.338, -1.789], [43.493, -1.475], [43.708, -1.051]] },
   // アンドラには鉄道がないが、ピレネー山脈を越える道でバルセロナとトゥールーズを結ぶ。
   { from: 'barcelona', to: 'andorra-la-vella' },
   { from: 'andorra-la-vella', to: 'toulouse' },
@@ -330,8 +355,12 @@ const SECTIONS: SectionDef[] = [
   { from: 'cologne', to: 'frankfurt' },
   { from: 'cologne', to: 'hamburg' },
   { from: 'hamburg', to: 'berlin' },
-  // ハンブルクからコペンハーゲンへは、ユトランド半島を回る。
-  { from: 'hamburg', to: 'copenhagen' },
+  // ハンブルクからコペンハーゲンへは、ユトランド半島を回り(フレンスブルク、コリング、フレゼリシア)、フュン島を通ってグレートベルトの橋で渡る。
+  {
+    from: 'hamburg',
+    to: 'copenhagen',
+    via: [[54.78, 9.44], [55.25, 9.3], [55.49, 9.47], [55.565, 9.75], [55.4, 10.39], [55.31, 10.79], [55.33, 11.14], [55.44, 11.79]],
+  },
   { from: 'frankfurt', to: 'berlin' },
   { from: 'frankfurt', to: 'stuttgart' },
   { from: 'stuttgart', to: 'munich' },
@@ -380,9 +409,17 @@ const SECTIONS: SectionDef[] = [
   { from: 'belgrade', to: 'bucharest' },
   { from: 'sofia', to: 'bucharest' },
   { from: 'sofia', to: 'thessaloniki' },
-  { from: 'thessaloniki', to: 'athens' },
-  { from: 'thessaloniki', to: 'istanbul' },
-  { from: 'sofia', to: 'istanbul' },
+  // テッサロニキからアテネへは、ラリサ、リアノクラディ、テーベを通る。
+  { from: 'thessaloniki', to: 'athens', via: [[40.27, 22.5], [39.639, 22.419], [38.89, 22.37], [38.32, 23.32]] },
+  // テッサロニキからイスタンブールへは、セレス、ドラマ、クサンティ、アレクサンドルーポリを通り、国境を越える。
+  {
+    from: 'thessaloniki',
+    to: 'pehlivankoy',
+    via: [[41.09, 23.55], [41.15, 24.15], [41.14, 24.89], [41.12, 25.4], [40.85, 25.87], [41.37, 26.6], [41.27, 26.69]],
+  },
+  // ソフィアからイスタンブールへは、プロヴディフとエディルネを通る。
+  { from: 'sofia', to: 'pehlivankoy', via: [[42.14, 24.75], [41.77, 26.2], [41.68, 26.56]] },
+  { from: 'pehlivankoy', to: 'istanbul', via: [[41.29, 28.0]] },
   // 東ヨーロッパとロシア欧州部
   { from: 'bucharest', to: 'kyiv' },
   { from: 'warsaw', to: 'kyiv' },
@@ -396,13 +433,24 @@ const SECTIONS: SectionDef[] = [
   // バルト三国と北欧
   { from: 'vilnius', to: 'riga' },
   { from: 'riga', to: 'tallinn' },
-  { from: 'tallinn', to: 'saint-petersburg' },
-  { from: 'saint-petersburg', to: 'helsinki' },
+  // タリンからサンクトペテルブルクへは、ラクヴェレとナルヴァを通る。
+  { from: 'tallinn', to: 'saint-petersburg', via: [[59.26, 25.96], [59.35, 26.36], [59.38, 28.19], [59.37, 28.61]] },
+  // サンクトペテルブルクからヘルシンキへは、ヴィボルグ、コウヴォラ、ラハティを通る。
+  {
+    from: 'saint-petersburg',
+    to: 'helsinki',
+    via: [[60.71, 28.75], [60.86, 28.31], [60.87, 26.7], [60.98, 25.66], [60.4, 25.1]],
+  },
   { from: 'helsinki', to: 'tallinn', sea: true },
   { from: 'stockholm', to: 'helsinki', sea: true },
   { from: 'copenhagen', to: 'oslo', sea: true },
   { from: 'oslo', to: 'stockholm' },
-  { from: 'copenhagen', to: 'stockholm' },
+  // コペンハーゲンからストックホルムへは、エーレスンド橋で渡り、マルメ、ネシェー、リンシェーピングを通る。
+  {
+    from: 'copenhagen',
+    to: 'stockholm',
+    via: [[55.605, 13.0], [56.16, 13.77], [56.9, 14.56], [57.65, 14.7], [58.41, 15.62], [58.59, 16.19], [59.0, 16.21], [59.2, 17.63]],
+  },
 ];
 
 /** 万円で書いた金額の並びを、円に直す。 */
@@ -452,7 +500,7 @@ const SQUARE_AMOUNTS: SquareAmounts = {
 };
 
 /** 2点の間の大円距離(km)。 */
-function kilometersBetween(a: StationDef, b: StationDef): number {
+function kilometersBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const rad = Math.PI / 180;
   const h =
     Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
@@ -485,9 +533,27 @@ function plainKindAssigner(): () => PlainSquare['kind'] {
   };
 }
 
+/** 経由地をたどる線の上に、道のりで等間隔に count 個の点を置く(両端は含めない)。 */
+function pointsAlong(path: { lat: number; lon: number }[], count: number): { lat: number; lon: number }[] {
+  const lengths = path.slice(1).map((p, i) => kilometersBetween(path[i]!, p));
+  const total = lengths.reduce((sum, l) => sum + l, 0);
+  const points: { lat: number; lon: number }[] = [];
+  for (let i = 1; i <= count; i++) {
+    let rest = (total * i) / (count + 1);
+    let segment = 0;
+    while (segment < lengths.length - 1 && rest > lengths[segment]!) rest -= lengths[segment++]!;
+    const a = path[segment]!;
+    const b = path[segment + 1]!;
+    const t = lengths[segment]! > 0 ? rest / lengths[segment]! : 0;
+    points.push({ lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t });
+  }
+  return points;
+}
+
 function buildBoard(
   startStationId: string,
   stations: StationDef[],
+  junctions: JunctionDef[],
   sections: SectionDef[],
   squareAmounts: SquareAmounts,
   cards: CardDefinition[],
@@ -501,10 +567,11 @@ function buildBoard(
     ...bundledInfoOf(s.id),
   }));
   const links: Link[] = [];
-  const byId = new Map(stations.map((s) => [s.id, s]));
   const nextKind = plainKindAssigner();
+  for (const { id, lat, lon } of junctions) squares.push({ id, kind: nextKind(), lat, lon });
+  const byId = new Map<string, { lat: number; lon: number }>([...stations, ...junctions].map((s) => [s.id, s]));
 
-  for (const { from, to, sea } of sections) {
+  for (const { from, to, sea, via = [] } of sections) {
     const a = byId.get(from);
     const b = byId.get(to);
     const link = (x: string, y: string): Link => (sea ? { a: x, b: y, sea } : { a: x, b: y });
@@ -513,20 +580,15 @@ function buildBoard(
       links.push(link(from, to));
       continue;
     }
-    const count = squaresForDistance(kilometersBetween(a, b));
+    const path = [a, ...via.map(([lat, lon]) => ({ lat, lon })), b];
+    const kilometers = path.slice(1).reduce((sum, p, i) => sum + kilometersBetween(path[i]!, p), 0);
     let previous = from;
-    for (let i = 1; i <= count; i++) {
-      const t = i / (count + 1);
-      const id = `${from}-${to}-${i}`;
-      squares.push({
-        id,
-        kind: nextKind(),
-        lat: a.lat + (b.lat - a.lat) * t,
-        lon: a.lon + (b.lon - a.lon) * t,
-      });
+    pointsAlong(path, squaresForDistance(kilometers)).forEach(({ lat, lon }, i) => {
+      const id = `${from}-${to}-${i + 1}`;
+      squares.push({ id, kind: nextKind(), lat, lon });
       links.push(link(previous, id));
       previous = id;
-    }
+    });
     links.push(link(previous, to));
   }
 
@@ -538,6 +600,7 @@ export function loadBundledBoard(): Board {
   const board = buildBoard(
     START_STATION_ID,
     STATIONS,
+    JUNCTIONS,
     SECTIONS,
     SQUARE_AMOUNTS,
     BUNDLED_CARDS,

@@ -1,4 +1,9 @@
+import { geoContains } from 'd3-geo';
+import type { Feature, FeatureCollection } from 'geojson';
+import { feature } from 'topojson-client';
+import type { GeometryCollection, Topology } from 'topojson-specification';
 import { describe, expect, it } from 'vitest';
+import landAtlasJson from 'world-atlas/land-50m.json?raw';
 import { loadBundledBoard } from './bundled';
 import { countryOf } from './countries';
 import { BUNDLED_NATURAL_FEATURES } from './natural-features';
@@ -541,33 +546,45 @@ const kilometers = (a: Square, b: Square): number => {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 };
 
-/** 駅と駅の間の区間。squares は途中の駅以外のマスの数、sea は航路か。 */
+/**
+ * 区間: 駅か分岐のマスから、次の駅か分岐のマスまで。分岐のマスは、隣が2つでない駅以外のマス。
+ * squares は途中の駅以外のマスの数、km は途中のマスをたどった道のり、sea は航路か。
+ */
 type Section = { from: string; to: string; km: number; squares: number; sea: boolean };
 
-/** 盤面を、駅と駅の間の区間に分ける。駅以外のマスは、どれも2つの隣を持つ前提。 */
+/** 盤面を区間に分ける。 */
 function sectionsOf(board: Board): Section[] {
   const byId = new Map(board.squares.map((s) => [s.id, s]));
+  const isEnd = (id: string) => byId.get(id)!.kind === 'station' || neighborsOf(board, id).length !== 2;
   const seaLinks = new Set(board.links.filter((l) => l.sea).flatMap((l) => [`${l.a}\n${l.b}`, `${l.b}\n${l.a}`]));
   const found = new Map<string, Section>();
-  for (const start of board.squares.filter((s) => s.kind === 'station')) {
+  for (const start of board.squares.filter((s) => isEnd(s.id))) {
     for (const first of neighborsOf(board, start.id)) {
       let previous = start.id;
       let here = first;
       let squares = 0;
+      let km = kilometers(start, byId.get(here)!);
       let sea = seaLinks.has(`${previous}\n${here}`);
-      while (byId.get(here)!.kind !== 'station') {
+      while (!isEnd(here)) {
         const next = neighborsOf(board, here).find((n) => n !== previous)!;
         previous = here;
         here = next;
         squares++;
+        km += kilometers(byId.get(previous)!, byId.get(here)!);
         sea ||= seaLinks.has(`${previous}\n${here}`);
       }
       const key = [start.id, here].sort().join('\n');
-      found.set(key, { from: start.id, to: here, km: kilometers(start, byId.get(here)!), squares, sea });
+      found.set(key, { from: start.id, to: here, km, squares, sea });
     }
   }
   return [...found.values()];
 }
+
+/** 地図に描く陸地(world-atlas の 50m の版。画面の地図と同じデータ)。 */
+const LAND: Feature | FeatureCollection = (() => {
+  const atlas = JSON.parse(landAtlasJson) as Topology<{ land: GeometryCollection }>;
+  return feature(atlas, atlas.objects.land);
+})();
 
 describe('同梱の盤面データ', () => {
   const board = loadBundledBoard();
@@ -819,6 +836,31 @@ describe('同梱の盤面データ', () => {
       stations.flatMap((s) => (s.kind === 'station' ? s.properties.map((p) => p.industry) : [])),
     );
     expect([...used].sort()).toEqual([...INDUSTRIES].sort());
+  });
+
+  it('陸の路線のマスは、海の上にない(海峡を鉄道のトンネルや橋で渡る区間を除く)', () => {
+    // 英仏海峡トンネル(リール–ロンドン)と、グレートベルトの橋(ハンブルク–コペンハーゲン)。
+    const straits = ['lille-london-', 'hamburg-copenhagen-'];
+    const nextToSea = new Set(board.links.filter((l) => l.sea).flatMap((l) => [l.a, l.b]));
+    const atSea = board.squares
+      .filter((s) => s.kind !== 'station' && !nextToSea.has(s.id))
+      .filter((s) => !straits.some((prefix) => s.id.startsWith(prefix)))
+      .filter((s) => !geoContains(LAND, [s.lon, s.lat]))
+      .map((s) => `${s.id} (${s.lat.toFixed(2)}, ${s.lon.toFixed(2)})`);
+    expect(atSea).toEqual([]);
+  });
+
+  it('同じ線路を通る路線は、駅以外の分岐のマスで分かれる(ナルボンヌ、ペフリヴァンキョイ)', () => {
+    for (const id of ['narbonne', 'pehlivankoy']) {
+      const square = board.squares.find((s) => s.id === id);
+      expect(square?.kind, id).not.toBe('station');
+      expect(neighborsOf(board, id), id).toHaveLength(3);
+    }
+    // トゥールーズ–マルセイユとバルセロナ–マルセイユは、ナルボンヌからマルセイユまで同じマスを通る。
+    const connected = (a: string, b: string) =>
+      sections.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a));
+    expect(connected('toulouse', 'narbonne') && connected('barcelona', 'narbonne') && connected('narbonne', 'marseille')).toBe(true);
+    expect(connected('sofia', 'pehlivankoy') && connected('thessaloniki', 'pehlivankoy') && connected('pehlivankoy', 'istanbul')).toBe(true);
   });
 
   it('近い都市どうしは、マスを挟まずに隣り合う(ウィーンとブラチスラバ)', () => {
