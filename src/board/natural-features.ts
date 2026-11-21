@@ -216,6 +216,20 @@ export const BUNDLED_NATURAL_FEATURES: NaturalFeature[] = [
     label: [43.55, 10.9],
     line: [[43.87, 11.7], [43.5, 11.8], [43.77, 11.26], [43.72, 10.4], [43.68, 10.28]],
   },
+  {
+    kind: 'river',
+    nameKana: 'ダウガヴァ川',
+    nameEn: 'Daugava',
+    label: [56.35, 26.0],
+    line: [[56.85, 32.6], [55.19, 30.2], [55.49, 28.78], [55.87, 26.54], [56.65, 25.2], [57.05, 24.03]],
+  },
+  {
+    kind: 'river',
+    nameKana: 'ネマン川',
+    nameEn: 'Neman',
+    label: [55.2, 22.7],
+    line: [[53.6, 27.1], [53.68, 23.83], [54.9, 23.9], [55.08, 21.88], [55.3, 21.3]],
+  },
   // 海
   { kind: 'sea', nameKana: '大西洋', nameEn: 'Atlantic Ocean', label: [47.0, -14.0] },
   { kind: 'sea', nameKana: '北海', nameEn: 'North Sea', label: [56.0, 3.0] },
@@ -229,10 +243,15 @@ export const BUNDLED_NATURAL_FEATURES: NaturalFeature[] = [
   { kind: 'sea', nameKana: 'イオニア海', nameEn: 'Ionian Sea', label: [37.8, 18.5] },
   { kind: 'sea', nameKana: 'エーゲ海', nameEn: 'Aegean Sea', label: [38.8, 25.0] },
   { kind: 'sea', nameKana: '黒海', nameEn: 'Black Sea', label: [43.4, 34.0] },
+  { kind: 'sea', nameKana: 'ボスニア湾', nameEn: 'Gulf of Bothnia', label: [62.6, 19.8] },
+  { kind: 'sea', nameKana: 'フィンランド湾', nameEn: 'Gulf of Finland', label: [59.95, 27.0] },
+  { kind: 'sea', nameKana: 'リガ湾', nameEn: 'Gulf of Riga', label: [57.6, 23.4] },
   // 海峡
   { kind: 'strait', nameKana: 'ドーバー海峡', nameEn: 'Strait of Dover', label: [50.95, 1.45] },
   { kind: 'strait', nameKana: 'ジブラルタル海峡', nameEn: 'Strait of Gibraltar', label: [35.95, -5.6] },
   { kind: 'strait', nameKana: 'ボスポラス海峡', nameEn: 'Bosporus', label: [41.55, 29.1] },
   { kind: 'strait', nameKana: 'ダーダネルス海峡', nameEn: 'Dardanelles', label: [40.2, 26.4] },
   { kind: 'strait', nameKana: 'エーレスンド海峡', nameEn: 'Øresund', label: [56.35, 12.7] },
+  { kind: 'strait', nameKana: 'カテガット海峡', nameEn: 'Kattegat', label: [56.9, 11.4] },
+  { kind: 'strait', nameKana: 'スカゲラク海峡', nameEn: 'Skagerrak', label: [57.95, 9.0] },
 ];

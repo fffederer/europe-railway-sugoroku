@@ -18,7 +18,7 @@ import {
 import { validateBoard } from './validate';
 
 /**
- * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランド、ドイツ・アルプス・中欧、イベリア半島・イタリア・ギリシャと周辺の主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
+ * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランド、ドイツ・アルプス・中欧、イベリア半島・イタリア・ギリシャと周辺、北欧・バルト三国の主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
  * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に、ランダムイベントは events.ts に書く。
  * 区間の途中には、実際の主要な鉄道の経由地をたどった道のりに比例した数の駅以外のマスを、その線の上に等間隔で置く。
@@ -219,7 +219,11 @@ const STATIONS: StationDef[] = [
   { id: 'valletta', nameKana: 'バレッタ', nameEn: 'Valletta', country: 'MT', lat: 35.8989, lon: 14.5146, port: true },
   // 北欧とバルト三国
   { id: 'copenhagen', nameKana: 'コペンハーゲン', nameEn: 'Copenhagen', country: 'DK', lat: 55.6761, lon: 12.5683, port: true },
+  { id: 'aarhus', nameKana: 'オーフス', nameEn: 'Aarhus', country: 'DK', lat: 56.1629, lon: 10.2039 },
+  { id: 'odense', nameKana: 'オーデンセ', nameEn: 'Odense', country: 'DK', lat: 55.4038, lon: 10.4024 },
   { id: 'oslo', nameKana: 'オスロ', nameEn: 'Oslo', country: 'NO', lat: 59.9139, lon: 10.7522, port: true },
+  { id: 'bergen', nameKana: 'ベルゲン', nameEn: 'Bergen', country: 'NO', lat: 60.3913, lon: 5.3221 },
+  { id: 'trondheim', nameKana: 'トロンハイム', nameEn: 'Trondheim', country: 'NO', lat: 63.4305, lon: 10.3951 },
   {
     id: 'stockholm',
     nameKana: 'ストックホルム',
@@ -230,10 +234,26 @@ const STATIONS: StationDef[] = [
     port: true,
     cardShop: true,
   },
+  {
+    id: 'gothenburg',
+    nameKana: 'ヨーテボリ',
+    nameEn: 'Gothenburg',
+    country: 'SE',
+    lat: 57.7089,
+    lon: 11.9746,
+    cardShop: true,
+  },
+  { id: 'uppsala', nameKana: 'ウプサラ', nameEn: 'Uppsala', country: 'SE', lat: 59.8586, lon: 17.6389 },
+  { id: 'kiruna', nameKana: 'キルナ', nameEn: 'Kiruna', country: 'SE', lat: 67.8558, lon: 20.2253 },
   { id: 'helsinki', nameKana: 'ヘルシンキ', nameEn: 'Helsinki', country: 'FI', lat: 60.1699, lon: 24.9384, port: true },
+  { id: 'turku', nameKana: 'トゥルク', nameEn: 'Turku', country: 'FI', lat: 60.4518, lon: 22.2666, port: true },
+  { id: 'tampere', nameKana: 'タンペレ', nameEn: 'Tampere', country: 'FI', lat: 61.4978, lon: 23.761 },
+  { id: 'rovaniemi', nameKana: 'ロヴァニエミ', nameEn: 'Rovaniemi', country: 'FI', lat: 66.5039, lon: 25.7294 },
   { id: 'tallinn', nameKana: 'タリン', nameEn: 'Tallinn', country: 'EE', lat: 59.437, lon: 24.7536, port: true },
-  { id: 'riga', nameKana: 'リガ', nameEn: 'Riga', country: 'LV', lat: 56.9496, lon: 24.1052 },
+  { id: 'tartu', nameKana: 'タルトゥ', nameEn: 'Tartu', country: 'EE', lat: 58.378, lon: 26.729 },
+  { id: 'riga', nameKana: 'リガ', nameEn: 'Riga', country: 'LV', lat: 56.9496, lon: 24.1052, cardShop: true },
   { id: 'vilnius', nameKana: 'ビリニュス', nameEn: 'Vilnius', country: 'LT', lat: 54.6872, lon: 25.2797 },
+  { id: 'kaunas', nameKana: 'カウナス', nameEn: 'Kaunas', country: 'LT', lat: 54.8985, lon: 23.9036 },
   // 東ヨーロッパとロシア欧州部
   { id: 'minsk', nameKana: 'ミンスク', nameEn: 'Minsk', country: 'BY', lat: 53.9006, lon: 27.559 },
   { id: 'kyiv', nameKana: 'キーウ', nameEn: 'Kyiv', country: 'UA', lat: 50.4501, lon: 30.5234 },
@@ -281,6 +301,20 @@ const JUNCTIONS: JunctionDef[] = [
   { id: 'narbonne', lat: 43.184, lon: 3.004 },
   // ソフィアからの線路(エディルネ経由)と、テッサロニキからの線路(ウズンキョプリュ経由)が合わさり、イスタンブールへ向かう。
   { id: 'pehlivankoy', lat: 41.35, lon: 26.92 },
+  // ハンブルクからの線路が、オーフスへの線路と、オーデンセ(フュン島)への線路に分かれる。
+  { id: 'fredericia', lat: 55.57, lon: 9.68 },
+  // コペンハーゲンからエーレスンド橋で渡った線路が、ストックホルムへの線路(南部本線)と、ヨーテボリへの線路(西海岸線)に分かれる。
+  { id: 'lund', lat: 55.705, lon: 13.187 },
+  // ルンドからの線路(南部本線)と、ヨーテボリからの線路(西部本線)が合わさり、ストックホルムへ向かう。
+  { id: 'katrineholm', lat: 58.996, lon: 16.207 },
+  // ヨーテボリからの線路(西部本線)と、オスロからの線路(ヴェルムランド線)が合わさる。
+  { id: 'laxa', lat: 58.99, lon: 14.62 },
+  // ラクソーからの線路が、カトリーネホルムへの線路(西部本線)と、エーレブルーへの線路に分かれる。
+  { id: 'hallsberg', lat: 59.066, lon: 15.11 },
+  // タリンからの線路が、サンクトペテルブルクへの線路と、タルトゥへの線路に分かれる。
+  { id: 'tapa', lat: 59.26, lon: 25.96 },
+  // ビリニュスからの線路が、カウナスへの線路と、シャウレイを通ってリガへ向かう線路に分かれる。
+  { id: 'kaisiadorys', lat: 54.862, lon: 24.454 },
 ];
 
 const SECTIONS: SectionDef[] = [
@@ -355,12 +389,8 @@ const SECTIONS: SectionDef[] = [
   { from: 'cologne', to: 'frankfurt' },
   { from: 'cologne', to: 'hamburg' },
   { from: 'hamburg', to: 'berlin' },
-  // ハンブルクからコペンハーゲンへは、ユトランド半島を回り(フレンスブルク、コリング、フレゼリシア)、フュン島を通ってグレートベルトの橋で渡る。
-  {
-    from: 'hamburg',
-    to: 'copenhagen',
-    via: [[54.78, 9.44], [55.25, 9.3], [55.49, 9.47], [55.565, 9.75], [55.4, 10.39], [55.31, 10.79], [55.33, 11.14], [55.44, 11.79]],
-  },
+  // ハンブルクからは、ユトランド半島を北へ(フレンスブルク、コリング)進み、フレゼリシアで分かれる。
+  { from: 'hamburg', to: 'fredericia', via: [[54.78, 9.44], [55.25, 9.3], [55.49, 9.47]] },
   { from: 'frankfurt', to: 'berlin' },
   { from: 'frankfurt', to: 'stuttgart' },
   { from: 'stuttgart', to: 'munich' },
@@ -424,32 +454,105 @@ const SECTIONS: SectionDef[] = [
   { from: 'bucharest', to: 'kyiv' },
   { from: 'warsaw', to: 'kyiv' },
   { from: 'warsaw', to: 'minsk' },
-  { from: 'warsaw', to: 'vilnius' },
+  // ワルシャワからカウナスへは、ビャウィストク、エウク、スヴァウキ、マリヤンポレを通る。
+  { from: 'warsaw', to: 'kaunas', via: [[53.13, 23.16], [53.83, 22.36], [54.1, 22.93], [54.56, 23.35]] },
   { from: 'minsk', to: 'vilnius' },
   { from: 'minsk', to: 'kyiv' },
   { from: 'minsk', to: 'moscow' },
   { from: 'kyiv', to: 'moscow' },
   { from: 'moscow', to: 'saint-petersburg' },
-  // バルト三国と北欧
-  { from: 'vilnius', to: 'riga' },
-  { from: 'riga', to: 'tallinn' },
-  // タリンからサンクトペテルブルクへは、ラクヴェレとナルヴァを通る。
-  { from: 'tallinn', to: 'saint-petersburg', via: [[59.26, 25.96], [59.35, 26.36], [59.38, 28.19], [59.37, 28.61]] },
+  // バルト三国
+  { from: 'vilnius', to: 'kaisiadorys' },
+  { from: 'kaisiadorys', to: 'kaunas' },
+  // カイシャドリスからリガへは、ヨナヴァ、ケダイニャイ、ラドヴィリシュキス、シャウレイ、イェルガヴァを通る。
+  {
+    from: 'kaisiadorys',
+    to: 'riga',
+    via: [[55.08, 24.28], [55.29, 23.97], [55.81, 23.54], [55.93, 23.31], [56.65, 23.72]],
+  },
+  // リガからタルトゥへは、スィグルダ、ヴァルミエラ、ヴァルガを通る。
+  { from: 'riga', to: 'tartu', via: [[57.15, 24.85], [57.54, 25.43], [57.78, 26.05]] },
+  { from: 'tartu', to: 'tapa', via: [[58.75, 26.39]] },
+  { from: 'tallinn', to: 'tapa' },
+  // タパからサンクトペテルブルクへは、ラクヴェレとナルヴァを通る。
+  { from: 'tapa', to: 'saint-petersburg', via: [[59.35, 26.36], [59.38, 28.19], [59.37, 28.61]] },
   // サンクトペテルブルクからヘルシンキへは、ヴィボルグ、コウヴォラ、ラハティを通る。
   {
     from: 'saint-petersburg',
     to: 'helsinki',
     via: [[60.71, 28.75], [60.86, 28.31], [60.87, 26.7], [60.98, 25.66], [60.4, 25.1]],
   },
+  // フィンランド
+  // ヘルシンキからトゥルクへは、海沿いの線路でカルヤー、サロを通る。
+  { from: 'helsinki', to: 'turku', via: [[60.22, 24.6], [60.07, 23.66], [60.38, 23.13]] },
+  // ヘルシンキからタンペレへは、リーヒマキ、ハメーンリンナ、トイヤラを通る。
+  { from: 'helsinki', to: 'tampere', via: [[60.74, 24.77], [60.99, 24.46], [61.17, 23.87]] },
+  // タンペレからロヴァニエミへは、セイナヨキ、コッコラ、ユリヴィエスカ、オウル、ケミを通る。
+  { from: 'tampere', to: 'rovaniemi', via: [[62.79, 22.84], [63.84, 23.13], [64.07, 24.53], [65.01, 25.47], [65.32, 25.45], [65.66, 25.06], [65.75, 24.6]] },
+  // バルト海と北欧の航路
   { from: 'helsinki', to: 'tallinn', sea: true },
   { from: 'stockholm', to: 'helsinki', sea: true },
-  { from: 'copenhagen', to: 'oslo', sea: true },
-  { from: 'oslo', to: 'stockholm' },
-  // コペンハーゲンからストックホルムへは、エーレスンド橋で渡り、マルメ、ネシェー、リンシェーピングを通る。
+  { from: 'stockholm', to: 'turku', sea: true },
+  // コペンハーゲンからオスロへは、エーレスンド海峡を北へ抜け、カテガット海峡、スカゲラク海峡を通ってオスロフィヨルドに入る。
   {
     from: 'copenhagen',
-    to: 'stockholm',
-    via: [[55.605, 13.0], [56.16, 13.77], [56.9, 14.56], [57.65, 14.7], [58.41, 15.62], [58.59, 16.19], [59.0, 16.21], [59.2, 17.63]],
+    to: 'oslo',
+    sea: true,
+    via: [[56.05, 12.65], [56.4, 12.3], [57.2, 11.6], [58.0, 11.0], [58.9, 10.65], [59.4, 10.57], [59.68, 10.6]],
+  },
+  // デンマーク
+  { from: 'fredericia', to: 'aarhus', via: [[55.71, 9.54], [55.86, 9.85]] },
+  { from: 'fredericia', to: 'odense', via: [[55.5, 9.73]] },
+  // オーデンセからコペンハーゲンへは、ニューボーからグレートベルトの橋で渡り、コースーア、リングステズを通る。
+  { from: 'odense', to: 'copenhagen', via: [[55.31, 10.79], [55.33, 11.14], [55.44, 11.79]] },
+  // スウェーデン(コペンハーゲンからは、エーレスンド橋で渡る)
+  { from: 'copenhagen', to: 'lund', via: [[55.62, 12.65], [55.565, 12.9], [55.605, 13.0]] },
+  // ルンドからストックホルムへは、南部本線でヘスレホルム、アルヴェスタ、ネシェー、リンシェーピング、ノーショーピングを通る。
+  {
+    from: 'lund',
+    to: 'katrineholm',
+    via: [[56.16, 13.77], [56.9, 14.56], [57.65, 14.7], [58.41, 15.62], [58.59, 16.19]],
+  },
+  { from: 'katrineholm', to: 'stockholm', via: [[59.2, 17.63]] },
+  // ルンドからヨーテボリへは、西海岸線でランツクルーナ、ヘルシンボリ、ハルムスタード、ヴァールベリを通る。
+  {
+    from: 'lund',
+    to: 'gothenburg',
+    via: [[55.87, 12.83], [56.05, 12.7], [56.24, 12.86], [56.67, 12.86], [57.11, 12.25], [57.49, 12.08]],
+  },
+  // ヨーテボリからストックホルムへは、西部本線でアリングソース、シェーヴデを通り、ラクソーでオスロからの線路と合わさる。
+  { from: 'gothenburg', to: 'laxa', via: [[57.93, 12.53], [58.08, 13.02], [58.39, 13.85]] },
+  { from: 'laxa', to: 'hallsberg' },
+  { from: 'hallsberg', to: 'katrineholm' },
+  // ヨーテボリからオスロへは、トロルヘッタン、ハルデン、サルプスボリ、モスを通る。
+  {
+    from: 'gothenburg',
+    to: 'oslo',
+    via: [[58.28, 12.29], [58.9, 11.93], [59.12, 11.39], [59.28, 11.11], [59.43, 10.66], [59.72, 10.84]],
+  },
+  // オスロからストックホルムへは、コングスヴィンゲル、カールスタード、クリスティーネハムンを通り、ラクソーで西部本線と合わさる。
+  // ハルスベリからは、エーレブルー、アルボーガ、ヴェステロース、エンシェーピングを通る(西部本線のカトリーネホルム経由とは別の線路)。
+  { from: 'oslo', to: 'laxa', via: [[60.19, 12.0], [59.65, 12.59], [59.38, 13.5], [59.31, 14.11]] },
+  { from: 'hallsberg', to: 'stockholm', via: [[59.27, 15.21], [59.39, 15.84], [59.51, 16.0], [59.61, 16.55], [59.64, 17.08]] },
+  { from: 'stockholm', to: 'uppsala' },
+  // ウプサラからキルナへは、イェヴレ、オンゲ、ブレッケ、ヴェンネス、ボーデン、イェリヴァーレを通る(北部本線とマルム線)。
+  {
+    from: 'uppsala',
+    to: 'kiruna',
+    via: [[60.67, 17.14], [62.52, 15.66], [62.75, 15.42], [63.91, 19.75], [65.83, 21.69], [67.13, 20.66]],
+  },
+  // ノルウェー
+  // オスロからベルゲンへは、ドランメン、ヘーネフォス、ゴール、フィンセ、ヴォスを通る(ベルゲン線)。
+  {
+    from: 'oslo',
+    to: 'bergen',
+    via: [[59.74, 10.2], [60.17, 10.26], [60.7, 8.94], [60.6, 7.5], [60.63, 6.42]],
+  },
+  // オスロからトロンハイムへは、ハーマル、リレハンメル、ドンボス、オップダールを通る(ドブレ線)。
+  {
+    from: 'oslo',
+    to: 'trondheim',
+    via: [[60.79, 11.07], [61.12, 10.47], [62.07, 9.12], [62.59, 9.69], [63.04, 10.29]],
   },
 ];
 
