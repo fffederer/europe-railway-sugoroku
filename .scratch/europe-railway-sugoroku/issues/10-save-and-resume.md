@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] 毎月の終わりに自動保存される
 - [x] 3つの保存枠があり、各枠の概要(年月、社長名など)が開始画面に表示される
