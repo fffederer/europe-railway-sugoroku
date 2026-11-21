@@ -1,4 +1,5 @@
-# master に push すると、テストとビルドを通したうえで dist/ を GitHub Pages に配置する。
+# master に push すると、テストとビルドを走らせ、通ったら dist/ を GitHub Pages に配置する。
+# リポジトリが private のあいだ(Pages を使えない)は、テストとビルドだけを行い、配置はしない。
 # 手動で配置し直すときは、GitHub の Actions 画面から「Run workflow」を押す。
 name: Deploy to GitHub Pages
 
@@ -35,6 +36,7 @@ jobs:
           path: dist
 
   deploy:
+    if: ${{ !github.event.repository.private }}
     needs: build
     runs-on: ubuntu-latest
     environment:
