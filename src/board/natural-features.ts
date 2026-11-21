@@ -104,6 +104,16 @@ export const BUNDLED_NATURAL_FEATURES: NaturalFeature[] = [
   },
   {
     kind: 'river',
+    nameKana: 'オーデル川',
+    nameEn: 'Oder',
+    label: [52.0, 15.3],
+    line: [
+      [49.61, 17.52], [49.84, 18.29], [50.67, 17.93], [51.11, 17.03], [51.66, 16.08], [52.35, 14.55],
+      [53.43, 14.55], [53.75, 14.3],
+    ],
+  },
+  {
+    kind: 'river',
     nameKana: 'セーヌ川',
     nameEn: 'Seine',
     label: [49.25, 1.2],

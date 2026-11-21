@@ -43,3 +43,4 @@
 - [08: 約40駅の解説とクイズ](data-review/08-station-info-and-quiz.md)
 - [17: ランダムイベント](data-review/17-random-events.md)
 - [22: フランス・ベネルクス・イギリス・アイルランドの駅](data-review/22-france-benelux-british-isles.md)
+- [23: ドイツ・スイス・オーストリア・リヒテンシュタイン・中欧の駅](data-review/23-germany-alps-central.md)

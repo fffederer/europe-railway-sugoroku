@@ -18,7 +18,7 @@ import {
 import { validateBoard } from './validate';
 
 /**
- * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランドの主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
+ * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランドと、ドイツ・アルプス・中欧の主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
  * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に、ランダムイベントは events.ts に書く。
  * 区間の途中には、駅の間の実際の距離に比例した数の駅以外のマスを、等間隔で置く。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
@@ -108,6 +108,18 @@ const STATIONS: StationDef[] = [
   // 中央ヨーロッパ
   { id: 'berlin', nameKana: 'ベルリン', nameEn: 'Berlin', country: 'DE', lat: 52.52, lon: 13.405 },
   {
+    id: 'hamburg',
+    nameKana: 'ハンブルク',
+    nameEn: 'Hamburg',
+    country: 'DE',
+    lat: 53.5511,
+    lon: 9.9937,
+    cardShop: true,
+  },
+  { id: 'cologne', nameKana: 'ケルン', nameEn: 'Cologne', country: 'DE', lat: 50.9375, lon: 6.9603 },
+  { id: 'stuttgart', nameKana: 'シュトゥットガルト', nameEn: 'Stuttgart', country: 'DE', lat: 48.7758, lon: 9.1829 },
+  { id: 'dresden', nameKana: 'ドレスデン', nameEn: 'Dresden', country: 'DE', lat: 51.0504, lon: 13.7373 },
+  {
     id: 'frankfurt',
     nameKana: 'フランクフルト',
     nameEn: 'Frankfurt',
@@ -118,6 +130,19 @@ const STATIONS: StationDef[] = [
   },
   { id: 'munich', nameKana: 'ミュンヘン', nameEn: 'Munich', country: 'DE', lat: 48.1351, lon: 11.582 },
   { id: 'zurich', nameKana: 'チューリッヒ', nameEn: 'Zurich', country: 'CH', lat: 47.3769, lon: 8.5417 },
+  { id: 'bern', nameKana: 'ベルン', nameEn: 'Bern', country: 'CH', lat: 46.948, lon: 7.4474 },
+  {
+    id: 'geneva',
+    nameKana: 'ジュネーヴ',
+    nameEn: 'Geneva',
+    country: 'CH',
+    lat: 46.2044,
+    lon: 6.1432,
+    cardShop: true,
+  },
+  { id: 'vaduz', nameKana: 'ファドゥーツ', nameEn: 'Vaduz', country: 'LI', lat: 47.141, lon: 9.5209 },
+  { id: 'innsbruck', nameKana: 'インスブルック', nameEn: 'Innsbruck', country: 'AT', lat: 47.2692, lon: 11.4041 },
+  { id: 'salzburg', nameKana: 'ザルツブルク', nameEn: 'Salzburg', country: 'AT', lat: 47.8095, lon: 13.055 },
   {
     id: 'vienna',
     nameKana: 'ウィーン',
@@ -128,6 +153,7 @@ const STATIONS: StationDef[] = [
     cardShop: true,
   },
   { id: 'prague', nameKana: 'プラハ', nameEn: 'Prague', country: 'CZ', lat: 50.0755, lon: 14.4378 },
+  { id: 'brno', nameKana: 'ブルノ', nameEn: 'Brno', country: 'CZ', lat: 49.1951, lon: 16.6068 },
   { id: 'bratislava', nameKana: 'ブラチスラバ', nameEn: 'Bratislava', country: 'SK', lat: 48.1486, lon: 17.1077 },
   { id: 'budapest', nameKana: 'ブダペスト', nameEn: 'Budapest', country: 'HU', lat: 47.4979, lon: 19.0402 },
   {
@@ -139,6 +165,8 @@ const STATIONS: StationDef[] = [
     lon: 21.0122,
     cardShop: true,
   },
+  { id: 'krakow', nameKana: 'クラクフ', nameEn: 'Kraków', country: 'PL', lat: 50.0647, lon: 19.945 },
+  { id: 'gdansk', nameKana: 'グダニスク', nameEn: 'Gdańsk', country: 'PL', lat: 54.352, lon: 18.6466 },
   // イタリアとマルタ
   {
     id: 'milan',
@@ -224,7 +252,8 @@ const SECTIONS: SectionDef[] = [
   { from: 'rotterdam', to: 'amsterdam' },
   { from: 'brussels', to: 'luxembourg' },
   { from: 'luxembourg', to: 'frankfurt' },
-  { from: 'amsterdam', to: 'berlin' },
+  { from: 'amsterdam', to: 'cologne' },
+  { from: 'brussels', to: 'cologne' },
   // イギリス(ロンドンへは、英仏海峡トンネルを通ってリールから渡る)
   { from: 'lille', to: 'london' },
   { from: 'london', to: 'cardiff' },
@@ -244,19 +273,39 @@ const SECTIONS: SectionDef[] = [
   { from: 'marseille', to: 'barcelona' },
   { from: 'barcelona', to: 'madrid' },
   { from: 'madrid', to: 'lisbon' },
-  // ドイツ・アルプス
+  // ドイツ
+  { from: 'cologne', to: 'frankfurt' },
+  { from: 'cologne', to: 'hamburg' },
+  { from: 'hamburg', to: 'berlin' },
+  // ハンブルクからコペンハーゲンへは、ユトランド半島を回る。
+  { from: 'hamburg', to: 'copenhagen' },
   { from: 'frankfurt', to: 'berlin' },
-  { from: 'frankfurt', to: 'munich' },
-  { from: 'frankfurt', to: 'zurich' },
-  { from: 'munich', to: 'zurich' },
+  { from: 'frankfurt', to: 'stuttgart' },
+  { from: 'stuttgart', to: 'munich' },
+  { from: 'berlin', to: 'dresden' },
+  { from: 'dresden', to: 'prague' },
+  // スイス・リヒテンシュタイン・オーストリア
+  { from: 'lyon', to: 'geneva' },
+  { from: 'geneva', to: 'bern' },
+  { from: 'bern', to: 'zurich' },
   { from: 'zurich', to: 'milan' },
-  { from: 'munich', to: 'vienna' },
+  { from: 'zurich', to: 'vaduz' },
+  // ファドゥーツからインスブルックへは、アールベルクのトンネルでアルプスを越える。
+  { from: 'vaduz', to: 'innsbruck' },
+  { from: 'innsbruck', to: 'munich' },
+  { from: 'innsbruck', to: 'salzburg' },
+  { from: 'munich', to: 'salzburg' },
+  { from: 'salzburg', to: 'vienna' },
+  // チェコ・スロバキア・ハンガリー・ポーランド
   { from: 'munich', to: 'prague' },
-  { from: 'berlin', to: 'prague' },
-  { from: 'prague', to: 'vienna' },
+  { from: 'prague', to: 'brno' },
+  { from: 'brno', to: 'vienna' },
   { from: 'vienna', to: 'bratislava' },
   { from: 'bratislava', to: 'budapest' },
   { from: 'berlin', to: 'warsaw' },
+  { from: 'gdansk', to: 'warsaw' },
+  { from: 'warsaw', to: 'krakow' },
+  { from: 'krakow', to: 'brno' },
   // イタリア
   { from: 'milan', to: 'rome' },
   { from: 'rome', to: 'naples' },
@@ -292,7 +341,6 @@ const SECTIONS: SectionDef[] = [
   { from: 'copenhagen', to: 'oslo', sea: true },
   { from: 'oslo', to: 'stockholm' },
   { from: 'copenhagen', to: 'stockholm' },
-  { from: 'berlin', to: 'copenhagen' },
 ];
 
 /** 万円で書いた金額の並びを、円に直す。 */

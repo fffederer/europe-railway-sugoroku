@@ -582,7 +582,7 @@ describe('同梱の盤面データ', () => {
     const named = (kind: string) =>
       BUNDLED_NATURAL_FEATURES.filter((f) => f.kind === kind).map((f) => f.nameKana);
     expect(named('mountains')).toEqual(expect.arrayContaining(['アルプス山脈', 'ピレネー山脈', 'カルパティア山脈']));
-    expect(named('river')).toEqual(expect.arrayContaining(['ライン川', 'ドナウ川', 'セーヌ川', 'ガロンヌ川']));
+    expect(named('river')).toEqual(expect.arrayContaining(['ライン川', 'ドナウ川', 'セーヌ川', 'ガロンヌ川', 'オーデル川']));
     expect(named('sea')).toEqual(expect.arrayContaining(['地中海', '北海', 'バルト海', '黒海']));
     expect(named('strait')).toEqual(expect.arrayContaining(['ドーバー海峡', 'ボスポラス海峡', 'ジブラルタル海峡']));
     for (const feature of BUNDLED_NATURAL_FEATURES) {
@@ -604,11 +604,11 @@ describe('同梱の盤面データ', () => {
     expect(start).toMatchObject({ nameKana: 'パリ', nameEn: 'Paris' });
   });
 
-  it('駅は約55で、総マス数は約240(約40駅で約200、約300駅で約800の間を、駅の数に比例させた目安)', () => {
-    expect(stations.length).toBeGreaterThanOrEqual(50);
-    expect(stations.length).toBeLessThanOrEqual(60);
-    expect(board.squares.length).toBeGreaterThanOrEqual(220);
-    expect(board.squares.length).toBeLessThanOrEqual(260);
+  it('駅は約68で、総マス数は約270(約40駅で約200、約300駅で約800の間を、駅の数に比例させた目安)', () => {
+    expect(stations.length).toBeGreaterThanOrEqual(63);
+    expect(stations.length).toBeLessThanOrEqual(73);
+    expect(board.squares.length).toBeGreaterThanOrEqual(250);
+    expect(board.squares.length).toBeLessThanOrEqual(290);
   });
 
   it('フランス・ベネルクス・イギリス・アイルランドに、主要都市の駅が約20ある', () => {
@@ -624,6 +624,35 @@ describe('同梱の盤面データ', () => {
         'コーク',
       ]),
     );
+  });
+
+  it('ドイツ・スイス・オーストリア・リヒテンシュタイン・中欧に、主要都市の駅が約20ある', () => {
+    const region = ['DE', 'CH', 'AT', 'LI', 'CZ', 'SK', 'HU', 'PL'];
+    const inRegion = stations.filter((s) => s.kind === 'station' && region.includes(s.country ?? ''));
+    expect(inRegion.length).toBeGreaterThanOrEqual(18);
+    expect(inRegion.length).toBeLessThanOrEqual(22);
+    expect(inRegion.map((s) => (s.kind === 'station' ? s.nameKana : ''))).toEqual(
+      expect.arrayContaining([
+        'ハンブルク', 'ケルン', 'シュトゥットガルト', 'ドレスデン',
+        'ジュネーヴ', 'ベルン', 'ファドゥーツ', 'ザルツブルク', 'インスブルック',
+        'ブルノ', 'クラクフ', 'グダニスク',
+      ]),
+    );
+    // 国の単位で追加するので、この地域のどの国にも駅がある。
+    for (const country of region) {
+      expect(inRegion.some((s) => s.kind === 'station' && s.country === country), country).toBe(true);
+    }
+  });
+
+  it('中欧の路線は主要都市を経由する(ベルリン–プラハはドレスデン、プラハ–ウィーンはブルノ、ミュンヘン–ウィーンはザルツブルク経由)', () => {
+    const connected = (a: string, b: string) =>
+      sections.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a));
+    expect(connected('berlin', 'prague')).toBe(false);
+    expect(connected('berlin', 'dresden') && connected('dresden', 'prague')).toBe(true);
+    expect(connected('prague', 'vienna')).toBe(false);
+    expect(connected('prague', 'brno') && connected('brno', 'vienna')).toBe(true);
+    expect(connected('munich', 'vienna')).toBe(false);
+    expect(connected('munich', 'salzburg') && connected('salzburg', 'vienna')).toBe(true);
   });
 
   it('アイルランド島の駅(ベルファストを含む)へは、グレートブリテン島から航路でだけ渡れる', () => {
