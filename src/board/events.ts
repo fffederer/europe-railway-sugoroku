@@ -10,7 +10,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
   {
     id: 'alpine-snow',
     name: 'アルプスの大雪',
-    description: 'アルプスに大雪が降り、峠を越える区間(チューリッヒ–ミラノ、リヨン–ミラノ、ファドゥーツ–インスブルック、ウィーン–リュブリャナ)が今月は通れません。',
+    description: 'アルプスに大雪が降り、峠を越える区間(チューリッヒ–ミラノ、リヨン–トリノ、ファドゥーツ–インスブルック、ウィーン–リュブリャナ)が今月は通れません。',
     lesson: 'アルプス山脈は冬に雪が深く、高い峠の多くは10月から4月まで閉ざされる。そのため峠の下に長い鉄道トンネルが掘られた。',
     months: [12, 1, 2],
     chance: 0.3,
@@ -18,7 +18,7 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
       kind: 'closeSections',
       sections: [
         { from: 'zurich', to: 'milan' },
-        { from: 'lyon', to: 'milan' },
+        { from: 'lyon', to: 'turin' },
         { from: 'vaduz', to: 'innsbruck' },
         { from: 'vienna', to: 'ljubljana' },
       ],

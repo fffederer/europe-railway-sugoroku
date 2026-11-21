@@ -18,7 +18,7 @@ import {
 import { validateBoard } from './validate';
 
 /**
- * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランドと、ドイツ・アルプス・中欧の主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
+ * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランド、ドイツ・アルプス・中欧、イベリア半島・イタリア・ギリシャと周辺の主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
  * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に、ランダムイベントは events.ts に書く。
  * 区間の途中には、駅の間の実際の距離に比例した数の駅以外のマスを、等間隔で置く。マスの種類は盤面全体で決まった割合になるよう順に割り当てる。
@@ -104,7 +104,27 @@ const STATIONS: StationDef[] = [
     cardShop: true,
   },
   { id: 'barcelona', nameKana: 'バルセロナ', nameEn: 'Barcelona', country: 'ES', lat: 41.3874, lon: 2.1686 },
+  {
+    id: 'seville',
+    nameKana: 'セビリア',
+    nameEn: 'Seville',
+    country: 'ES',
+    lat: 37.3891,
+    lon: -5.9845,
+    cardShop: true,
+  },
+  { id: 'valencia', nameKana: 'バレンシア', nameEn: 'Valencia', country: 'ES', lat: 39.4699, lon: -0.3763 },
+  { id: 'bilbao', nameKana: 'ビルバオ', nameEn: 'Bilbao', country: 'ES', lat: 43.263, lon: -2.935 },
   { id: 'lisbon', nameKana: 'リスボン', nameEn: 'Lisbon', country: 'PT', lat: 38.7223, lon: -9.1393 },
+  { id: 'porto', nameKana: 'ポルト', nameEn: 'Porto', country: 'PT', lat: 41.1579, lon: -8.6291 },
+  {
+    id: 'andorra-la-vella',
+    nameKana: 'アンドラ・ラ・ベリャ',
+    nameEn: 'Andorra la Vella',
+    country: 'AD',
+    lat: 42.5063,
+    lon: 1.5218,
+  },
   // 中央ヨーロッパ
   { id: 'berlin', nameKana: 'ベルリン', nameEn: 'Berlin', country: 'DE', lat: 52.52, lon: 13.405 },
   {
@@ -167,7 +187,7 @@ const STATIONS: StationDef[] = [
   },
   { id: 'krakow', nameKana: 'クラクフ', nameEn: 'Kraków', country: 'PL', lat: 50.0647, lon: 19.945 },
   { id: 'gdansk', nameKana: 'グダニスク', nameEn: 'Gdańsk', country: 'PL', lat: 54.352, lon: 18.6466 },
-  // イタリアとマルタ
+  // イタリア・サンマリノ・マルタ
   {
     id: 'milan',
     nameKana: 'ミラノ',
@@ -177,8 +197,14 @@ const STATIONS: StationDef[] = [
     lon: 9.19,
     cardShop: true,
   },
+  { id: 'turin', nameKana: 'トリノ', nameEn: 'Turin', country: 'IT', lat: 45.0703, lon: 7.6869 },
+  { id: 'venice', nameKana: 'ヴェネツィア', nameEn: 'Venice', country: 'IT', lat: 45.4408, lon: 12.3155 },
+  { id: 'bologna', nameKana: 'ボローニャ', nameEn: 'Bologna', country: 'IT', lat: 44.4949, lon: 11.3426 },
+  { id: 'florence', nameKana: 'フィレンツェ', nameEn: 'Florence', country: 'IT', lat: 43.7696, lon: 11.2558 },
+  { id: 'san-marino', nameKana: 'サンマリノ', nameEn: 'San Marino', country: 'SM', lat: 43.9356, lon: 12.4473 },
   { id: 'rome', nameKana: 'ローマ', nameEn: 'Rome', country: 'IT', lat: 41.9028, lon: 12.4964 },
   { id: 'naples', nameKana: 'ナポリ', nameEn: 'Naples', country: 'IT', lat: 40.8518, lon: 14.2681, port: true },
+  { id: 'palermo', nameKana: 'パレルモ', nameEn: 'Palermo', country: 'IT', lat: 38.1157, lon: 13.3615, port: true },
   { id: 'valletta', nameKana: 'バレッタ', nameEn: 'Valletta', country: 'MT', lat: 35.8989, lon: 14.5146, port: true },
   // 北欧とバルト三国
   { id: 'copenhagen', nameKana: 'コペンハーゲン', nameEn: 'Copenhagen', country: 'DK', lat: 55.6761, lon: 12.5683, port: true },
@@ -223,7 +249,19 @@ const STATIONS: StationDef[] = [
   { id: 'belgrade', nameKana: 'ベオグラード', nameEn: 'Belgrade', country: 'RS', lat: 44.7866, lon: 20.4489 },
   { id: 'sofia', nameKana: 'ソフィア', nameEn: 'Sofia', country: 'BG', lat: 42.6977, lon: 23.3219 },
   { id: 'bucharest', nameKana: 'ブカレスト', nameEn: 'Bucharest', country: 'RO', lat: 44.4268, lon: 26.1025 },
-  { id: 'athens', nameKana: 'アテネ', nameEn: 'Athens', country: 'GR', lat: 37.9838, lon: 23.7275 },
+  { id: 'thessaloniki', nameKana: 'テッサロニキ', nameEn: 'Thessaloniki', country: 'GR', lat: 40.6401, lon: 22.9444 },
+  {
+    id: 'athens',
+    nameKana: 'アテネ',
+    nameEn: 'Athens',
+    country: 'GR',
+    lat: 37.9838,
+    lon: 23.7275,
+    port: true,
+    cardShop: true,
+  },
+  // キプロスへは、アテネ(ピレウス港)から航路で渡る。ニコシアは内陸にあるが、キプロスの玄関口として航路の発着駅にする。
+  { id: 'nicosia', nameKana: 'ニコシア', nameEn: 'Nicosia', country: 'CY', lat: 35.1856, lon: 33.3823, port: true },
   { id: 'istanbul', nameKana: 'イスタンブール', nameEn: 'Istanbul', country: 'TR', lat: 41.0082, lon: 28.9784 },
 ];
 
@@ -238,8 +276,8 @@ const SECTIONS: SectionDef[] = [
   { from: 'toulouse', to: 'marseille' },
   { from: 'lyon', to: 'marseille' },
   { from: 'lyon', to: 'strasbourg' },
-  // リヨンからミラノへは、アルプスをフレジュスのトンネルで越える。
-  { from: 'lyon', to: 'milan' },
+  // リヨンからトリノへは、アルプスをフレジュスのトンネルで越える。
+  { from: 'lyon', to: 'turin' },
   { from: 'marseille', to: 'nice' },
   // ニースからミラノへは、ジェノヴァ回りの海沿いの路線。
   { from: 'nice', to: 'milan' },
@@ -268,11 +306,26 @@ const SECTIONS: SectionDef[] = [
   { from: 'dublin', to: 'cork' },
   // 島国への航路
   { from: 'copenhagen', to: 'reykjavik', sea: true },
-  { from: 'naples', to: 'valletta', sea: true },
+  // パレルモ–バレッタとアテネ–ニコシアは、定期の旅客航路ではないが、マルタとキプロスへ渡る航路として置く。
+  { from: 'naples', to: 'palermo', sea: true },
+  { from: 'palermo', to: 'valletta', sea: true },
+  { from: 'athens', to: 'nicosia', sea: true },
   // イベリア半島
   { from: 'marseille', to: 'barcelona' },
   { from: 'barcelona', to: 'madrid' },
   { from: 'madrid', to: 'lisbon' },
+  { from: 'lisbon', to: 'porto' },
+  // リスボンからセビリアへは、直通の鉄道はないが、アルガルヴェ地方を回る道として結ぶ。
+  { from: 'lisbon', to: 'seville' },
+  { from: 'madrid', to: 'seville' },
+  { from: 'madrid', to: 'valencia' },
+  { from: 'valencia', to: 'barcelona' },
+  { from: 'madrid', to: 'bilbao' },
+  // ビルバオからボルドーへは、ピレネー山脈の西の端の、大西洋沿いを通る。
+  { from: 'bilbao', to: 'bordeaux' },
+  // アンドラには鉄道がないが、ピレネー山脈を越える道でバルセロナとトゥールーズを結ぶ。
+  { from: 'barcelona', to: 'andorra-la-vella' },
+  { from: 'andorra-la-vella', to: 'toulouse' },
   // ドイツ
   { from: 'cologne', to: 'frankfurt' },
   { from: 'cologne', to: 'hamburg' },
@@ -307,9 +360,16 @@ const SECTIONS: SectionDef[] = [
   { from: 'warsaw', to: 'krakow' },
   { from: 'krakow', to: 'brno' },
   // イタリア
-  { from: 'milan', to: 'rome' },
+  { from: 'turin', to: 'milan' },
+  { from: 'milan', to: 'venice' },
+  { from: 'milan', to: 'bologna' },
+  { from: 'venice', to: 'bologna' },
+  { from: 'bologna', to: 'florence' },
+  // サンマリノには鉄道がない(リミニからの鉄道は1944年に廃止された)が、リミニ経由の道としてボローニャと結ぶ。
+  { from: 'bologna', to: 'san-marino' },
+  { from: 'florence', to: 'rome' },
   { from: 'rome', to: 'naples' },
-  { from: 'milan', to: 'ljubljana' },
+  { from: 'venice', to: 'ljubljana' },
   // バルカン半島
   { from: 'vienna', to: 'ljubljana' },
   { from: 'ljubljana', to: 'zagreb' },
@@ -319,7 +379,9 @@ const SECTIONS: SectionDef[] = [
   { from: 'belgrade', to: 'sofia' },
   { from: 'belgrade', to: 'bucharest' },
   { from: 'sofia', to: 'bucharest' },
-  { from: 'sofia', to: 'athens' },
+  { from: 'sofia', to: 'thessaloniki' },
+  { from: 'thessaloniki', to: 'athens' },
+  { from: 'thessaloniki', to: 'istanbul' },
   { from: 'sofia', to: 'istanbul' },
   // 東ヨーロッパとロシア欧州部
   { from: 'bucharest', to: 'kyiv' },

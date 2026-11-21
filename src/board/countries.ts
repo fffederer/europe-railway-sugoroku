@@ -6,11 +6,13 @@
 export type Country = { nameKana: string; flag: string };
 
 const NAMES = {
+  AD: 'アンドラ',
   AT: 'オーストリア',
   BE: 'ベルギー',
   BG: 'ブルガリア',
   BY: 'ベラルーシ',
   CH: 'スイス',
+  CY: 'キプロス',
   CZ: 'チェコ',
   DE: 'ドイツ',
   DK: 'デンマーク',
@@ -40,6 +42,7 @@ const NAMES = {
   SE: 'スウェーデン',
   SI: 'スロベニア',
   SK: 'スロバキア',
+  SM: 'サンマリノ',
   TR: 'トルコ',
   UA: 'ウクライナ',
 } as const satisfies Record<string, string>;

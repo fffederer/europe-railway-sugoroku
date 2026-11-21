@@ -195,6 +195,27 @@ export const BUNDLED_NATURAL_FEATURES: NaturalFeature[] = [
     label: [42.7, 12.0],
     line: [[43.78, 12.03], [43.1, 12.4], [42.46, 12.39], [41.9, 12.48], [41.74, 12.24]],
   },
+  {
+    kind: 'river',
+    nameKana: 'ドウロ川',
+    nameEn: 'Douro',
+    label: [41.75, -5.4],
+    line: [[41.95, -2.93], [41.77, -2.47], [41.67, -3.69], [41.52, -5.0], [41.5, -5.75], [41.03, -6.9], [41.14, -8.66]],
+  },
+  {
+    kind: 'river',
+    nameKana: 'グアダルキビル川',
+    nameEn: 'Guadalquivir',
+    label: [37.75, -4.6],
+    line: [[37.95, -2.95], [38.04, -4.05], [37.88, -4.78], [37.38, -5.99], [36.79, -6.36]],
+  },
+  {
+    kind: 'river',
+    nameKana: 'アルノ川',
+    nameEn: 'Arno',
+    label: [43.55, 10.9],
+    line: [[43.87, 11.7], [43.5, 11.8], [43.77, 11.26], [43.72, 10.4], [43.68, 10.28]],
+  },
   // 海
   { kind: 'sea', nameKana: '大西洋', nameEn: 'Atlantic Ocean', label: [47.0, -14.0] },
   { kind: 'sea', nameKana: '北海', nameEn: 'North Sea', label: [56.0, 3.0] },
