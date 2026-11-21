@@ -603,6 +603,8 @@ describe('同梱の盤面データ', () => {
     expect(named('sea')).toEqual(expect.arrayContaining(['地中海', '北海', 'バルト海', '黒海']));
     expect(named('river')).toEqual(expect.arrayContaining(['ダウガヴァ川', 'ネマン川']));
     expect(named('sea')).toEqual(expect.arrayContaining(['ボスニア湾', 'フィンランド湾', 'リガ湾']));
+    expect(named('river')).toEqual(expect.arrayContaining(['ドニエストル川', 'ヴァルダル川']));
+    expect(named('sea')).toEqual(expect.arrayContaining(['アゾフ海']));
     expect(named('strait')).toEqual(expect.arrayContaining(['ドーバー海峡', 'ボスポラス海峡', 'ジブラルタル海峡', 'スカゲラク海峡', 'カテガット海峡']));
     for (const feature of BUNDLED_NATURAL_FEATURES) {
       expect(feature.nameEn, feature.nameKana).not.toBe('');
@@ -623,11 +625,11 @@ describe('同梱の盤面データ', () => {
     expect(start).toMatchObject({ nameKana: 'パリ', nameEn: 'Paris' });
   });
 
-  it('駅は約93で、総マス数は約380(約40駅で約200、約300駅で約800の間を、駅の数に比例させた目安より多め)', () => {
-    expect(stations.length).toBeGreaterThanOrEqual(88);
-    expect(stations.length).toBeLessThanOrEqual(98);
-    expect(board.squares.length).toBeGreaterThanOrEqual(360);
-    expect(board.squares.length).toBeLessThanOrEqual(400);
+  it('駅は約105で、総マス数は約440(約40駅で約200、約300駅で約800の間を、駅の数に比例させた目安より多め)', () => {
+    expect(stations.length).toBeGreaterThanOrEqual(100);
+    expect(stations.length).toBeLessThanOrEqual(110);
+    expect(board.squares.length).toBeGreaterThanOrEqual(420);
+    expect(board.squares.length).toBeLessThanOrEqual(460);
   });
 
   it('フランス・ベネルクス・イギリス・アイルランドに、主要都市の駅が約20ある', () => {
@@ -734,6 +736,36 @@ describe('同梱の盤面データ', () => {
     expect(connected('copenhagen', 'stockholm')).toBe(false);
   });
 
+  it('東欧・バルカン・ロシア欧州部・イスタンブールに、主要都市の駅が約20ある', () => {
+    const region = ['SI', 'HR', 'BA', 'RS', 'ME', 'AL', 'MK', 'BG', 'RO', 'MD', 'UA', 'BY', 'RU', 'TR'];
+    const inRegion = stations.filter((s) => s.kind === 'station' && region.includes(s.country ?? ''));
+    expect(inRegion.length).toBeGreaterThanOrEqual(18);
+    expect(inRegion.length).toBeLessThanOrEqual(22);
+    expect(inRegion.map((s) => (s.kind === 'station' ? s.nameKana : ''))).toEqual(
+      expect.arrayContaining([
+        'スプリト', 'サラエボ', 'ポドゴリツァ', 'ティラナ', 'スコピエ',
+        'プロヴディフ', 'ヴァルナ', 'クルジュ=ナポカ', 'キシナウ',
+        'リヴィウ', 'オデーサ', 'カザン',
+      ]),
+    );
+    // 国の単位で追加するので、この地域のどの国にも駅がある。
+    for (const country of region) {
+      expect(inRegion.some((s) => s.kind === 'station' && s.country === country), country).toBe(true);
+    }
+  });
+
+  it('東欧・バルカンの路線は主要都市を経由する(ソフィア–イスタンブールはプロヴディフ、ブカレスト–キーウはキシナウとオデーサ、クラクフ–キーウはリヴィウ経由)', () => {
+    const connected = (a: string, b: string) =>
+      sections.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a));
+    expect(connected('sofia', 'pehlivankoy')).toBe(false);
+    expect(connected('sofia', 'plovdiv') && connected('plovdiv', 'pehlivankoy')).toBe(true);
+    expect(connected('bucharest', 'kyiv')).toBe(false);
+    expect(connected('ploiesti', 'chisinau') && connected('chisinau', 'rozdilna') && connected('rozdilna', 'odesa')).toBe(true);
+    expect(connected('krakow', 'lviv') && connected('lviv', 'zhmerynka') && connected('zhmerynka', 'kyiv')).toBe(true);
+    expect(connected('belgrade', 'sofia')).toBe(false);
+    expect(connected('sofia', 'bucharest')).toBe(false);
+  });
+
   it('シチリア島(パレルモ)とキプロス島(ニコシア)へは、航路でだけ渡れる', () => {
     const land: Board = { ...board, links: board.links.filter((link) => !link.sea) };
     const reachable = squaresWithin(land, board.startStationId, Infinity);
@@ -773,7 +805,7 @@ describe('同梱の盤面データ', () => {
       'マドリード', 'リスボン', 'ベルリン', 'ウィーン', 'プラハ', 'ブラチスラバ', 'ブダペスト', 'ワルシャワ',
       'ローマ', 'バレッタ', 'コペンハーゲン', 'オスロ', 'ストックホルム', 'ヘルシンキ', 'タリン', 'リガ',
       'ビリニュス', 'ミンスク', 'キーウ', 'モスクワ', 'リュブリャナ', 'ザグレブ', 'ベオグラード', 'ソフィア',
-      'ブカレスト', 'アテネ',
+      'ブカレスト', 'アテネ', 'サラエボ', 'ポドゴリツァ', 'スコピエ', 'ティラナ', 'キシナウ',
     ];
     const names = stations.map((s) => (s.kind === 'station' ? s.nameKana : ''));
     expect(names).toEqual(expect.arrayContaining(capitals));
@@ -884,7 +916,10 @@ describe('同梱の盤面データ', () => {
   });
 
   it('同じ線路を通る路線は、駅以外の分岐のマスで分かれる(ナルボンヌ、ペフリヴァンキョイなど)', () => {
-    for (const id of ['narbonne', 'pehlivankoy', 'fredericia', 'lund', 'laxa', 'hallsberg', 'katrineholm', 'tapa', 'kaisiadorys', 'boden', 'kemi']) {
+    for (const id of [
+      'narbonne', 'pehlivankoy', 'fredericia', 'lund', 'laxa', 'hallsberg', 'katrineholm', 'tapa', 'kaisiadorys', 'boden', 'kemi',
+      'doboj', 'strizivojna-vrpolje', 'nis', 'gorna-oryahovitsa', 'ploiesti', 'rozdilna', 'zhmerynka',
+    ]) {
       const square = board.squares.find((s) => s.id === id);
       expect(square?.kind, id).not.toBe('station');
       expect(neighborsOf(board, id), id).toHaveLength(3);
@@ -893,7 +928,7 @@ describe('同梱の盤面データ', () => {
     const connected = (a: string, b: string) =>
       sections.some((s) => (s.from === a && s.to === b) || (s.from === b && s.to === a));
     expect(connected('toulouse', 'narbonne') && connected('barcelona', 'narbonne') && connected('narbonne', 'marseille')).toBe(true);
-    expect(connected('sofia', 'pehlivankoy') && connected('thessaloniki', 'pehlivankoy') && connected('pehlivankoy', 'istanbul')).toBe(true);
+    expect(connected('plovdiv', 'pehlivankoy') && connected('thessaloniki', 'pehlivankoy') && connected('pehlivankoy', 'istanbul')).toBe(true);
     // ハンブルクからの線路は、フレゼリシアでオーフスへの線路とオーデンセへの線路に分かれる。
     expect(connected('hamburg', 'fredericia') && connected('fredericia', 'aarhus') && connected('fredericia', 'odense')).toBe(true);
     // コペンハーゲンからの線路は、ルンドでストックホルムへの線路とヨーテボリへの線路に分かれる。
@@ -906,6 +941,18 @@ describe('同梱の盤面データ', () => {
     // キルナとロヴァニエミへの線路は、ボーデンとケミで分かれ、ボスニア湾の奥(ハパランダとトルニオ)を回って結ばれる。
     expect(connected('uppsala', 'boden') && connected('boden', 'kiruna') && connected('tampere', 'kemi') && connected('kemi', 'rovaniemi')).toBe(true);
     expect(connected('boden', 'kemi')).toBe(true);
+    // ザグレブからの線路は、ドボイでサラエボへの線路と分かれ、ドボイからの線路はストリジヴォイナ=ヴルポリェでザグレブ–ベオグラードの線路と合わさる。
+    expect(connected('zagreb', 'doboj') && connected('doboj', 'sarajevo') && connected('doboj', 'strizivojna-vrpolje')).toBe(true);
+    expect(connected('zagreb', 'strizivojna-vrpolje') && connected('strizivojna-vrpolje', 'belgrade')).toBe(true);
+    // ベオグラードからの線路は、ニシュでソフィアへの線路とスコピエへの線路に分かれる。
+    expect(connected('belgrade', 'nis') && connected('nis', 'sofia') && connected('nis', 'skopje') && connected('skopje', 'thessaloniki')).toBe(true);
+    // ソフィアからの線路は、ゴルナ・オリャホヴィツァでヴァルナへの線路とルセ経由でブカレストへの線路に分かれる。
+    expect(connected('sofia', 'gorna-oryahovitsa') && connected('gorna-oryahovitsa', 'varna') && connected('gorna-oryahovitsa', 'bucharest')).toBe(true);
+    // ブカレストからの線路は、プロイェシュティでブラショフ経由(クルジュ=ナポカ)とブザウ経由(キシナウ)に分かれる。
+    expect(connected('bucharest', 'ploiesti') && connected('ploiesti', 'cluj-napoca') && connected('ploiesti', 'chisinau')).toBe(true);
+    // オデーサからの線路は、ロズディルナでキシナウへの線路とキーウへの線路に分かれ、キーウへの線路はジュメリンカでリヴィウへの線路と分かれる。
+    expect(connected('rozdilna', 'odesa') && connected('rozdilna', 'chisinau') && connected('rozdilna', 'zhmerynka')).toBe(true);
+    expect(connected('zhmerynka', 'kyiv') && connected('zhmerynka', 'lviv')).toBe(true);
   });
 
   it('近い都市どうしは、マスを挟まずに隣り合う(ウィーンとブラチスラバ)', () => {

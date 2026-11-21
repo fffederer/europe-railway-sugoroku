@@ -7,7 +7,9 @@ export type Country = { nameKana: string; flag: string };
 
 const NAMES = {
   AD: 'アンドラ',
+  AL: 'アルバニア',
   AT: 'オーストリア',
+  BA: 'ボスニア・ヘルツェゴビナ',
   BE: 'ベルギー',
   BG: 'ブルガリア',
   BY: 'ベラルーシ',
@@ -31,6 +33,9 @@ const NAMES = {
   LT: 'リトアニア',
   LU: 'ルクセンブルク',
   LV: 'ラトビア',
+  MD: 'モルドバ',
+  ME: 'モンテネグロ',
+  MK: '北マケドニア',
   MT: 'マルタ',
   NL: 'オランダ',
   NO: 'ノルウェー',

@@ -230,6 +230,23 @@ export const BUNDLED_NATURAL_FEATURES: NaturalFeature[] = [
     label: [55.2, 22.7],
     line: [[53.6, 27.1], [53.68, 23.83], [54.9, 23.9], [55.08, 21.88], [55.3, 21.3]],
   },
+  {
+    kind: 'river',
+    nameKana: 'ドニエストル川',
+    nameEn: 'Dniester',
+    label: [48.1, 27.6],
+    line: [
+      [49.25, 22.95], [49.12, 24.72], [48.64, 25.73], [48.45, 27.8], [48.16, 28.3], [47.77, 29.0],
+      [46.83, 29.48], [46.35, 30.2],
+    ],
+  },
+  {
+    kind: 'river',
+    nameKana: 'ヴァルダル川',
+    nameEn: 'Vardar',
+    label: [41.45, 22.25],
+    line: [[41.8, 20.9], [42.0, 21.43], [41.72, 21.78], [41.14, 22.5], [40.6, 22.7]],
+  },
   // 海
   { kind: 'sea', nameKana: '大西洋', nameEn: 'Atlantic Ocean', label: [47.0, -14.0] },
   { kind: 'sea', nameKana: '北海', nameEn: 'North Sea', label: [56.0, 3.0] },
@@ -243,6 +260,7 @@ export const BUNDLED_NATURAL_FEATURES: NaturalFeature[] = [
   { kind: 'sea', nameKana: 'イオニア海', nameEn: 'Ionian Sea', label: [37.8, 18.5] },
   { kind: 'sea', nameKana: 'エーゲ海', nameEn: 'Aegean Sea', label: [38.8, 25.0] },
   { kind: 'sea', nameKana: '黒海', nameEn: 'Black Sea', label: [43.4, 34.0] },
+  { kind: 'sea', nameKana: 'アゾフ海', nameEn: 'Sea of Azov', label: [46.1, 36.6] },
   { kind: 'sea', nameKana: 'ボスニア湾', nameEn: 'Gulf of Bothnia', label: [62.6, 19.8] },
   { kind: 'sea', nameKana: 'フィンランド湾', nameEn: 'Gulf of Finland', label: [59.95, 27.0] },
   { kind: 'sea', nameKana: 'リガ湾', nameEn: 'Gulf of Riga', label: [57.6, 23.4] },

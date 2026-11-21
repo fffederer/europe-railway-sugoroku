@@ -18,7 +18,7 @@ import {
 import { validateBoard } from './validate';
 
 /**
- * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランド、ドイツ・アルプス・中欧、イベリア半島・イタリア・ギリシャと周辺、北欧・バルト三国の主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
+ * 同梱の盤面データ(約40駅の版に、フランス・ベネルクス・イギリス・アイルランド、ドイツ・アルプス・中欧、イベリア半島・イタリア・ギリシャと周辺、北欧・バルト三国、東欧・バルカン・ロシア欧州部・イスタンブールの主要都市を足した版)。範囲は島国を含むヨーロッパ全域で、ロシアは欧州部、トルコはイスタンブールまで。
  * 駅と、駅どうしをつなぐ区間を書く。駅の物件は properties.ts に、解説とクイズは station-info.ts に、
  * カードの定義は cards.ts に、コボルトの悪さは kobold.ts に、ランダムイベントは events.ts に書く。
  * 区間の途中には、実際の主要な鉄道の経由地をたどった道のりに比例した数の駅以外のマスを、その線の上に等間隔で置く。
@@ -257,6 +257,17 @@ const STATIONS: StationDef[] = [
   // 東ヨーロッパとロシア欧州部
   { id: 'minsk', nameKana: 'ミンスク', nameEn: 'Minsk', country: 'BY', lat: 53.9006, lon: 27.559 },
   { id: 'kyiv', nameKana: 'キーウ', nameEn: 'Kyiv', country: 'UA', lat: 50.4501, lon: 30.5234 },
+  { id: 'lviv', nameKana: 'リヴィウ', nameEn: 'Lviv', country: 'UA', lat: 49.8397, lon: 24.0297 },
+  {
+    id: 'odesa',
+    nameKana: 'オデーサ',
+    nameEn: 'Odesa',
+    country: 'UA',
+    lat: 46.4825,
+    lon: 30.7233,
+    cardShop: true,
+  },
+  { id: 'chisinau', nameKana: 'キシナウ', nameEn: 'Chișinău', country: 'MD', lat: 47.0105, lon: 28.8638 },
   {
     id: 'moscow',
     nameKana: 'モスクワ',
@@ -274,12 +285,29 @@ const STATIONS: StationDef[] = [
     lat: 59.9311,
     lon: 30.3609,
   },
+  { id: 'kazan', nameKana: 'カザン', nameEn: 'Kazan', country: 'RU', lat: 55.7963, lon: 49.1088 },
   // バルカン半島とイスタンブール
   { id: 'ljubljana', nameKana: 'リュブリャナ', nameEn: 'Ljubljana', country: 'SI', lat: 46.0569, lon: 14.5058 },
   { id: 'zagreb', nameKana: 'ザグレブ', nameEn: 'Zagreb', country: 'HR', lat: 45.815, lon: 15.9819 },
+  { id: 'split', nameKana: 'スプリト', nameEn: 'Split', country: 'HR', lat: 43.5081, lon: 16.4402 },
+  { id: 'sarajevo', nameKana: 'サラエボ', nameEn: 'Sarajevo', country: 'BA', lat: 43.8563, lon: 18.4131 },
   { id: 'belgrade', nameKana: 'ベオグラード', nameEn: 'Belgrade', country: 'RS', lat: 44.7866, lon: 20.4489 },
+  { id: 'podgorica', nameKana: 'ポドゴリツァ', nameEn: 'Podgorica', country: 'ME', lat: 42.4304, lon: 19.2594 },
+  { id: 'tirana', nameKana: 'ティラナ', nameEn: 'Tirana', country: 'AL', lat: 41.3275, lon: 19.8187 },
+  {
+    id: 'skopje',
+    nameKana: 'スコピエ',
+    nameEn: 'Skopje',
+    country: 'MK',
+    lat: 41.9981,
+    lon: 21.4254,
+    cardShop: true,
+  },
   { id: 'sofia', nameKana: 'ソフィア', nameEn: 'Sofia', country: 'BG', lat: 42.6977, lon: 23.3219 },
+  { id: 'plovdiv', nameKana: 'プロヴディフ', nameEn: 'Plovdiv', country: 'BG', lat: 42.1354, lon: 24.7453 },
+  { id: 'varna', nameKana: 'ヴァルナ', nameEn: 'Varna', country: 'BG', lat: 43.2141, lon: 27.9147 },
   { id: 'bucharest', nameKana: 'ブカレスト', nameEn: 'Bucharest', country: 'RO', lat: 44.4268, lon: 26.1025 },
+  { id: 'cluj-napoca', nameKana: 'クルジュ=ナポカ', nameEn: 'Cluj-Napoca', country: 'RO', lat: 46.7712, lon: 23.6236 },
   { id: 'thessaloniki', nameKana: 'テッサロニキ', nameEn: 'Thessaloniki', country: 'GR', lat: 40.6401, lon: 22.9444 },
   {
     id: 'athens',
@@ -319,6 +347,20 @@ const JUNCTIONS: JunctionDef[] = [
   { id: 'boden', lat: 65.83, lon: 21.69 },
   // タンペレからの線路が、ロヴァニエミへの線路と、トルニオを通って国境を越える線路に分かれる。
   { id: 'kemi', lat: 65.75, lon: 24.6 },
+  // ザグレブからの線路が、サラエボへの線路と、シャマツを通ってクロアチアへ向かう線路に分かれる。
+  { id: 'doboj', lat: 44.735, lon: 18.087 },
+  // ザグレブからの線路と、ドボイからの線路が合わさり、ベオグラードへ向かう。
+  { id: 'strizivojna-vrpolje', lat: 45.22, lon: 18.41 },
+  // ベオグラードからの線路が、ソフィアへの線路と、スコピエへの線路に分かれる。
+  { id: 'nis', lat: 43.321, lon: 21.896 },
+  // ソフィアからの線路が、ヴァルナへの線路と、ルセを通ってブカレストへ向かう線路に分かれる。
+  { id: 'gorna-oryahovitsa', lat: 43.127, lon: 25.69 },
+  // ブカレストからの線路が、ブラショフへの線路と、ブザウを通ってモルドバへ向かう線路に分かれる。
+  { id: 'ploiesti', lat: 44.94, lon: 26.02 },
+  // オデーサからの線路が、キシナウへの線路と、キーウへの線路に分かれる。
+  { id: 'rozdilna', lat: 46.845, lon: 30.078 },
+  // キーウからの線路が、オデーサへの線路と、リヴィウへの線路に分かれる。
+  { id: 'zhmerynka', lat: 49.037, lon: 28.111 },
 ];
 
 const SECTIONS: SectionDef[] = [
@@ -437,11 +479,58 @@ const SECTIONS: SectionDef[] = [
   { from: 'vienna', to: 'ljubljana' },
   { from: 'ljubljana', to: 'zagreb' },
   { from: 'zagreb', to: 'budapest' },
-  { from: 'zagreb', to: 'belgrade' },
+  // ザグレブからベオグラードへは、ドゥゴ・セロ、クティナ、ノフスカ、ノヴァ・グラディシュカ、スラヴォンスキ・ブロドを通り、
+  // ストリジヴォイナ=ヴルポリェでボスニアからの線路と合わさって、ヴィンコヴツィ、トヴァルニク、シド、ルマを通る。
+  {
+    from: 'zagreb',
+    to: 'strizivojna-vrpolje',
+    via: [[45.81, 16.24], [45.48, 16.78], [45.34, 16.98], [45.26, 17.38], [45.16, 18.02]],
+  },
+  {
+    from: 'strizivojna-vrpolje',
+    to: 'belgrade',
+    via: [[45.29, 18.8], [45.17, 19.15], [45.13, 19.23], [45.01, 19.82]],
+  },
   { from: 'budapest', to: 'belgrade' },
-  { from: 'belgrade', to: 'sofia' },
+  // ザグレブからスプリトへは、カルロヴァツ、(オグリン、)ゴスピッチ、グラチャツ、クニン、ペルコヴィッチを通る(リカ線)。
+  {
+    from: 'zagreb',
+    to: 'split',
+    via: [[45.49, 15.55], [44.55, 15.37], [44.3, 15.85], [44.04, 16.2], [43.69, 16.1]],
+  },
+  // ザグレブからは、シサク、スニャ、ノヴィ・グラード、プリイェドル、バニャ・ルカを通り、ドボイで分かれる。
+  {
+    from: 'zagreb',
+    to: 'doboj',
+    via: [[45.47, 16.37], [45.36, 16.56], [45.05, 16.38], [44.98, 16.71], [44.77, 17.19]],
+  },
+  // ドボイからサラエボへは、ゼニツァを通る。
+  { from: 'doboj', to: 'sarajevo', via: [[44.2, 17.91]] },
+  // ドボイからは、シャマツでサヴァ川を渡り、ストリジヴォイナ=ヴルポリェでザグレブ–ベオグラードの線路と合わさる。
+  { from: 'doboj', to: 'strizivojna-vrpolje' },
+  // ベオグラードからポドゴリツァへは、ヴァリェヴォ、ウジツェ、プリイェポリェ、ビイェロ・ポリェ、コラシンを通る(ベオグラード–バール線)。
+  {
+    from: 'belgrade',
+    to: 'podgorica',
+    via: [[44.27, 19.89], [43.86, 19.84], [43.39, 19.65], [43.04, 19.75], [42.82, 19.52]],
+  },
+  // ポドゴリツァからティラナへは、シュコドラ、レジャ、ヴォラを通る(国境を越える区間は貨物だけの線路)。
+  { from: 'podgorica', to: 'tirana', via: [[42.07, 19.51], [41.78, 19.64], [41.39, 19.66]] },
+  // ベオグラードからは、ヴェリカ・プラナ、ヤゴディナ、パラチンを通り、ニシュで分かれる。
+  { from: 'belgrade', to: 'nis', via: [[44.33, 21.08], [43.98, 21.26], [43.86, 21.41]] },
+  // ニシュからソフィアへは、ピロト、ディミトロフグラードを通る。
+  { from: 'nis', to: 'sofia', via: [[43.15, 22.59], [43.02, 22.78]] },
+  // ニシュからスコピエへは、レスコヴァツ、ヴラニェ、クマノヴォを通る。
+  { from: 'nis', to: 'skopje', via: [[43.0, 21.95], [42.55, 21.9], [42.13, 21.71]] },
+  // スコピエからテッサロニキへは、ヴァルダル川に沿ってヴェレス、ゲヴゲリヤを通る。
+  { from: 'skopje', to: 'thessaloniki', via: [[41.72, 21.78], [41.14, 22.5]] },
   { from: 'belgrade', to: 'bucharest' },
-  { from: 'sofia', to: 'bucharest' },
+  // ソフィアからは、メズドラ、プレヴェンを通り、ゴルナ・オリャホヴィツァで分かれる。
+  { from: 'sofia', to: 'gorna-oryahovitsa', via: [[43.14, 23.71], [43.42, 24.62]] },
+  // ゴルナ・オリャホヴィツァからヴァルナへは、シュメン、プロヴァディヤを通る。
+  { from: 'gorna-oryahovitsa', to: 'varna', via: [[43.27, 26.93], [43.18, 27.44]] },
+  // ゴルナ・オリャホヴィツァからブカレストへは、ルセからドナウ川の橋を渡り、ジュルジュを通る。
+  { from: 'gorna-oryahovitsa', to: 'bucharest', via: [[43.85, 25.96], [43.9, 25.97]] },
   { from: 'sofia', to: 'thessaloniki' },
   // テッサロニキからアテネへは、ラリサ、リアノクラディ、テーベを通る。
   { from: 'thessaloniki', to: 'athens', via: [[40.27, 22.5], [39.639, 22.419], [38.89, 22.37], [38.32, 23.32]] },
@@ -451,11 +540,37 @@ const SECTIONS: SectionDef[] = [
     to: 'pehlivankoy',
     via: [[41.09, 23.55], [41.15, 24.15], [41.14, 24.89], [41.12, 25.4], [40.85, 25.87], [41.37, 26.6], [41.27, 26.69]],
   },
-  // ソフィアからイスタンブールへは、プロヴディフとエディルネを通る。
-  { from: 'sofia', to: 'pehlivankoy', via: [[42.14, 24.75], [41.77, 26.2], [41.68, 26.56]] },
+  // ソフィアからイスタンブールへは、パザルジクを通ってプロヴディフへ行き、ディミトロフグラード、スヴィレングラード、エディルネを通る。
+  { from: 'sofia', to: 'plovdiv', via: [[42.22, 24.12], [42.19, 24.33]] },
+  { from: 'plovdiv', to: 'pehlivankoy', via: [[42.06, 25.59], [41.77, 26.2], [41.68, 26.56]] },
   { from: 'pehlivankoy', to: 'istanbul', via: [[41.29, 28.0]] },
   // 東ヨーロッパとロシア欧州部
-  { from: 'bucharest', to: 'kyiv' },
+  // ブダペストからクルジュ=ナポカへは、ソルノク、プシュペクラダーニ、オラデアを通る。
+  { from: 'budapest', to: 'cluj-napoca', via: [[47.17, 20.18], [47.32, 21.12], [47.06, 21.93], [46.87, 23.04]] },
+  // クルジュ=ナポカからは、テイウシュ、メディアシュ、(シギショアラ、)ブラショフ、シナヤを通り、プロイェシュティでブカレストへ向かう。
+  {
+    from: 'cluj-napoca',
+    to: 'ploiesti',
+    via: [[46.2, 23.68], [46.16, 24.35], [45.66, 25.61], [45.35, 25.55]],
+  },
+  { from: 'ploiesti', to: 'bucharest' },
+  // プロイェシュティからキシナウへは、ブザウ、フォクシャニ、バカウ、(パシュカニ、)ヤシ、ウンゲニを通る。
+  {
+    from: 'ploiesti',
+    to: 'chisinau',
+    via: [[45.15, 26.82], [45.7, 27.18], [46.57, 26.91], [47.17, 27.57], [47.21, 27.8]],
+  },
+  // キシナウからオデーサへは、ベンデル、ティラスポリを通り、ロズディルナでキーウからの線路と合わさる。
+  { from: 'chisinau', to: 'rozdilna', via: [[46.83, 29.48], [46.84, 29.63]] },
+  { from: 'rozdilna', to: 'odesa' },
+  // ロズディルナからキーウへは、ポジリスク、ヴァプニャルカを通り、ジュメリンカでリヴィウへの線路と分かれる。
+  { from: 'rozdilna', to: 'zhmerynka', via: [[47.75, 29.53], [48.53, 28.75]] },
+  // ジュメリンカからキーウへは、ヴィーンヌィツャ、コジャティン、ファスティウを通る。
+  { from: 'zhmerynka', to: 'kyiv', via: [[49.23, 28.47], [49.71, 28.83], [50.08, 29.92]] },
+  // ジュメリンカからリヴィウへは、フメリニツキー、テルノーピリ、クラスネを通る。
+  { from: 'zhmerynka', to: 'lviv', via: [[49.42, 26.98], [49.55, 25.59], [49.91, 24.62]] },
+  // クラクフからリヴィウへは、タルヌフ、ジェシュフ、プシェミシルを通り、国境を越える(国境の先は線路の幅が違う)。
+  { from: 'krakow', to: 'lviv', via: [[50.01, 20.99], [50.04, 22.0], [49.78, 22.77]] },
   { from: 'warsaw', to: 'kyiv' },
   { from: 'warsaw', to: 'minsk' },
   // ワルシャワからカウナスへは、ビャウィストク、エウク、スヴァウキ、マリヤンポレを通る。
@@ -465,6 +580,8 @@ const SECTIONS: SectionDef[] = [
   { from: 'minsk', to: 'moscow' },
   { from: 'kyiv', to: 'moscow' },
   { from: 'moscow', to: 'saint-petersburg' },
+  // モスクワからカザンへは、ウラジーミル、ムーロム、アルザマス、カナシュを通る。
+  { from: 'moscow', to: 'kazan', via: [[56.13, 40.41], [55.57, 42.05], [55.39, 43.84], [55.51, 47.49]] },
   // バルト三国
   { from: 'vilnius', to: 'kaisiadorys' },
   { from: 'kaisiadorys', to: 'kaunas' },
