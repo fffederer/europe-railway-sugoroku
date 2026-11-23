@@ -54,7 +54,7 @@ function main(): void {
   const lines = [
     `# 盤面の生成: ${config.title}`,
     '',
-    `乱数の種: ${seed}。入力: 駅 ${input.stations.length}、駅のつながり ${input.links.length}(手で足す線 ${input.manual?.addLinks?.length ?? 0}、減らす線 ${input.manual?.removeLinks?.length ?? 0})。`,
+    `乱数の種: ${seed}。入力: 駅 ${input.stations.length}、駅のつながり ${input.links.length}(手で足す線 ${input.manual?.addLinks?.length ?? 0}、減らす線 ${input.manual?.removeLinks?.length ?? 0}、色マスで分岐する線 ${input.manual?.branchLinks?.length ?? 0})。`,
     `盤面: 駅 ${data.stations.length}、駅以外のマス ${data.squares.length}(目標 ${report.colorSquares.target})、接続 ${data.links.length}。画像は board.svg。`,
     '',
     ...formatGeneration(report, input),

@@ -177,6 +177,37 @@ describe('手で書いた指定', () => {
     expect(report.longLinks).toEqual([{ a: 'a', b: 'b', squares: 6 }]);
   });
 
+  it('駅以外のマスで分岐する線(駅とマス、マスとマス)を足せ、作り直しても残る', () => {
+    const branched = {
+      squares: { 'a|b': [[2, 0]], 'd|e': [[2, 4]] } as Record<string, [number, number][]>,
+      branchLinks: [
+        [[2, 0], [2, 4]],
+        ['g', [2, 4]],
+      ] as [[number, number] | string, [number, number] | string][],
+    };
+    for (const seed of [1, 2, 3]) {
+      const { data, report } = generateBoard({ ...input, seed, manual: branched }, everywhereLand);
+      expect(report.manualIssues).toEqual([]);
+      expect(report.unroutedLinks).toEqual([]);
+      const board = loadWorkingBoard(data);
+      expect(validateGridBoard(board, everywhereLand)).toEqual([]);
+      const idAt = (col: number, row: number) => data.squares.find((s) => s.col === col && s.row === row)!.id;
+      const degree = (id: string) => board.links.filter((l) => l.a === id || l.b === id).length;
+      // (2, 0) のマスは、a・b と、(2, 4) のマスへの線の3本。(2, 4) のマスは、d・e と (2, 0) のマスへの線と、g への線の4本。
+      expect(degree(idAt(2, 0))).toBe(3);
+      expect(degree(idAt(2, 4))).toBe(4);
+    }
+  });
+
+  it('分岐の端の格子点に、マスの位置で指定したマスがなければ、報告して線を足さない', () => {
+    const { data, report } = generateBoard(
+      { ...input, manual: { branchLinks: [[[2, 0], 'e']] } },
+      everywhereLand,
+    );
+    expect(report.manualIssues.join('\n')).toMatch(/分岐: \(2, 0\)/);
+    expect(data.links).toEqual(generateBoard(input, everywhereLand).data.links);
+  });
+
   it('知らない駅や、ない線を指定したときは、報告する', () => {
     const { report } = generateBoard(
       { ...input, manual: { removeLinks: [['a', 'h']], positions: { zzz: [0, 0] } } },

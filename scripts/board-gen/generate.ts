@@ -16,6 +16,9 @@ export type LinkInput = { a: string; b: string };
 /** 格子点を [col, row] で書いたもの。 */
 type PointText = [number, number];
 
+/** 分岐する線の端: 駅の ID か、マスの位置(squares)で指定したマスの格子点。 */
+export type BranchEnd = string | PointText;
+
 /**
  * 手で書いた指定: 人の判断で直した所。生成スクリプトに渡し、作り直しても(種を変えても)残る。
  * 駅の組は "a|b" と書き、マスの位置と色は、先に書いた駅の側から順に並べる。
@@ -33,6 +36,11 @@ export type ManualSpec = {
   squares?: Record<string, PointText[]>;
   /** 駅間に置くマスの色。数は、その駅間のマスの数と同じにする。 */
   colors?: Record<string, ColorKey[]>;
+  /**
+   * 駅以外のマスで分岐する線(駅とマス、マスとマス)。端のマスは、作り直しても同じ格子点に置かれるよう、
+   * マスの位置(squares)で指定したマスにする。線の上のマスの数と位置・色は、ほかの駅間と同じように決める。
+   */
+  branchLinks?: [BranchEnd, BranchEnd][];
 };
 
 export type GenerateInput = {
@@ -65,7 +73,7 @@ const STATION_SHARE = 0.4;
 
 /**
  * 区間の長さの上限。6マス以上の区間は特別な道だけ(設計ルール3章)。
- * 生成する盤面では分岐が駅でしか起きないので、駅間がそのまま区間になる。
+ * 生成する盤面では、手で書いた分岐(branchLinks)を除いて分岐が駅でしか起きないので、駅間をそのまま区間として扱う。
  */
 const MAX_SECTION = 5;
 
@@ -116,7 +124,8 @@ type RoutedLink = {
  * 2. 駅のつながりごとに、縦横の線で経路を引く。ほかのマスや経路とは重ならず、曲がる所にはマスを置く(route.ts)。
  * 3. 駅間ごとのマスの数を、区間の長さの出やすさで引き、駅マスが全体の約4割になるように増減する。
  *    実際の距離には比例させず、経路の長さと地形(陸の格子点)で置ける範囲に収める。
- * 4. 色を設計ルール4-6の手順で置く(colors.ts)。
+ * 4. 色を設計ルール4-6の手順で置く(colors.ts)。手で書いた分岐の線も、端から端までを1つの区間として扱う
+ *    (分岐の端のマスで区切られる区間は、ここでは分けない。区間ごとの数値は検査の報告で見る)。
  * 乱数は input.seed から作るので、同じ入力と種からは同じ盤面ができる。
  */
 export function generateBoard(
@@ -169,12 +178,6 @@ export function generateBoard(
       return false;
     });
 
-  const linkCount = new Map<string, number>();
-  for (const [a, b] of links) for (const id of [a, b]) linkCount.set(id, (linkCount.get(id) ?? 0) + 1);
-  const crowdedStations = input.stations
-    .filter((s) => (linkCount.get(s.id) ?? 0) > MAX_LINKS_PER_STATION)
-    .map((s) => ({ id: s.id, links: linkCount.get(s.id)! }));
-
   // 2. 経路
   const stationAt = new Set([...placement.points.values()].map(pointKey));
   const used = new Set(stationAt);
@@ -193,7 +196,35 @@ export function generateBoard(
     const n = fixed!.length;
     routed.push({ a, b, path, fixedSquares: fixed!.map(toPoint), min: n, max: n });
   }
-  const auto = routeAll(toRoute, placement.points, used, isLand, createRng(input.seed));
+
+  // 駅以外のマスで分岐する線。端のマスは、マスの位置で指定したマス(ID は駅間の ID と、駅から何番目か)。
+  const ends = new Map(placement.points);
+  const pinnedSquareAt = new Map<string, string>();
+  for (const link of routed) {
+    link.fixedSquares!.forEach((p, k) => pinnedSquareAt.set(pointKey(p), `${link.a}.${link.b}.${k + 1}`));
+  }
+  const endOf = (end: BranchEnd): string | undefined => {
+    if (typeof end === 'string') return knownStation(end, '分岐') ? end : undefined;
+    const id = pinnedSquareAt.get(pointKey(toPoint(end)));
+    if (!id) manualIssues.push(`分岐: (${end[0]}, ${end[1]}) に、マスの位置で指定したマスがありません`);
+    else ends.set(id, toPoint(end));
+    return id;
+  };
+  const branches: [string, string][] = [];
+  for (const [x, y] of manual.branchLinks ?? []) {
+    const a = endOf(x);
+    const b = endOf(y);
+    if (a && b) branches.push(orderedPair(a, b));
+  }
+  toRoute.push(...branches);
+
+  const linkCount = new Map<string, number>();
+  for (const [a, b] of [...links, ...branches]) for (const id of [a, b]) linkCount.set(id, (linkCount.get(id) ?? 0) + 1);
+  const crowdedStations = input.stations
+    .filter((s) => (linkCount.get(s.id) ?? 0) > MAX_LINKS_PER_STATION)
+    .map((s) => ({ id: s.id, links: linkCount.get(s.id)! }));
+
+  const auto = routeAll(toRoute, ends, used, isLand, createRng(input.seed));
   routed.push(...auto.routed);
   unroutedLinks.push(...auto.failed.map(([a, b]) => ({ a, b, reason: 'noRoute' as const })));
   routed.sort((x, y) => (pairKey(x.a, x.b) < pairKey(y.a, y.b) ? -1 : 1));

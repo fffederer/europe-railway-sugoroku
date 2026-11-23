@@ -244,6 +244,12 @@
  ],
  "squares": [
   {
+   "id": "aachen.bonn.1",
+   "kind": "plus",
+   "col": 38,
+   "row": 59
+  },
+  {
    "id": "aachen.eindhoven.1",
    "kind": "plus",
    "col": 37,
@@ -251,13 +257,31 @@
   },
   {
    "id": "aachen.eindhoven.2",
-   "kind": "card",
+   "kind": "plus",
    "col": 37,
    "row": 57
   },
   {
+   "id": "amsterdam.utrecht.1.groningen.1",
+   "kind": "card",
+   "col": 37,
+   "row": 54
+  },
+  {
+   "id": "amsterdam.utrecht.1.groningen.2",
+   "kind": "card",
+   "col": 38,
+   "row": 54
+  },
+  {
+   "id": "amsterdam.utrecht.1.groningen.3",
+   "kind": "minus",
+   "col": 38,
+   "row": 53
+  },
+  {
    "id": "amsterdam.utrecht.1",
-   "kind": "plus",
+   "kind": "card",
    "col": 36,
    "row": 54
   },
@@ -269,21 +293,15 @@
   },
   {
    "id": "bremen.groningen.1",
-   "kind": "plus",
-   "col": 41,
-   "row": 53
+   "kind": "minus",
+   "col": 42,
+   "row": 52
   },
   {
    "id": "bremen.groningen.2",
-   "kind": "plus",
+   "kind": "card",
    "col": 39,
-   "row": 53
-  },
-  {
-   "id": "bremen.groningen.3",
-   "kind": "plus",
-   "col": 38,
-   "row": 53
+   "row": 52
   },
   {
    "id": "bremen.munster.1",
@@ -293,20 +311,8 @@
   },
   {
    "id": "bremen.munster.2",
-   "kind": "card",
-   "col": 42,
-   "row": 55
-  },
-  {
-   "id": "bremen.munster.3",
-   "kind": "card",
-   "col": 42,
-   "row": 56
-  },
-  {
-   "id": "bremen.munster.4",
    "kind": "minus",
-   "col": 41,
+   "col": 42,
    "row": 56
   },
   {
@@ -323,13 +329,13 @@
   },
   {
    "id": "brussels.liege.1",
-   "kind": "card",
+   "kind": "plus",
    "col": 35,
    "row": 58
   },
   {
    "id": "brussels.liege.2",
-   "kind": "card",
+   "kind": "plus",
    "col": 35,
    "row": 59
   },
@@ -337,35 +343,41 @@
    "id": "brussels.luxembourg.1",
    "kind": "minus",
    "col": 34,
-   "row": 59
+   "row": 61
   },
   {
    "id": "brussels.luxembourg.2",
    "kind": "minus",
    "col": 34,
-   "row": 61
-  },
-  {
-   "id": "brussels.luxembourg.3",
-   "kind": "minus",
-   "col": 34,
    "row": 62
   },
   {
-   "id": "brussels.luxembourg.4",
-   "kind": "minus",
-   "col": 35,
-   "row": 62
+   "id": "cologne.frankfurt.1",
+   "kind": "card",
+   "col": 40,
+   "row": 58
+  },
+  {
+   "id": "cologne.frankfurt.2",
+   "kind": "plus",
+   "col": 42,
+   "row": 58
+  },
+  {
+   "id": "cologne.frankfurt.3",
+   "kind": "plus",
+   "col": 42,
+   "row": 59
   },
   {
    "id": "dusseldorf.essen.1",
-   "kind": "plus",
+   "kind": "card",
    "col": 38,
    "row": 57
   },
   {
    "id": "eindhoven.liege.1",
-   "kind": "minus",
+   "kind": "card",
    "col": 36,
    "row": 58
   },
@@ -377,21 +389,21 @@
   },
   {
    "id": "eindhoven.utrecht.1",
-   "kind": "card",
+   "kind": "plus",
    "col": 36,
    "row": 56
   },
   {
    "id": "frankfurt.koblenz.1",
    "kind": "minus",
-   "col": 42,
-   "row": 60
+   "col": 41,
+   "row": 61
   },
   {
    "id": "frankfurt.koblenz.2",
    "kind": "minus",
-   "col": 41,
-   "row": 60
+   "col": 40,
+   "row": 61
   },
   {
    "id": "ghent.lille.1",
@@ -402,20 +414,14 @@
   {
    "id": "koblenz.trier.1",
    "kind": "minus",
-   "col": 40,
-   "row": 61
+   "col": 39,
+   "row": 60
   },
   {
    "id": "koblenz.trier.2",
-   "kind": "card",
-   "col": 40,
-   "row": 62
-  },
-  {
-   "id": "koblenz.trier.3",
-   "kind": "card",
-   "col": 39,
-   "row": 62
+   "kind": "minus",
+   "col": 38,
+   "row": 60
   },
   {
    "id": "liege.luxembourg.1",
@@ -437,30 +443,36 @@
   },
   {
    "id": "munster.utrecht.1",
-   "kind": "plus",
+   "kind": "card",
    "col": 40,
    "row": 55
   },
   {
    "id": "munster.utrecht.2",
-   "kind": "card",
+   "kind": "minus",
    "col": 39,
    "row": 55
   },
   {
    "id": "munster.utrecht.3",
-   "kind": "minus",
-   "col": 38,
-   "row": 55
-  },
-  {
-   "id": "munster.utrecht.4",
-   "kind": "plus",
+   "kind": "card",
    "col": 37,
    "row": 55
   }
  ],
  "links": [
+  {
+   "a": "aachen.eindhoven.2",
+   "b": "dusseldorf.essen.1"
+  },
+  {
+   "a": "aachen",
+   "b": "aachen.bonn.1"
+  },
+  {
+   "a": "aachen.bonn.1",
+   "b": "bonn"
+  },
   {
    "a": "aachen",
    "b": "aachen.eindhoven.1"
@@ -478,6 +490,22 @@
    "b": "liege"
   },
   {
+   "a": "amsterdam.utrecht.1",
+   "b": "amsterdam.utrecht.1.groningen.1"
+  },
+  {
+   "a": "amsterdam.utrecht.1.groningen.1",
+   "b": "amsterdam.utrecht.1.groningen.2"
+  },
+  {
+   "a": "amsterdam.utrecht.1.groningen.2",
+   "b": "amsterdam.utrecht.1.groningen.3"
+  },
+  {
+   "a": "amsterdam.utrecht.1.groningen.3",
+   "b": "groningen"
+  },
+  {
    "a": "amsterdam",
    "b": "the-hague"
   },
@@ -492,6 +520,10 @@
   {
    "a": "antwerp",
    "b": "brussels"
+  },
+  {
+   "a": "antwerp",
+   "b": "eindhoven.rotterdam.1"
   },
   {
    "a": "bonn",
@@ -515,10 +547,6 @@
   },
   {
    "a": "bremen.groningen.2",
-   "b": "bremen.groningen.3"
-  },
-  {
-   "a": "bremen.groningen.3",
    "b": "groningen"
   },
   {
@@ -531,14 +559,6 @@
   },
   {
    "a": "bremen.munster.2",
-   "b": "bremen.munster.3"
-  },
-  {
-   "a": "bremen.munster.3",
-   "b": "bremen.munster.4"
-  },
-  {
-   "a": "bremen.munster.4",
    "b": "munster"
   },
   {
@@ -583,19 +603,27 @@
   },
   {
    "a": "brussels.luxembourg.2",
-   "b": "brussels.luxembourg.3"
-  },
-  {
-   "a": "brussels.luxembourg.3",
-   "b": "brussels.luxembourg.4"
-  },
-  {
-   "a": "brussels.luxembourg.4",
    "b": "luxembourg"
   },
   {
    "a": "cologne",
    "b": "dusseldorf"
+  },
+  {
+   "a": "cologne",
+   "b": "cologne.frankfurt.1"
+  },
+  {
+   "a": "cologne.frankfurt.1",
+   "b": "cologne.frankfurt.2"
+  },
+  {
+   "a": "cologne.frankfurt.2",
+   "b": "cologne.frankfurt.3"
+  },
+  {
+   "a": "cologne.frankfurt.3",
+   "b": "frankfurt"
   },
   {
    "a": "dortmund",
@@ -667,10 +695,6 @@
   },
   {
    "a": "koblenz.trier.2",
-   "b": "koblenz.trier.3"
-  },
-  {
-   "a": "koblenz.trier.3",
    "b": "trier"
   },
   {
@@ -707,10 +731,6 @@
   },
   {
    "a": "munster.utrecht.3",
-   "b": "munster.utrecht.4"
-  },
-  {
-   "a": "munster.utrecht.4",
    "b": "utrecht"
   },
   {
