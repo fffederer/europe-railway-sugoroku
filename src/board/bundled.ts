@@ -686,7 +686,7 @@ const man = (...amounts: number[]): number[] => amounts.map((a) => a * MAN);
  * 金額の表・年数の補正値・当たりは、桃太郎電鉄の1年目の金額表(https://momotetsu-2020.com/plus-minus/)を参考にした。
  * プラスは夏(6〜9月)に大きく、マイナスは秋から冬(9〜3月)に大きい。
  */
-const SQUARE_AMOUNTS: SquareAmounts = {
+export const SQUARE_AMOUNTS: SquareAmounts = {
   plus: {
     4: man(500, 530, 580, 600, 650, 680, 690, 700),
     5: man(580, 600, 640, 680, 700, 720, 780, 840),

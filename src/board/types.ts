@@ -1,4 +1,5 @@
 import type { CountryCode } from './countries';
+import type { GridPoint } from './grid';
 
 export type SquareId = string;
 export type PropertyId = string;
@@ -60,6 +61,10 @@ export type StationSquare = {
   country?: CountryCode;
   /** 港のある駅。航路は港のある駅どうしをつなぐ。 */
   port?: true;
+  /** 格子の盤面で、駅を置く格子点。lat・lon は実際の位置のまま。同梱の盤面(格子の盤面に切り替える前)では省く。 */
+  gridPoint?: GridPoint;
+  /** 小さな島(格子点が陸にない島)の駅。格子点が海にあってよく、島の絵を格子点まで大きく描く。 */
+  island?: true;
   properties: Property[];
   /**
    * カード売り場のある駅。売り場のない駅では省く。
@@ -78,6 +83,10 @@ export type PlainSquare = {
   kind: 'plus' | 'minus' | 'card';
   lat: number;
   lon: number;
+  /** 格子の盤面で、マスを置く格子点。同梱の盤面(格子の盤面に切り替える前)では省く。 */
+  gridPoint?: GridPoint;
+  /** 海峡を鉄道のトンネルや橋で渡る所のマス。陸の路線のマスでも、格子点が海にあってよい。 */
+  crossing?: true;
 };
 
 export type Square = StationSquare | PlainSquare;
