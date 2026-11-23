@@ -18,13 +18,18 @@ const EARTH_RADIUS_KM = 6371;
 /**
  * 格子の投影。地図の表示と同じ正角円錐図法(標準緯線 北緯43度・62度、中央経線 東経10度)で、
  * 投影した1単位が1格子になるよう縮尺を決め、アイスランド〜キプロス、ポルトガル〜モスクワが
- * 0以上の約100格子四方に入るよう原点をずらす。
+ * 0以上の約100格子四方に入るよう原点をずらす。投影した座標が、そのまま格子の上の位置(col, row)になる。
+ * 呼ぶたびに新しい投影を返すので、描画で切り抜きの範囲などを変えてよい。
  */
-const projection = geoConicConformal()
-  .parallels([43, 62])
-  .rotate([-10, 0])
-  .scale(EARTH_RADIUS_KM / GRID_KILOMETERS)
-  .translate([44, 218]);
+export function createGridProjection() {
+  return geoConicConformal()
+    .parallels([43, 62])
+    .rotate([-10, 0])
+    .scale(EARTH_RADIUS_KM / GRID_KILOMETERS)
+    .translate([44, 218]);
+}
+
+const projection = createGridProjection();
 
 /** 緯度経度の、格子の上での位置(小数)。 */
 export function gridPositionOf(lat: number, lon: number): GridPoint {
@@ -56,7 +61,9 @@ export type GridProblem = {
 /** マスにつながる路線・航路の種類。 */
 type LinkKinds = { rail: boolean; sea: boolean };
 
-const keyOf = ({ col, row }: GridPoint): string => `${col},${row}`;
+/** 格子点を、表の見出しなどに使う文字列("col,row")にする。 */
+export const gridPointKey = ({ col, row }: GridPoint): string => `${col},${row}`;
+const keyOf = gridPointKey;
 
 /**
  * 格子の盤面の、格子にかかわる整合性を検証し、見つかった問題をすべて返す。問題がなければ空。

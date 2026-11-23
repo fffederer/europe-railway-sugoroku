@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="936" height="1096" viewBox="0 -40 936 1096" font-family="sans-serif">
+<rect x="0" y="-40" width="936" height="1096" fill="#ffffff"/>
+<text x="10" y="-14" font-size="18" font-weight="bold">試しの盤面: ベネルクス〜ライン・ルール地方(乱数の種 1)</text>
+<rect x="0" y="0" width="936" height="936" fill="#cfe2ef"/>
+<g transform="scale(72) translate(-30.5 -50.5)">
+<path d="M30.5,57.433L31.004,57.375L31.148,57.308L31.94,56.924L32.411,56.731L32.633,56.68L32.765,56.649L33.049,56.656L33.257,56.76L33.536,56.822L33.766,56.727L33.93,56.841L34.126,56.785L33.982,56.731L33.765,56.598L33.444,56.666L33.233,56.533L33.056,56.508L32.948,56.407L32.845,56.25L32.94,56.158L33.022,56.132L33.354,56.142L33.593,56.225L34.001,56.584L34.111,56.588L34.231,56.56L34.177,56.465L34.07,56.413L33.918,56.314L33.8,56.18L34.102,56.167L34.065,56.102L34.037,55.99L33.751,55.589L33.815,55.489L33.912,55.277L34.024,55.105L34.106,55.064L34.25,54.947L34.558,54.59L34.763,54.295L34.922,53.945L35.189,52.953L35.261,52.786L35.364,52.603L35.48,52.649L35.553,52.707L35.848,52.585L36.365,52.247L36.527,51.933L36.678,51.795L37.254,51.534L37.565,51.465L38.042,51.467L38.391,51.432L38.803,51.432L38.954,51.619L39.037,51.756L39.181,51.833L39.409,51.895L39.337,51.768L39.183,51.629L39.23,51.35L39.292,51.138L39.46,50.873L39.592,50.806L40.154,50.784L40.767,50.821L41.014,51.228L40.914,51.435L41.059,51.534L41.136,51.502L41.193,51.323L41.233,51.124L41.287,51.063L41.477,51.22L41.545,51.321L41.539,51.649L41.618,51.208L41.572,50.893L41.613,50.594L41.663,50.5L42.868,50.5L42.868,50.5L42.903,50.523L43.325,51.112L43.465,51.207L43.5,51.213L43.5,63.5L30.5,63.5ZM43.5,51.162L43.401,51.112L42.96,50.5L43.5,50.5ZM38.026,51.204L37.792,51.287L37.735,51.265L37.754,51.237L37.956,51.191ZM37.361,51.311L37.036,51.335L36.927,51.295L36.911,51.266L37,51.252L37.276,51.263L37.356,51.296ZM35.996,51.641L35.676,51.819L35.654,51.789L35.861,51.627ZM36.363,51.451L36.209,51.464L36.141,51.422L36.518,51.337L36.749,51.318L36.789,51.334ZM35.585,52.266L35.405,52.448L35.309,52.384L35.288,52.34L35.347,52.191L35.607,51.957ZM33.735,55.783L33.893,55.945L33.92,55.995L33.928,56.048L33.715,56.087L33.505,55.888L33.355,55.918L33.307,55.828L33.312,55.771L33.468,55.741ZM38.686,51.04L38.539,51.043L38.583,50.974L38.726,50.923L38.802,50.926Z" fill="#f3efe2" stroke="#9fb7c7" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<path d="M39.409,51.895L39.381,52.156L39.367,52.67L39.345,52.759L39.23,52.974L39.107,53.355L39.066,53.61L39.034,53.661L38.591,53.637L38.529,53.682L38.515,53.734L38.536,53.802L38.521,53.868L38.483,53.918L38.497,54.005L38.57,54.103L38.706,54.171L38.856,54.183L38.934,54.176L38.986,54.245L39.042,54.352L39.03,54.49L38.998,54.665L38.925,54.829L38.711,55.01L38.611,55.072L38.525,55.107L38.48,55.152L38.459,55.218L38.463,55.275L38.601,55.434L38.594,55.467L38.548,55.546L38.49,55.62L38.105,55.759L37.947,55.737L37.858,55.808L37.827,55.826L37.733,55.745L37.512,55.652L37.431,55.677L37.38,55.721L37.237,55.766L37.135,55.846L37.129,55.955L37.29,56.25L37.348,56.311L37.342,56.42L37.421,56.558L37.504,56.729L37.504,56.834L37.493,56.943L37.435,57.093L37.262,57.441L37.258,57.512L37.267,57.565L37.322,57.582L37.358,57.613L37.343,57.66L37.038,57.891L36.999,57.932L36.882,57.911L36.861,57.952L36.869,58.02L36.915,58.084L37.019,58.119L37.103,58.186L37.17,58.313L37.047,58.731L36.873,58.716L36.711,58.702L36.625,58.683L36.534,58.634L36.495,58.546L36.451,58.443L36.468,58.378L36.634,58.211L36.662,58.16L36.645,58.135L36.668,58.056L36.801,57.796L36.82,57.688L36.775,57.609L36.697,57.561L36.455,57.466L36.344,57.349L36.301,57.246L36.248,57.214L36.165,57.242L35.959,57.267L35.796,57.204L35.612,57.006L35.58,56.836L35.564,56.711L35.518,56.66L35.446,56.722L35.359,56.821L35.193,56.819L35.151,56.792L35.143,56.734L35.141,56.681L35.097,56.611L35.056,56.57L34.834,56.745L34.754,56.734L34.661,56.655L34.618,56.58L34.51,56.615L34.406,56.693L34.429,56.862L34.372,56.886L34.256,56.863L34.126,56.785L34.093,56.888L34.023,56.997L33.782,57.139L33.532,57.228L33.416,57.204L33.335,57.14L33.297,57.079L33.173,57.011L33.003,56.967L32.887,57.019L32.808,57.069L32.741,57.053L32.696,57.001L32.66,56.921L32.633,56.68M39.753,63.5L39.702,63.49L39.549,63.418L39.42,63.233L39.336,63.225L39.172,63.286L38.963,63.321L38.822,63.277L38.725,63.282L38.672,63.314L38.647,63.284L38.615,63.125L38.539,63.079L38.424,63.041L38.346,63.052L38.291,63.126L38.211,63.179L38.135,63.157L37.925,62.789L37.871,62.705L37.855,62.633L37.81,62.497L37.675,62.362L37.543,62.312L37.478,62.323M37.172,60.47L37.15,60.54L37.147,60.707L37.189,60.871L37.295,61.039L37.377,61.163L37.493,61.264L37.699,61.365L37.781,61.388L37.781,61.508L37.762,61.636L37.689,61.704L37.613,61.8L37.556,61.921L37.493,62.157L37.478,62.323L37.359,62.25L37.298,62.199L37.189,62.179L37.078,62.211L36.997,62.293L36.88,62.31L36.791,62.282L36.737,62.216L36.694,62.176L36.555,62.13L36.503,62.036L36.55,61.996L36.593,61.926L36.63,61.838L36.68,61.75L36.56,61.504L36.532,61.426L36.432,61.287L36.436,61.22L36.465,61.155L36.462,61.102L36.482,60.984L36.565,60.874L36.624,60.735L36.724,60.55L36.933,60.328L37.064,60.373L37.127,60.376L37.16,60.459L37.172,60.47L37.182,60.418L37.29,60.171L37.63,59.954L37.61,59.725L37.611,59.581L37.534,59.487L37.379,59.441L37.338,59.376L37.323,59.309L37.449,59.177L37.312,59.055L37.255,58.938L37.069,58.785L37.047,58.731M31.148,57.308L31.153,57.438L31.204,57.611L31.238,57.706L31.189,57.82L31.209,57.923L31.315,58.111L31.454,58.292L31.58,58.415L31.625,58.405L31.727,58.387L31.912,58.295L32.064,58.276L32.137,58.364L32.176,58.416L32.252,58.615L32.258,58.811L32.287,58.977L32.356,59.05L32.629,59.099L32.83,59.179L32.882,59.237L32.919,59.603L32.952,59.659L33.012,59.621L33.067,59.569L33.137,59.565L33.255,59.599L33.418,59.618L33.578,59.669L33.787,59.897L33.775,59.963L33.722,60.078L33.695,60.171L33.73,60.213L33.785,60.313L33.763,60.426L33.693,60.501L33.669,60.566L33.665,60.609L33.682,60.644L33.73,60.676L34.063,60.746L34.377,60.727L34.582,60.628L34.622,60.511L34.689,60.378L34.812,60.267L34.896,60.235L34.969,60.288L34.807,60.764L34.887,60.894L34.887,61.08L34.913,61.245L35.022,61.247L35.153,61.285L35.245,61.354L35.353,61.457L35.506,61.558L35.619,61.594L35.653,61.673L35.743,61.764L35.872,61.949L35.993,62.076L36.057,62.08L36.181,62.04L36.362,62.023L36.503,62.036" fill="none" stroke="#b09a7a" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+</g>
+<line x1="36.0" y1="0" x2="36.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="36.0" y="12" font-size="10" fill="#556" text-anchor="middle">31</text>
+<line x1="108.0" y1="0" x2="108.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="108.0" y="12" font-size="10" fill="#556" text-anchor="middle">32</text>
+<line x1="180.0" y1="0" x2="180.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="180.0" y="12" font-size="10" fill="#556" text-anchor="middle">33</text>
+<line x1="252.0" y1="0" x2="252.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="252.0" y="12" font-size="10" fill="#556" text-anchor="middle">34</text>
+<line x1="324.0" y1="0" x2="324.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="324.0" y="12" font-size="10" fill="#556" text-anchor="middle">35</text>
+<line x1="396.0" y1="0" x2="396.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="396.0" y="12" font-size="10" fill="#556" text-anchor="middle">36</text>
+<line x1="468.0" y1="0" x2="468.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="468.0" y="12" font-size="10" fill="#556" text-anchor="middle">37</text>
+<line x1="540.0" y1="0" x2="540.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="540.0" y="12" font-size="10" fill="#556" text-anchor="middle">38</text>
+<line x1="612.0" y1="0" x2="612.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="612.0" y="12" font-size="10" fill="#556" text-anchor="middle">39</text>
+<line x1="684.0" y1="0" x2="684.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="684.0" y="12" font-size="10" fill="#556" text-anchor="middle">40</text>
+<line x1="756.0" y1="0" x2="756.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="756.0" y="12" font-size="10" fill="#556" text-anchor="middle">41</text>
+<line x1="828.0" y1="0" x2="828.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="828.0" y="12" font-size="10" fill="#556" text-anchor="middle">42</text>
+<line x1="900.0" y1="0" x2="900.0" y2="936" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="900.0" y="12" font-size="10" fill="#556" text-anchor="middle">43</text>
+<line x1="0" y1="36.0" x2="936" y2="36.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="36.0" font-size="10" fill="#556" dominant-baseline="middle">51</text>
+<line x1="0" y1="108.0" x2="936" y2="108.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="108.0" font-size="10" fill="#556" dominant-baseline="middle">52</text>
+<line x1="0" y1="180.0" x2="936" y2="180.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="180.0" font-size="10" fill="#556" dominant-baseline="middle">53</text>
+<line x1="0" y1="252.0" x2="936" y2="252.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="252.0" font-size="10" fill="#556" dominant-baseline="middle">54</text>
+<line x1="0" y1="324.0" x2="936" y2="324.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="324.0" font-size="10" fill="#556" dominant-baseline="middle">55</text>
+<line x1="0" y1="396.0" x2="936" y2="396.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="396.0" font-size="10" fill="#556" dominant-baseline="middle">56</text>
+<line x1="0" y1="468.0" x2="936" y2="468.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="468.0" font-size="10" fill="#556" dominant-baseline="middle">57</text>
+<line x1="0" y1="540.0" x2="936" y2="540.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="540.0" font-size="10" fill="#556" dominant-baseline="middle">58</text>
+<line x1="0" y1="612.0" x2="936" y2="612.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="612.0" font-size="10" fill="#556" dominant-baseline="middle">59</text>
+<line x1="0" y1="684.0" x2="936" y2="684.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="684.0" font-size="10" fill="#556" dominant-baseline="middle">60</text>
+<line x1="0" y1="756.0" x2="936" y2="756.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="756.0" font-size="10" fill="#556" dominant-baseline="middle">61</text>
+<line x1="0" y1="828.0" x2="936" y2="828.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="828.0" font-size="10" fill="#556" dominant-baseline="middle">62</text>
+<line x1="0" y1="900.0" x2="936" y2="900.0" stroke="#7a8a99" stroke-opacity="0.25"/>
+<text x="3" y="900.0" font-size="10" fill="#556" dominant-baseline="middle">63</text>
+<line x1="468.0" y1="612.0" x2="612.0" y2="540.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="252.0" y1="468.0" x2="396.0" y2="468.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="252.0" y1="468.0" x2="180.0" y2="540.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="252.0" y1="468.0" x2="324.0" y2="396.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="540.0" y1="540.0" x2="396.0" y2="468.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="540.0" y1="108.0" x2="684.0" y2="396.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="540.0" y1="108.0" x2="396.0" y2="324.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="324.0" y1="396.0" x2="396.0" y2="324.0" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+<line x1="468.0" y1="612.0" x2="468.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="468.0" y1="540.0" x2="468.0" y2="468.0" stroke="#333" stroke-width="5"/>
+<line x1="468.0" y1="468.0" x2="396.0" y2="468.0" stroke="#333" stroke-width="5"/>
+<line x1="468.0" y1="612.0" x2="396.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="252.0" x2="324.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="252.0" x2="396.0" y2="252.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="252.0" x2="396.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="252.0" y1="468.0" x2="252.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="612.0" y1="612.0" x2="612.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="612.0" y1="612.0" x2="684.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="612.0" x2="684.0" y2="684.0" stroke="#333" stroke-width="5"/>
+<line x1="828.0" y1="180.0" x2="756.0" y2="180.0" stroke="#333" stroke-width="5"/>
+<line x1="756.0" y1="180.0" x2="612.0" y2="180.0" stroke="#333" stroke-width="5"/>
+<line x1="612.0" y1="180.0" x2="540.0" y2="180.0" stroke="#333" stroke-width="5"/>
+<line x1="540.0" y1="180.0" x2="540.0" y2="108.0" stroke="#333" stroke-width="5"/>
+<line x1="828.0" y1="180.0" x2="828.0" y2="252.0" stroke="#333" stroke-width="5"/>
+<line x1="828.0" y1="252.0" x2="828.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="828.0" y1="324.0" x2="828.0" y2="396.0" stroke="#333" stroke-width="5"/>
+<line x1="828.0" y1="396.0" x2="756.0" y2="396.0" stroke="#333" stroke-width="5"/>
+<line x1="756.0" y1="396.0" x2="684.0" y2="396.0" stroke="#333" stroke-width="5"/>
+<line x1="108.0" y1="468.0" x2="180.0" y2="468.0" stroke="#333" stroke-width="5"/>
+<line x1="180.0" y1="468.0" x2="180.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="108.0" y1="468.0" x2="108.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="108.0" y1="540.0" x2="108.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="252.0" y1="540.0" x2="180.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="252.0" y1="540.0" x2="324.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="540.0" x2="324.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="612.0" x2="396.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="252.0" y1="540.0" x2="252.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="252.0" y1="612.0" x2="252.0" y2="756.0" stroke="#333" stroke-width="5"/>
+<line x1="252.0" y1="756.0" x2="252.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="252.0" y1="828.0" x2="324.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="828.0" x2="468.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="612.0" y1="540.0" x2="540.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="468.0" x2="612.0" y2="468.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="468.0" x2="684.0" y2="396.0" stroke="#333" stroke-width="5"/>
+<line x1="540.0" y1="540.0" x2="540.0" y2="468.0" stroke="#333" stroke-width="5"/>
+<line x1="540.0" y1="468.0" x2="612.0" y2="468.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="468.0" x2="396.0" y2="540.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="540.0" x2="396.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="468.0" x2="324.0" y2="468.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="468.0" x2="324.0" y2="396.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="468.0" x2="396.0" y2="396.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="396.0" x2="396.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="828.0" y1="756.0" x2="828.0" y2="684.0" stroke="#333" stroke-width="5"/>
+<line x1="828.0" y1="684.0" x2="756.0" y2="684.0" stroke="#333" stroke-width="5"/>
+<line x1="756.0" y1="684.0" x2="684.0" y2="684.0" stroke="#333" stroke-width="5"/>
+<line x1="180.0" y1="540.0" x2="180.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="180.0" y1="612.0" x2="108.0" y2="612.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="684.0" x2="684.0" y2="756.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="756.0" x2="684.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="828.0" x2="612.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="612.0" y1="828.0" x2="540.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="612.0" x2="396.0" y2="684.0" stroke="#333" stroke-width="5"/>
+<line x1="396.0" y1="684.0" x2="468.0" y2="684.0" stroke="#333" stroke-width="5"/>
+<line x1="468.0" y1="684.0" x2="468.0" y2="756.0" stroke="#333" stroke-width="5"/>
+<line x1="468.0" y1="756.0" x2="468.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="468.0" y1="828.0" x2="540.0" y2="828.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="396.0" x2="684.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="684.0" y1="324.0" x2="612.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="612.0" y1="324.0" x2="540.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="540.0" y1="324.0" x2="468.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="468.0" y1="324.0" x2="396.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="396.0" x2="324.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="324.0" y1="324.0" x2="396.0" y2="324.0" stroke="#333" stroke-width="5"/>
+<line x1="358.0" y1="263.4" x2="324.0" y2="252.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="358.0" cy="263.4" r="3" fill="#7b3fa0"/>
+<line x1="299.3" y1="348.9" x2="324.0" y2="396.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="299.3" cy="348.9" r="3" fill="#7b3fa0"/>
+<line x1="284.2" y1="316.8" x2="324.0" y2="324.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="284.2" cy="316.8" r="3" fill="#7b3fa0"/>
+<line x1="379.3" y1="322.1" x2="396.0" y2="324.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="379.3" cy="322.1" r="3" fill="#7b3fa0"/>
+<line x1="416.2" y1="452.4" x2="396.0" y2="468.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="416.2" cy="452.4" r="3" fill="#7b3fa0"/>
+<line x1="566.0" y1="111.2" x2="540.0" y2="108.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="566.0" cy="111.2" r="3" fill="#7b3fa0"/>
+<line x1="269.0" y1="560.3" x2="252.0" y2="540.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="269.0" cy="560.3" r="3" fill="#7b3fa0"/>
+<line x1="282.6" y1="487.7" x2="252.0" y2="468.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="282.6" cy="487.7" r="3" fill="#7b3fa0"/>
+<line x1="191.9" y1="516.2" x2="180.0" y2="540.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="191.9" cy="516.2" r="3" fill="#7b3fa0"/>
+<line x1="133.9" y1="478.9" x2="108.0" y2="468.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="133.9" cy="478.9" r="3" fill="#7b3fa0"/>
+<line x1="416.8" y1="614.4" x2="396.0" y2="612.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="416.8" cy="614.4" r="3" fill="#7b3fa0"/>
+<line x1="476.8" y1="820.7" x2="468.0" y2="828.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="476.8" cy="820.7" r="3" fill="#7b3fa0"/>
+<line x1="105.2" y1="587.4" x2="108.0" y2="612.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="105.2" cy="587.4" r="3" fill="#7b3fa0"/>
+<line x1="593.7" y1="560.7" x2="612.0" y2="540.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="593.7" cy="560.7" r="3" fill="#7b3fa0"/>
+<line x1="575.6" y1="505.1" x2="540.0" y2="540.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="575.6" cy="505.1" r="3" fill="#7b3fa0"/>
+<line x1="604.7" y1="460.6" x2="612.0" y2="468.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="604.7" cy="460.6" r="3" fill="#7b3fa0"/>
+<line x1="659.9" y1="449.6" x2="684.0" y2="468.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="659.9" cy="449.6" r="3" fill="#7b3fa0"/>
+<line x1="609.2" y1="603.0" x2="612.0" y2="612.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="609.2" cy="603.0" r="3" fill="#7b3fa0"/>
+<line x1="483.9" y1="590.0" x2="468.0" y2="612.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="483.9" cy="590.0" r="3" fill="#7b3fa0"/>
+<line x1="684.4" y1="363.8" x2="684.0" y2="396.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="684.4" cy="363.8" r="3" fill="#7b3fa0"/>
+<line x1="831.3" y1="145.0" x2="828.0" y2="180.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="831.3" cy="145.0" r="3" fill="#7b3fa0"/>
+<line x1="668.1" y1="680.5" x2="684.0" y2="684.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="668.1" cy="680.5" r="3" fill="#7b3fa0"/>
+<line x1="544.6" y1="793.0" x2="540.0" y2="828.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="544.6" cy="793.0" r="3" fill="#7b3fa0"/>
+<line x1="802.6" y1="732.2" x2="828.0" y2="756.0" stroke="#7b3fa0" stroke-width="1.5"/>
+<circle cx="802.6" cy="732.2" r="3" fill="#7b3fa0"/>
+<circle cx="468.0" cy="540.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="468.0" cy="468.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="396.0" cy="252.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="684.0" cy="612.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="756.0" cy="180.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="612.0" cy="180.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="540.0" cy="180.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="828.0" cy="252.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="828.0" cy="324.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="828.0" cy="396.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="756.0" cy="396.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="180.0" cy="468.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="108.0" cy="540.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="324.0" cy="540.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="324.0" cy="612.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="252.0" cy="612.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="252.0" cy="756.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="252.0" cy="828.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="324.0" cy="828.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="540.0" cy="468.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="396.0" cy="540.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="324.0" cy="468.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="396.0" cy="396.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="828.0" cy="684.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="756.0" cy="684.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="180.0" cy="612.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="684.0" cy="756.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="684.0" cy="828.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="612.0" cy="828.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="396.0" cy="684.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="468.0" cy="684.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="468.0" cy="756.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="684.0" cy="324.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<circle cx="612.0" cy="324.0" r="14.4" fill="#e3b51c" stroke="#222" stroke-width="1.5"/>
+<circle cx="540.0" cy="324.0" r="14.4" fill="#d0402f" stroke="#222" stroke-width="1.5"/>
+<circle cx="468.0" cy="324.0" r="14.4" fill="#2f6fd0" stroke="#222" stroke-width="1.5"/>
+<rect x="309.6" y="237.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="324.0" y="232.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">アムステルダム</text>
+<rect x="309.6" y="381.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="324.0" y="376.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ロッテルダム</text>
+<rect x="309.6" y="309.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="324.0" y="304.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ハーグ</text>
+<rect x="381.6" y="309.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="396.0" y="352.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ユトレヒト</text>
+<rect x="381.6" y="453.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="396.0" y="496.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">アイントホーフェン</text>
+<rect x="525.6" y="93.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="540.0" y="136.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">フローニンゲン</text>
+<rect x="237.6" y="525.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="252.0" y="568.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ブリュッセル</text>
+<rect x="237.6" y="453.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="252.0" y="496.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">アントウェルペン</text>
+<rect x="165.6" y="525.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="180.0" y="520.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ヘント</text>
+<rect x="93.6" y="453.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="108.0" y="496.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ブルッヘ</text>
+<rect x="381.6" y="597.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="396.0" y="640.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">リエージュ</text>
+<rect x="453.6" y="813.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="468.0" y="808.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ルクセンブルク</text>
+<rect x="93.6" y="597.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="108.0" y="640.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">リール</text>
+<rect x="597.6" y="525.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="612.0" y="520.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ケルン</text>
+<rect x="525.6" y="525.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="540.0" y="568.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">デュッセルドルフ</text>
+<rect x="597.6" y="453.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="612.0" y="448.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">エッセン</text>
+<rect x="669.6" y="453.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="684.0" y="496.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ドルトムント</text>
+<rect x="597.6" y="597.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="612.0" y="592.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ボン</text>
+<rect x="453.6" y="597.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="468.0" y="592.6" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">アーヘン</text>
+<rect x="669.6" y="381.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="684.0" y="424.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ミュンスター</text>
+<rect x="813.6" y="165.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="828.0" y="208.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">ブレーメン</text>
+<rect x="669.6" y="669.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="684.0" y="712.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">コブレンツ</text>
+<rect x="525.6" y="813.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="540.0" y="856.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">トリーア</text>
+<rect x="813.6" y="741.6" width="28.8" height="28.8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="828.0" y="784.4" font-size="13" font-weight="bold" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">フランクフルト</text>
+<text x="10" y="956" font-size="13" fill="#222">□ 駅(橙の枠: 実際の位置から1格子以内に置けなかった駅)</text>
+<text x="10" y="974" font-size="13" fill="#2f6fd0">● プラスマス</text>
+<text x="10" y="992" font-size="13" fill="#d0402f">● マイナスマス</text>
+<text x="10" y="1010" font-size="13" fill="#e3b51c">● カードマス</text>
+<text x="10" y="1028" font-size="13" fill="#7b3fa0">紫の点と線: 駅の実際の位置と、置いた格子点へのずれ</text>
+<text x="10" y="1046" font-size="13" fill="#d0402f">赤の破線: つなげなかった線</text>
+</svg>

@@ -1,0 +1,18 @@
+{
+ "notes": [
+  "試しの盤面のための案で、利用者の判断はまだ受けていない(仕様の「利用者に判断を仰ぐ項目」2)。",
+  "減らす線は、01 で「ほかの駅を経由しても1.1〜1.25倍」の印が付いた9組(docs/research/rail-links-from-osm.md の3-1)。間の駅を経由するつながりとみなした。",
+  "ケルン–フランクフルト(高速新線)とアムステルダム–フローニンゲン(ハンゼ線)は、実際には経由の駅を通らない線なので、残すかどうかは利用者が決める。"
+ ],
+ "removeLinks": [
+  ["amsterdam", "rotterdam"],
+  ["aachen", "dusseldorf"],
+  ["cologne", "dortmund"],
+  ["brussels", "lille"],
+  ["antwerp", "liege"],
+  ["eindhoven", "essen"],
+  ["cologne", "trier"],
+  ["cologne", "frankfurt"],
+  ["amsterdam", "groningen"]
+ ]
+}
