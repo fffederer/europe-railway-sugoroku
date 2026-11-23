@@ -77,6 +77,108 @@ body {
   cursor: grabbing;
 }
 
+/* 「全体」ボタン: 地図の欄の右に置く。押すと全体図まで縮小し、もう一度押すと元の倍率と位置に戻る。 */
+.overview-button {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  z-index: 5;
+  transform: translateY(-50%);
+  padding: 10px 14px;
+  border: 3px solid #14213d;
+  border-radius: 14px;
+  background: rgba(255, 253, 245, 0.95);
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.35);
+  color: #14213d;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.overview-button[aria-pressed='true'] {
+  background: #14213d;
+  color: #ffffff;
+}
+
+/*
+ * 全体図: 駅名と色マスを省き、陸地・路線・駅の点と、社長と目的地の印だけを描く(国境・自然地理も描かない)。
+ * 線は太さを倍率で変えず、点は倍率(--zoom。地図を動かし終えてから渡す)で割り戻して、画面の上で同じ大きさに見せる。
+ */
+.overview-marks {
+  display: none;
+}
+
+.board-map.is-overview .overview-marks {
+  display: inline;
+}
+
+.board-map.is-overview :is(
+    .labels,
+    .natural-labels,
+    .natural-features,
+    .border,
+    .grid-lines,
+    .overlay,
+    .square-sign,
+    .port-ring,
+    .shop-badge,
+    .square:not(.square-station)
+  ) {
+  display: none;
+}
+
+.board-map.is-overview .link {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.board-map.is-overview .link-sea {
+  stroke-dasharray: 5 4;
+}
+
+.board-map.is-overview .square-station {
+  r: calc(3.5px / var(--zoom, 1));
+  fill: var(--rail);
+  stroke: none;
+}
+
+.overview-destination {
+  r: calc(11px / var(--zoom, 1));
+  fill: none;
+  stroke: var(--destination);
+  stroke-width: calc(4px / var(--zoom, 1));
+}
+
+.overview-president {
+  r: calc(7px / var(--zoom, 1));
+  stroke: #ffffff;
+  stroke-width: calc(2px / var(--zoom, 1));
+}
+
+.overview-president.is-current {
+  r: calc(9px / var(--zoom, 1));
+}
+
+/* 大きく描いた小さな島。岸の線は、大きくしても太くならないようにする。 */
+.enlarged-island {
+  stroke: var(--coast);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 開発用の画面の格子の線と番号。 */
+.grid-line {
+  stroke: #7a8a99;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+
+.grid-number {
+  fill: #556270;
+  font-size: 12px;
+  text-anchor: middle;
+}
+
 /* 地図は、番の社長がいるマスを中心に、すべるように動く。 */
 .camera {
   transition: transform 0.4s ease;

@@ -1,39 +1,74 @@
-import { geoConicConformal, geoPath, type GeoPath, type GeoPermissibleObjects } from 'd3-geo';
-import type { MultiPoint } from 'geojson';
+import { geoPath, type GeoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo';
+import type { Polygon } from 'geojson';
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import atlasUrl from 'world-atlas/countries-50m.json?url';
 import { countryOf } from '../board/countries';
 import { BUNDLED_NATURAL_FEATURES, type LatLon, type NaturalFeature } from '../board/natural-features';
+import type { GridPoint } from '../board/grid';
 import type { Board, Square, SquareId } from '../board/types';
-import { cameraTransform, centeredOn, panned, zoomedAt, type Bounds, type Camera, type Offset } from './camera';
+import { GRID_PX, layoutBoard, type Point } from './board-layout';
+import {
+  MAX_ZOOM,
+  cameraTransform,
+  centeredOn,
+  isOverview,
+  panned,
+  toggledOverview,
+  wholeZoom,
+  zoomedAt,
+  type Bounds,
+  type Camera,
+  type Offset,
+  type Size,
+} from './camera';
+import { enlargedIsland, islandOf, landPolygonsOf } from './island';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** 表示の大きさ(viewBox)。 */
-const WIDTH = 1000;
-const HEIGHT = 760;
 /**
- * 盤面の全体を描く大きさ。表示より大きく描き、スクロールと拡大・縮小で見る。
- * 等倍では、駅名が読める細かさでヨーロッパの一部が見え、縮小すると全体が見える。
+ * 同梱の盤面の表示の大きさ(viewBox)。地図の欄の大きさによらず、この範囲を欄に収める(今までの表示のまま)。
+ * 格子の盤面では、表示の大きさを地図の欄の大きさ(px)に合わせ、初めの倍率で1格子を GRID_PX(px)で見せる。
+ * そのため縦長の画面では、同じ倍率で見える範囲が狭くなるだけになる。
  */
-const MAP_WIDTH = 2800;
-const MAP_HEIGHT = 2400;
-const PADDING = 120;
+const BUNDLED_VIEW: Size = { width: 1000, height: 760 };
 /** 盤面の外側に描いておく地図の幅。 */
 const SURROUNDINGS = 1200;
+/** この倍率より縮小すると、全体図に切り替わる。格子の盤面では1格子が 48px より小さく、駅名が読めなくなるころ。 */
+export const OVERVIEW_ZOOM = 0.4;
+/** 全体図で、地図を動かし終えてから点の大きさを倍率に合わせ直すまでの時間(ミリ秒)。 */
+const MARKS_RESIZE_DELAY = 150;
+/** 小さな島を大きく描くときに、駅の格子点から岸までにとる余白(格子)。 */
+const ISLAND_MARGIN = 0.35;
 
 type Atlas = Topology<{ countries: GeometryCollection; land: GeometryCollection }>;
 
-export type Point = { x: number; y: number };
+export type { Point };
+
+/** 全体図に描く、社長と目的地の印。 */
+export type OverviewMarks = {
+  destination: SquareId;
+  /** color は社長の色(CSS の色)。current は番の社長。 */
+  presidents: { square: SquareId; color: string; current: boolean }[];
+};
+
+/** 地図の描き方の指定。ゲームの画面では指定しない。 */
+export type BoardMapOptions = {
+  /** 開発用の画面: 格子の線と番号を描く(格子の盤面だけ)。 */
+  showGrid?: boolean;
+};
 
 export type BoardMap = {
   svg: SVGSVGElement;
-  /** 社長や移動経路など、状態に応じて描き直すものを置く層。 */
+  /** 社長や移動経路など、状態に応じて描き直すものを置く層。全体図では描かない。 */
   overlay: SVGGElement;
+  /** 「全体」ボタン。押すと全体図まで縮小し、もう一度押すと元の倍率と位置に戻る。地図の欄に置く。 */
+  overviewButton: HTMLButtonElement;
   /** マスの地図上の位置。 */
   pointOf(id: SquareId): Point;
   /** マスが表示の中心に来るように、地図を動かす。倍率は変えない。 */
   centerOn(id: SquareId): void;
+  /** 全体図に描く、社長と目的地の印を描き直す。 */
+  markOverview(marks: OverviewMarks): void;
 };
 
 export function svgElement<K extends keyof SVGElementTagNameMap>(
@@ -51,55 +86,35 @@ export function svgElement<K extends keyof SVGElementTagNameMap>(
  * 盤面を、緯度経度を投影した地図として描く。
  * 海岸線と国境(Natural Earth)は読み込みが終わりしだい背景に加わる。
  */
-export function createBoardMap(board: Board): BoardMap {
-  const extent: MultiPoint = {
-    type: 'MultiPoint',
-    coordinates: board.squares.map((s) => [s.lon, s.lat]),
-  };
-  const projection = geoConicConformal()
-    .parallels([43, 62])
-    .rotate([-10, 0])
-    .fitExtent(
-      [
-        [PADDING, PADDING],
-        [MAP_WIDTH - PADDING, MAP_HEIGHT - PADDING],
-      ],
-      extent,
-    )
-    // 地図は番の社長を中心に動くので、盤面の外側も広めに描いておく。
-    .clipExtent([
-      [-SURROUNDINGS, -SURROUNDINGS],
-      [MAP_WIDTH + SURROUNDINGS, MAP_HEIGHT + SURROUNDINGS],
-    ]);
-
-  const points = new Map<SquareId, Point>();
-  for (const square of board.squares) {
-    const projected = projection([square.lon, square.lat]);
-    if (!projected) throw new Error(`マス ${square.id} を地図上に投影できません`);
-    points.set(square.id, { x: projected[0], y: projected[1] });
-  }
-  const pointOf = (id: SquareId): Point => {
-    const point = points.get(id);
-    if (!point) throw new Error(`マス ${id} は盤面にありません`);
-    return point;
-  };
+export function createBoardMap(board: Board, options: BoardMapOptions = {}): BoardMap {
+  const layout = layoutBoard(board.squares);
+  const { pointOf } = layout;
+  const mapSize: Size = { width: layout.width, height: layout.height };
+  // 地図は番の社長を中心に動き、全体図では盤面の全体を縮小して見せるので、盤面の外側も広めに描いておく。
+  const around = layout.grid ? Math.max(SURROUNDINGS, Math.round(Math.max(layout.width, layout.height) / 4)) : SURROUNDINGS;
+  const projection = layout.projection.clipExtent([
+    [-around, -around],
+    [layout.width + around, layout.height + around],
+  ]);
 
   const svg = svgElement('svg', {
-    viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
-    class: 'board-map',
+    viewBox: `0 0 ${BUNDLED_VIEW.width} ${BUNDLED_VIEW.height}`,
+    class: layout.grid ? 'board-map board-map-grid' : 'board-map',
     role: 'img',
     'aria-label': 'ヨーロッパの地図と盤面',
   });
+  // 表示の大きさ(viewBox)。格子の盤面では、地図の欄の大きさに合わせる。
+  let view: Size = BUNDLED_VIEW;
   // 海は動かさず、表示の全体を覆う。
-  svg.append(
-    svgElement('rect', {
-      class: 'sea',
-      x: -SURROUNDINGS,
-      y: -SURROUNDINGS,
-      width: WIDTH + SURROUNDINGS * 2,
-      height: HEIGHT + SURROUNDINGS * 2,
-    }),
-  );
+  const sea = svgElement('rect', { class: 'sea' });
+  const coverView = (): void => {
+    sea.setAttribute('x', String(-SURROUNDINGS));
+    sea.setAttribute('y', String(-SURROUNDINGS));
+    sea.setAttribute('width', String(view.width + SURROUNDINGS * 2));
+    sea.setAttribute('height', String(view.height + SURROUNDINGS * 2));
+  };
+  coverView();
+  svg.append(sea);
 
   const geography = svgElement('g', { class: 'geography' });
   const natural = svgElement('g', { class: 'natural-features' });
@@ -107,24 +122,67 @@ export function createBoardMap(board: Board): BoardMap {
   const squares = svgElement('g', { class: 'squares' });
   const labels = svgElement('g', { class: 'labels' });
   const overlay = svgElement('g', { class: 'overlay' });
+  // 全体図で、社長と目的地の印を描く層。
+  const overviewMarks = svgElement('g', { class: 'overview-marks' });
+  // 開発用の画面で、格子の線と番号を描く層。
+  const gridLines = svgElement('g', { class: 'grid-lines' });
   // 地図の全体をまとめて動かす層。
   const camera = svgElement('g', { class: 'camera' });
-  camera.append(geography, natural, links, squares, labels, overlay);
+  camera.append(geography, natural, gridLines, links, squares, labels, overlay, overviewMarks);
   svg.append(camera);
   // 表示の中心は、盤面を収めた範囲の中で動かせる(盤面が画面の外へ出きらないようにする)。
   // 端の駅も表示の中心まで動かせるので、上部の窓やメッセージ欄に隠れた駅も見て押せる。
-  const bounds: Bounds = { minX: 0, minY: 0, maxX: MAP_WIDTH, maxY: MAP_HEIGHT };
-  // いまの表示位置と倍率。
-  let shown: Camera = { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2, zoom: 1 };
+  const bounds: Bounds = { minX: 0, minY: 0, maxX: layout.width, maxY: layout.height };
+  // 縮小の下限は、盤面の全体が表示に入る倍率。
+  const zoomLimits = () => ({ min: Math.min(1, wholeZoom(mapSize, view)), max: MAX_ZOOM });
+  const overviewButton = document.createElement('button');
+  overviewButton.type = 'button';
+  overviewButton.className = 'overview-button';
+  overviewButton.textContent = '全体';
+  overviewButton.title = '盤面の全体を見る(もう一度押すと元の倍率と位置に戻る)';
+  // いまの表示位置と倍率(shown)と、「全体」を押す前の表示位置と倍率(saved。押していなければ null)。
+  let shown: Camera = { x: layout.width / 2, y: layout.height / 2, zoom: 1 };
+  let saved: Camera | null = null;
+  // 全体図の点の大きさを倍率に合わせ直す時を待つタイマー。
+  let resizeMarksTimer: number | null = null;
   const show = (next: Camera): void => {
-    shown = next;
-    camera.style.transform = cameraTransform(shown, { width: WIDTH, height: HEIGHT });
+    // 地図の欄の大きさが変わると縮小の下限も変わるので、中心を変えるだけのときも倍率を下限の中に収める。
+    const limits = zoomLimits();
+    shown = { ...next, zoom: Math.min(limits.max, Math.max(limits.min, next.zoom)) };
+    camera.style.transform = cameraTransform(shown, view);
+    const overview = isOverview(shown, OVERVIEW_ZOOM);
+    svg.classList.toggle('is-overview', overview);
+    overviewButton.setAttribute('aria-pressed', String(overview));
+    if (!overview) return;
+    // 全体図の点は、倍率によらず画面の上で同じ大きさに見せる(倍率を CSS に渡して割り戻す)。
+    // 倍率を渡すと約1,000の点の大きさを計算し直すので、指やホイールで動かしている間は渡さず、止まってから渡す。
+    if (resizeMarksTimer !== null) window.clearTimeout(resizeMarksTimer);
+    const zoom = shown.zoom;
+    resizeMarksTimer = window.setTimeout(() => {
+      resizeMarksTimer = null;
+      svg.style.setProperty('--zoom', String(zoom));
+    }, MARKS_RESIZE_DELAY);
   };
   const centerOn = (id: SquareId): void => show(centeredOn(shown, pointOf(id)));
-  enableGestures(svg, {
-    pan: (drag) => show(panned(shown, drag, bounds)),
-    zoom: (at, factor) => show(zoomedAt(shown, at, factor, bounds)),
+  overviewButton.addEventListener('click', () => {
+    const next = toggledOverview({ shown, saved }, mapSize, view, OVERVIEW_ZOOM);
+    saved = next.saved;
+    show(next.shown);
   });
+  enableGestures(svg, () => view, {
+    pan: (drag) => show(panned(shown, drag, bounds)),
+    zoom: (at, factor) => show(zoomedAt(shown, at, factor, bounds, zoomLimits())),
+  });
+  if (layout.grid) {
+    fitViewToElement(svg, (size) => {
+      view = size;
+      svg.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`);
+      coverView();
+      show(shown);
+    });
+  }
+  show(shown);
+  if (options.showGrid && layout.grid) drawGridLines(gridLines, board, layout.pointOfGridPoint);
 
   for (const link of board.links) {
     const a = pointOf(link.a);
@@ -144,14 +202,19 @@ export function createBoardMap(board: Board): BoardMap {
   const placedLabels: Rect[] = [];
   for (const square of board.squares) {
     const { x, y } = pointOf(square.id);
-    squares.append(
-      svgElement('circle', {
-        class: `square square-${square.kind}`,
-        cx: x,
-        cy: y,
-        r: square.kind === 'station' ? 9 : 7,
-      }),
-    );
+    const dot = svgElement('circle', {
+      class: `square square-${square.kind}`,
+      cx: x,
+      cy: y,
+      r: square.kind === 'station' ? 9 : 7,
+    });
+    // 開発用の画面では、マスにマウスを合わせると、ID・種類・格子点が出る。
+    if (options.showGrid && square.gridPoint) {
+      const tip = svgElement('title');
+      tip.textContent = `${square.id}(${square.kind})格子 ${square.gridPoint.col},${square.gridPoint.row}`;
+      dot.append(tip);
+    }
+    squares.append(dot);
     // プラスマス・マイナスマスは、色だけでなく記号でも見分けられるようにする。
     // 文字は字形によって中心からずれるので、線で描いてマスの中心に合わせる。
     const sign = SIGNS[square.kind];
@@ -166,9 +229,69 @@ export function createBoardMap(board: Board): BoardMap {
     }
   }
 
-  void drawGeography(geography, geoPath(projection));
+  const islands = layout.grid
+    ? board.squares.flatMap((s) => (s.kind === 'station' && s.island ? [{ station: s, at: pointOf(s.id) }] : []))
+    : [];
+  void drawGeography(geography, projection, islands);
 
-  return { svg, overlay, pointOf, centerOn };
+  const markOverview = ({ destination, presidents }: OverviewMarks): void => {
+    const at = pointOf(destination);
+    const marks: SVGElement[] = [svgElement('circle', { class: 'overview-destination', cx: at.x, cy: at.y })];
+    // 番の社長の印を、ほかの社長の印より上に描く。
+    for (const president of [...presidents].sort((a, b) => Number(a.current) - Number(b.current))) {
+      const p = pointOf(president.square);
+      const mark = svgElement('circle', {
+        class: president.current ? 'overview-president is-current' : 'overview-president',
+        cx: p.x,
+        cy: p.y,
+      });
+      mark.style.setProperty('fill', president.color);
+      marks.push(mark);
+    }
+    overviewMarks.replaceChildren(...marks);
+  };
+
+  return { svg, overlay, overviewButton, pointOf, centerOn, markOverview };
+}
+
+/**
+ * 表示の大きさ(viewBox)を、地図の欄の大きさ(画面全体を縮小する前の px)に合わせ続ける。
+ * 大きさが変わるたびに resized を呼ぶ。
+ */
+function fitViewToElement(svg: SVGSVGElement, resized: (size: Size) => void): void {
+  if (typeof ResizeObserver === 'undefined') return;
+  new ResizeObserver(() => {
+    const width = svg.clientWidth;
+    const height = svg.clientHeight;
+    if (width > 0 && height > 0) resized({ width, height });
+  }).observe(svg);
+}
+
+/** 開発用の画面: マスのある範囲(と1格子の余白)に、格子の線と、線ごとの列・行の番号を描く。 */
+function drawGridLines(layer: SVGGElement, board: Board, pointOfGridPoint: (p: GridPoint) => Point | null): void {
+  const cols = board.squares.map((s) => s.gridPoint!.col);
+  const rows = board.squares.map((s) => s.gridPoint!.row);
+  const minCol = Math.min(...cols) - 1;
+  const maxCol = Math.max(...cols) + 1;
+  const minRow = Math.min(...rows) - 1;
+  const maxRow = Math.max(...rows) + 1;
+  const topLeft = pointOfGridPoint({ col: minCol, row: minRow });
+  const bottomRight = pointOfGridPoint({ col: maxCol, row: maxRow });
+  if (!topLeft || !bottomRight) return;
+  for (let col = minCol; col <= maxCol; col++) {
+    const x = pointOfGridPoint({ col, row: minRow })!.x;
+    layer.append(svgElement('line', { class: 'grid-line', x1: x, y1: topLeft.y, x2: x, y2: bottomRight.y }));
+    const label = svgElement('text', { class: 'grid-number', x, y: topLeft.y - 6 });
+    label.textContent = String(col);
+    layer.append(label);
+  }
+  for (let row = minRow; row <= maxRow; row++) {
+    const y = pointOfGridPoint({ col: minCol, row })!.y;
+    layer.append(svgElement('line', { class: 'grid-line', x1: topLeft.x, y1: y, x2: bottomRight.x, y2: y }));
+    const label = svgElement('text', { class: 'grid-number', x: topLeft.x - 10, y: y + 4 });
+    label.textContent = String(row);
+    layer.append(label);
+  }
 }
 
 /**
@@ -196,7 +319,7 @@ type Gestures = {
  * 1本の指(またはマウス)で引くとスクロールし、2本の指を開く・閉じる(またはホイールを回す)と拡大・縮小する。
  * 長さは、地図を描く座標(viewBox)に直して渡す。
  */
-function enableGestures(svg: SVGSVGElement, gestures: Gestures): void {
+function enableGestures(svg: SVGSVGElement, viewOf: () => Size, gestures: Gestures): void {
   /**
    * 画面の上の長さと位置を、地図を描く座標に直す道具を作る。
    * length は長さを直し、fromCenter は画面の位置を、表示の中心から見た位置に直す。
@@ -204,7 +327,8 @@ function enableGestures(svg: SVGSVGElement, gestures: Gestures): void {
   const measure = (): { length(pixels: number): number; fromCenter(at: ScreenPoint): Offset } => {
     const rect = svg.getBoundingClientRect();
     // 地図は縦横の比を保って表示領域に収まるので、縦と横のうち、余裕のないほうで比が決まる。
-    const ratio = Math.max(WIDTH / rect.width, HEIGHT / rect.height);
+    const view = viewOf();
+    const ratio = Math.max(view.width / rect.width, view.height / rect.height);
     return {
       length: (pixels) => pixels * ratio,
       fromCenter: (at) => ({
@@ -441,14 +565,19 @@ function stationLabel(
   return group;
 }
 
-async function drawGeography(layer: SVGGElement, path: GeoPath): Promise<void> {
+/** 大きく描く島の駅: 駅と、その格子点の地図の上の位置。 */
+type IslandStation = { station: Extract<Square, { kind: 'station' }>; at: Point };
+
+async function drawGeography(layer: SVGGElement, projection: GeoProjection, islands: IslandStation[]): Promise<void> {
+  const path = geoPath(projection);
   try {
     const response = await fetch(atlasUrl);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const atlas = (await response.json()) as Atlas;
     const { countries, land } = atlas.objects;
+    const landShape = feature(atlas, land);
     const shapes: [string, GeoPermissibleObjects][] = [
-      ['land', feature(atlas, land)],
+      ['land', landShape],
       ['border', mesh(atlas, countries, (a, b) => a !== b)],
       ['coastline', mesh(atlas, countries, (a, b) => a === b)],
     ];
@@ -456,8 +585,42 @@ async function drawGeography(layer: SVGGElement, path: GeoPath): Promise<void> {
       const d = path(shape);
       if (d) layer.append(svgElement('path', { class: className, d }));
     }
+    if (islands.length > 0) drawEnlargedIslands(layer, projection, path, landPolygonsOf(landShape), islands);
   } catch (error) {
     // 地図の背景が読めなくても、盤面だけで遊べるようにする。
     console.error('地図データを読み込めませんでした', error);
+  }
+}
+
+/**
+ * 小さな島の駅の格子点が島の外(海)にあるときは、その島の絵だけを、格子点を含む必要最低限の大きさまで大きく描く。
+ * 島は、駅の実際の位置を含む陸の形か、なければ実際の位置から1格子以内にある小さな陸の形のうち、いちばん近いもの。
+ * 海岸線のデータに載らないほど小さな島(どちらもない)は、格子点に、格子点を含む小さな島の形を描く。
+ */
+function drawEnlargedIslands(
+  layer: SVGGElement,
+  projection: GeoProjection,
+  path: GeoPath,
+  polygons: Polygon[],
+  islands: IslandStation[],
+): void {
+  const margin = ISLAND_MARGIN * GRID_PX;
+  for (const { station, at } of islands) {
+    const island = islandOf(station, polygons, projection, GRID_PX);
+    if (!island) {
+      layer.append(svgElement('circle', { class: 'land enlarged-island', cx: at.x, cy: at.y, r: margin * 1.3 }));
+      continue;
+    }
+    const enlarged = enlargedIsland(island.ring, at, margin);
+    const d = enlarged && path(island.polygon);
+    if (!enlarged || !d) continue;
+    const { center, scale } = enlarged;
+    layer.append(
+      svgElement('path', {
+        class: 'land enlarged-island',
+        d,
+        transform: `translate(${center.x},${center.y}) scale(${scale}) translate(${-center.x},${-center.y})`,
+      }),
+    );
   }
 }

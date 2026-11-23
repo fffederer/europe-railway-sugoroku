@@ -244,7 +244,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     const mapArea = document.createElement('main');
     mapArea.className = 'map-area';
     const hud = createHud();
-    mapArea.append(gameMap.svg, hud);
+    mapArea.append(gameMap.svg, hud, gameMap.overviewButton);
     root.replaceChildren(mapArea, panel);
 
     let state =
@@ -1425,6 +1425,15 @@ function renderOverlay(
 ): void {
   const { overlay, pointOf } = map;
   overlay.replaceChildren();
+  // 全体図には、社長と目的地の印だけを描く。
+  map.markOverview({
+    destination: state.destination,
+    presidents: state.presidents.map((president, index) => ({
+      square: president.position,
+      color: colorCode(president.color),
+      current: !isOver(state) && index === state.currentIndex,
+    })),
+  });
 
   if (state.turn.phase === 'moving' && state.turn.path.length > 1) {
     const points = state.turn.path.map((id) => {
