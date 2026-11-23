@@ -58,7 +58,11 @@ for (const [text, color] of [
   item.style.setProperty('--dot', color);
   legend.append(item);
 }
-bar.append(title, select, legend);
+// 検査の結果の欄を出す・隠すボタン。検査は重い(約1,000マスで PC でも約1秒、スマホでは数秒)ので、欄を開いたときに初めて計算する。
+const reportButton = document.createElement('button');
+reportButton.type = 'button';
+reportButton.className = 'dev-report-button';
+bar.append(title, select, reportButton, legend);
 const mapPane = document.createElement('main');
 mapPane.className = 'dev-map';
 const report = document.createElement('aside');
@@ -68,10 +72,30 @@ root.append(bar, mapPane, report);
 // ?board=番号 で盤面を、?center=マスの ID で中心にするマスを、?overview で全体図を、初めから選べる。
 const params = new URLSearchParams(window.location.search);
 
-// 陸の判定に使う海岸線のデータ。地図の表示と同じもの。
-const landTest: Promise<(point: GridPoint) => boolean> = fetch(atlasUrl)
-  .then((response) => response.json() as Promise<LandAtlas>)
-  .then(landTestOf);
+// 陸の判定に使う海岸線のデータ。地図の表示と同じもの。格子の検証を初めてするときに読み込む。
+let landTest: Promise<(point: GridPoint) => boolean> | null = null;
+const loadLandTest = (): Promise<(point: GridPoint) => boolean> =>
+  (landTest ??= fetch(atlasUrl)
+    .then((response) => response.json() as Promise<LandAtlas>)
+    .then(landTestOf));
+
+// いま見ている盤面と、その検査の結果を欄に出したか。
+let current: { board: Board; drawnIn: number; reported: boolean } | null = null;
+// 検査の結果の欄は、横に並べても地図が十分に広い画面でだけ、初めから開く。
+let reportOpen = params.has('report') || (window.innerWidth >= 1100 && window.innerWidth > window.innerHeight);
+const updateReport = (): void => {
+  root.classList.toggle('is-report-open', reportOpen);
+  reportButton.textContent = reportOpen ? '検査の結果を隠す' : '検査の結果を見る';
+  reportButton.setAttribute('aria-expanded', String(reportOpen));
+  if (reportOpen && current && !current.reported) {
+    current.reported = true;
+    void renderReport(current.board, current.drawnIn);
+  }
+};
+reportButton.addEventListener('click', () => {
+  reportOpen = !reportOpen;
+  updateReport();
+});
 
 const show = async (index: number): Promise<void> => {
   const source = sources[index]!;
@@ -95,7 +119,8 @@ const show = async (index: number): Promise<void> => {
     destination: board.startStationId,
     presidents: [{ square: board.startStationId, color: '#1f6fa8', current: true }],
   });
-  await renderReport(board, drawnIn);
+  current = { board, drawnIn, reported: false };
+  updateReport();
 };
 
 async function renderReport(board: Board, drawnIn: number): Promise<void> {
@@ -112,9 +137,13 @@ async function renderReport(board: Board, drawnIn: number): Promise<void> {
   const gridded = isGridBoard(board.squares);
   const validation = section('格子の検証(02)');
   if (gridded) {
-    validation.append('海岸線のデータを読み込み中…');
+    validation.append('計算中…');
     report.append(validation);
-    const problems = validateGridBoard(board, await landTest).map((p) => `${p.code}: ${p.subject}`);
+    const isLand = await loadLandTest();
+    await nextFrame();
+    // 計算を待つ間に別の盤面に切り替えたら、前の盤面の結果は出さない。
+    if (current?.board !== board) return;
+    const problems = validateGridBoard(board, isLand).map((p) => `${p.code}: ${p.subject}`);
     validation.replaceChildren(validation.firstChild!, problems.length === 0 ? '問題なし' : list(problems));
   } else {
     validation.append('同梱の盤面は格子点を持たないので、格子の検証をしない。');
@@ -122,10 +151,19 @@ async function renderReport(board: Board, drawnIn: number): Promise<void> {
   }
 
   const design = section('設計ルールの数値(02 の検査)');
+  design.append('計算中…');
+  report.append(design);
+  await nextFrame();
+  if (current?.board !== board) return;
   const rows = checkDesign(measureDesign(metricGraphOf(board)));
+  design.replaceChildren(design.firstChild!);
   const failed = rows.filter((r) => r.ok === false).length;
   design.append(`目標値から外れた項目: ${failed} / ${rows.filter((r) => r.ok !== undefined).length}`, designTable(rows));
-  report.append(design);
+}
+
+/** 「計算中…」を画面に出してから重い計算に入れるよう、画面が描き直されるのを待つ。 */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
 
 function section(heading: string): HTMLElement {

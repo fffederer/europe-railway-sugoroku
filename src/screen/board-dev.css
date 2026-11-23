@@ -1,20 +1,40 @@
 /* 作業用の盤面を見る開発用の画面。地図の部品の見た目は style.css のものを使う。 */
 
+/* 検査の結果の欄は、開いたときだけ地図の右(縦長の画面では下)に出す。閉じているときは地図が画面を使い切る。 */
 #board-dev {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 460px;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
 }
 
+#board-dev.is-report-open {
+  grid-template-columns: minmax(0, 1fr) min(380px, 35%);
+}
+
+#board-dev:not(.is-report-open) .dev-report {
+  display: none;
+}
+
+.dev-report-button {
+  padding: 4px 10px;
+  border: 1px solid #ffffff;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
 .dev-bar {
   grid-column: 1 / -1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: 6px 12px;
+  padding: 6px 12px;
   background: #14213d;
   color: #ffffff;
 }
@@ -24,7 +44,10 @@
   font-size: 16px;
 }
 
+/* 盤面の名前が長くても、選択欄を画面の幅に収める(はみ出すと、地図の欄まで画面より広くなる)。 */
 .dev-bar select {
+  min-width: 0;
+  max-width: 100%;
   font-size: 15px;
 }
 
@@ -46,6 +69,7 @@
   display: flex;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 
 .dev-report {
@@ -83,10 +107,17 @@
   padding-left: 18px;
 }
 
+/* 縦長の画面と、横幅の狭い画面では、凡例を省いて上の帯を細くする。 */
+@media (orientation: portrait), (max-width: 900px) {
+  .dev-legend {
+    display: none;
+  }
+}
+
 @media (orientation: portrait) {
-  #board-dev {
+  #board-dev.is-report-open {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: auto minmax(0, 2fr) minmax(0, 1fr);
   }
 
   .dev-report {
