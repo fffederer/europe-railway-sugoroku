@@ -1,10 +1,10 @@
 import type { ColorKey } from '../../src/board/design-metrics';
-import { gridPointKey as pointKey, gridPositionOf, MAX_STATION_SHIFT, type GridPoint } from '../../src/board/grid';
+import { gridPointKey as pointKey, gridPositionOf, isNearLand, MAX_STATION_SHIFT, type GridPoint } from '../../src/board/grid';
 import type { Link } from '../../src/board/types';
 import type { WorkingBoardData, WorkingPlainSquare, WorkingStation } from '../../src/board/working';
 import { colorSections } from './colors';
 import { placeStations, type StationIssue } from './place-stations';
-import { chooseSquares, findRoute, gridDistance, MAX_GAP, squareRange } from './route';
+import { chooseSquares, findRoute, gridDistance, maxRouteSteps, MAX_GAP, squareRange } from './route';
 import { createRng, pickOne, pickWeighted, type Rng } from './rng';
 
 /** 駅の一覧の1駅: 作業用の盤面の駅から、格子点を除いたもの(格子点は生成で決める)。 */
@@ -41,6 +41,11 @@ export type ManualSpec = {
    * マスの位置(squares)で指定したマスにする。線の上のマスの数と位置・色は、ほかの駅間と同じように決める。
    */
   branchLinks?: [BranchEnd, BranchEnd][];
+  /**
+   * 海峡を鉄道のトンネルや橋で渡るマス(crossing)の格子点。マスの位置(squares)で指定したマスにする。
+   * 海にあってもよく、海にあることを報告しない。
+   */
+  crossings?: PointText[];
 };
 
 export type GenerateInput = {
@@ -52,6 +57,12 @@ export type GenerateInput = {
 };
 
 /** つなげなかった線。noRoute はほかのマスや経路、海に阻まれた線、unknownStation は駅の一覧にない駅を含む線。 */
+/**
+ * 分岐させた線。steps は a の駅から網をたどって分岐の点を通り b の駅に着く格子数、distance は2駅の縦横の距離
+ * (steps が distance より長ければ、最小の格子数ではつながっていない)。
+ */
+export type BranchedLink = { a: string; b: string; at: GridPoint; atStation?: string; steps: number; distance: number };
+
 export type UnroutedLink = { a: string; b: string; reason: 'noRoute' | 'unknownStation' };
 
 export type GenerationReport = {
@@ -62,6 +73,18 @@ export type GenerationReport = {
   crowdedStations: { id: string; links: number }[];
   /** 経路の上で最少でも6マス以上になる駅間(特別な道でないのに長い区間になる)。squares はその駅間のマスの数。 */
   longLinks: { a: string; b: string; squares: number }[];
+  /**
+   * ほかの駅を経由して、最小の格子数(縦横の距離)で着けるので引かなかった線。盤面の上では直接つながっているとみなす
+   * (設計ルール9章)。
+   */
+  satisfiedLinks: { a: string; b: string }[];
+  /**
+   * 駅から引けず(4方向が埋まっている・出口がふさがれている)、a の駅から網をたどって着ける点(at)から分岐させた線。
+   * at は、網の途中のほかの駅(atStation)か、ほかの線の上の分岐のマス。
+   */
+  branchedLinks: BranchedLink[];
+  /** 引いたが、最小の格子数より長い経路になった線(steps は経路の格子数、distance は縦横の距離)。 */
+  detourLinks: { a: string; b: string; steps: number; distance: number }[];
   /** 手で書いた指定のうち、使えなかったもの・設計ルールや検証に合わないもの(合わないものは指定どおりに置く)。 */
   manualIssues: string[];
   /** 駅以外のマスの数の目標(駅マスが全体の約4割になる数)と、置いた数。 */
@@ -73,7 +96,7 @@ const STATION_SHARE = 0.4;
 
 /**
  * 区間の長さの上限。6マス以上の区間は特別な道だけ(設計ルール3章)。
- * 生成する盤面では、手で書いた分岐(branchLinks)を除いて分岐が駅でしか起きないので、駅間をそのまま区間として扱う。
+ * 生成では、色マスの分岐で区切られる区間を分けず、線(駅間か、分岐のマスと駅の間)をそのまま区間として扱う。
  */
 const MAX_SECTION = 5;
 
@@ -106,11 +129,16 @@ function manualFor<T>(table: Record<string, T[]> | undefined, a: string, b: stri
   return undefined;
 }
 
-/** 駅間: 駅の ID の順の2駅と、経路(1格子ずつの格子点の並び)、置くマスの数の範囲。 */
+/**
+ * 駅間: 駅の ID の順の2駅と、経路(1格子ずつの格子点の並び)、置くマスの数の範囲。
+ * 色マスから分岐する線は、a を分岐のマスの格子点("@col,row")にし、マスの ID が決まってから、そのマスにつなぐ。
+ */
 type RoutedLink = {
   a: string;
   b: string;
   path: GridPoint[];
+  /** 必ずマスを置く格子点(ほかの線が分岐するマス)。 */
+  required?: GridPoint[];
   /** 手で書いたマスの位置。あれば、マスの数と位置はこれで決まる。 */
   fixedSquares?: GridPoint[];
   fixedColors?: ColorKey[];
@@ -122,9 +150,11 @@ type RoutedLink = {
  * 駅の一覧と駅のつながり、手で書いた指定から、作業用の盤面を作る。
  * 1. 駅を、実際の位置から1格子以内の陸の格子点に置く(place-stations.ts)。
  * 2. 駅のつながりごとに、縦横の線で経路を引く。ほかのマスや経路とは重ならず、曲がる所にはマスを置く(route.ts)。
+ *    すでに引いた経路で、ほかの駅を経由して最小の格子数で着ける線は引かない。駅から引けない線は、ほかの線の上の
+ *    駅以外のマスから分岐させる(routeAll)。
  * 3. 駅間ごとのマスの数を、区間の長さの出やすさで引き、駅マスが全体の約4割になるように増減する。
  *    実際の距離には比例させず、経路の長さと地形(陸の格子点)で置ける範囲に収める。
- * 4. 色を設計ルール4-6の手順で置く(colors.ts)。手で書いた分岐の線も、端から端までを1つの区間として扱う
+ * 4. 色を設計ルール4-6の手順で置く(colors.ts)。色マスから分岐する線も、端から端までを1つの区間として扱う
  *    (分岐の端のマスで区切られる区間は、ここでは分けない。区間ごとの数値は検査の報告で見る)。
  * 乱数は input.seed から作るので、同じ入力と種からは同じ盤面ができる。
  */
@@ -183,6 +213,7 @@ export function generateBoard(
   const used = new Set(stationAt);
   const routed: RoutedLink[] = [];
   const toRoute: [string, string][] = [];
+  const crossingAt = new Set((manual.crossings ?? []).map((p) => pointKey(toPoint(p))));
   for (const [a, b] of links) {
     const fixed = manualFor(manual.squares, a, b);
     const path = fixed && manualPath(placement.points.get(a)!, fixed.map(toPoint), placement.points.get(b)!, used);
@@ -192,7 +223,7 @@ export function generateBoard(
       continue;
     }
     for (const p of path.slice(1, -1)) used.add(pointKey(p));
-    manualIssues.push(...squaresIssues(`${a}|${b}`, path, fixed!.map(toPoint), isLand));
+    manualIssues.push(...squaresIssues(`${a}|${b}`, path, fixed!.map(toPoint), (p) => isLand(p) || crossingAt.has(pointKey(p))));
     const n = fixed!.length;
     routed.push({ a, b, path, fixedSquares: fixed!.map(toPoint), min: n, max: n });
   }
@@ -202,6 +233,9 @@ export function generateBoard(
   const pinnedSquareAt = new Map<string, string>();
   for (const link of routed) {
     link.fixedSquares!.forEach((p, k) => pinnedSquareAt.set(pointKey(p), `${link.a}.${link.b}.${k + 1}`));
+  }
+  for (const key of crossingAt) {
+    if (!pinnedSquareAt.has(key)) manualIssues.push(`海峡を渡るマス: (${key.replace(',', ', ')}) に、マスの位置で指定したマスがありません`);
   }
   const endOf = (end: BranchEnd): string | undefined => {
     if (typeof end === 'string') return knownStation(end, '分岐') ? end : undefined;
@@ -224,10 +258,24 @@ export function generateBoard(
     .filter((s) => (linkCount.get(s.id) ?? 0) > MAX_LINKS_PER_STATION)
     .map((s) => ({ id: s.id, links: linkCount.get(s.id)! }));
 
-  const auto = routeAll(toRoute, ends, used, isLand, createRng(input.seed));
+  const auto = routeAll(
+    toRoute.map((link) => ({ link, kind: branches.includes(link) ? ('branch' as const) : ('link' as const) })),
+    ends,
+    used,
+    isLand,
+    createRng(input.seed),
+    routed,
+    stationIds,
+  );
   routed.push(...auto.routed);
   unroutedLinks.push(...auto.failed.map(([a, b]) => ({ a, b, reason: 'noRoute' as const })));
   routed.sort((x, y) => (pairKey(x.a, x.b) < pairKey(y.a, y.b) ? -1 : 1));
+  const detourLinks = routed.flatMap((l) => {
+    if (l.fixedSquares || !stationIds.has(l.a) || !stationIds.has(l.b)) return [];
+    const steps = l.path.length - 1;
+    const distance = gridDistance(l.path[0]!, l.path[steps]!);
+    return steps > distance ? [{ a: l.a, b: l.b, steps, distance }] : [];
+  });
 
   for (const link of routed) {
     const colors = manualFor(manual.colors, link.a, link.b);
@@ -253,13 +301,29 @@ export function generateBoard(
   const stations: WorkingStation[] = input.stations.map((s) => ({ ...s, ...placement.points.get(s.id)! }));
   const squares: WorkingPlainSquare[] = [];
   const boardLinks: Link[] = [];
-  routed.forEach((link, i) => {
-    const points = link.fixedSquares ?? chooseSquares(link.path, isLand, counts[i]!);
-    const ids = points.map((_, k) => `${link.a}.${link.b}.${k + 1}`);
-    points.forEach((p, k) => squares.push({ id: ids[k]!, kind: colors[i]![k]!, ...p }));
-    const chainIds = [link.a, ...ids, link.b];
-    for (let k = 1; k < chainIds.length; k++) boardLinks.push({ a: chainIds[k - 1]!, b: chainIds[k]! });
-  });
+  const chosen = routed.map((link, i) => link.fixedSquares ?? chooseSquares(link.path, isLand, counts[i]!, requiredIndexes(link)));
+  // 色マスから分岐する線は、分岐のマスの ID が決まってからつなぐので、端の ID が分かった線から順に書き出す。
+  const squareIdAt = new Map<string, string>();
+  const endId = (id: string) => (id.startsWith('@') ? squareIdAt.get(id.slice(1)) : id);
+  for (let pending = routed.map((_, i) => i); pending.length > 0; ) {
+    const waiting = pending.filter((i) => {
+      const link = routed[i]!;
+      const a = endId(link.a);
+      const b = endId(link.b);
+      if (a === undefined || b === undefined) return true;
+      const ids = chosen[i]!.map((_, k) => `${a}.${b}.${k + 1}`);
+      chosen[i]!.forEach((p, k) => {
+        squareIdAt.set(pointKey(p), ids[k]!);
+        const crossing = link.fixedSquares && crossingAt.has(pointKey(p)) ? { crossing: true as const } : {};
+        squares.push({ id: ids[k]!, kind: colors[i]![k]!, ...p, ...crossing });
+      });
+      const chainIds = [a, ...ids, b];
+      for (let k = 1; k < chainIds.length; k++) boardLinks.push({ a: chainIds[k - 1]!, b: chainIds[k]! });
+      return false;
+    });
+    if (waiting.length === pending.length) throw new Error('分岐の端のマスが、ほかの線の上にありません');
+    pending = waiting;
+  }
 
   return {
     data: { startStationId: input.startStationId, stations, squares, links: boardLinks },
@@ -267,6 +331,9 @@ export function generateBoard(
       stationIssues: placement.issues,
       unroutedLinks,
       crowdedStations,
+      satisfiedLinks: auto.satisfied.map(([a, b]) => ({ a, b })),
+      branchedLinks: auto.branched,
+      detourLinks,
       longLinks: routed.flatMap((l, i) => (counts[i]! > MAX_SECTION ? [{ a: l.a, b: l.b, squares: counts[i]! }] : [])),
       manualIssues,
       colorSquares: { target, placed: squares.length },
@@ -289,7 +356,9 @@ function positionIssues(
     const other = owner.get(pointKey(point));
     if (other) issues.push(`${where} は ${other} と重なる`);
     else owner.set(pointKey(point), station.id);
-    if (!station.island && !isLand(point)) issues.push(`${where} は海にある(小さな島の駅なら island を付ける)`);
+    if (!station.island && !isNearLand(point, isLand)) {
+      issues.push(`${where} は海にある(陸と海の境界付近でもない。小さな島の駅なら island を付ける)`);
+    }
     const real = gridPositionOf(station.lat, station.lon);
     const limit = MAX_STATION_SHIFT + 1e-9;
     if (Math.abs(real.col - point.col) > limit || Math.abs(real.row - point.row) > limit) {
@@ -341,61 +410,211 @@ function manualPath(from: GridPoint, squares: GridPoint[], to: GridPoint, used: 
   return path;
 }
 
+/** 引く線: 駅どうしの線(link)か、手で書いた分岐の線(branch)。 */
+type RouteRequest = { link: [string, string]; kind: 'link' | 'branch' };
+
+/** 色マスから分岐させるとき、試す分岐の点の数の上限(近い順)。 */
+const BRANCH_TRIES = 16;
+
+/** 引いた経路の網。格子点("col,row")どうしの、1格子ずつのつながり。経路は駅と分岐のマスでだけ出会う。 */
+class RouteNetwork {
+  private readonly next = new Map<string, string[]>();
+
+  add(path: GridPoint[]): void {
+    for (let i = 1; i < path.length; i++) {
+      const a = pointKey(path[i - 1]!);
+      const b = pointKey(path[i]!);
+      this.next.set(a, [...(this.next.get(a) ?? []), b]);
+      this.next.set(b, [...(this.next.get(b) ?? []), a]);
+    }
+  }
+
+  /** from から網をたどって limit 格子以内で着ける格子点と、その格子数。 */
+  distancesFrom(from: GridPoint, limit: number): Map<string, number> {
+    const start = pointKey(from);
+    const dist = new Map([[start, 0]]);
+    for (let queue = [start]; queue.length > 0; ) {
+      const following: string[] = [];
+      for (const key of queue) {
+        const d = dist.get(key)!;
+        if (d >= limit) continue;
+        for (const n of this.next.get(key) ?? []) {
+          if (dist.has(n)) continue;
+          dist.set(n, d + 1);
+          following.push(n);
+        }
+      }
+      queue = following;
+    }
+    return dist;
+  }
+}
+
+const pointOfKey = (key: string): GridPoint => {
+  const [col, row] = key.split(',').map(Number);
+  return { col: col!, row: row! };
+};
+
+/** 経路の上の、必ずマスを置く格子点の番号。 */
+function requiredIndexes(link: RoutedLink): number[] {
+  return (link.required ?? []).map((p) => link.path.findIndex((q) => q.col === p.col && q.row === p.row));
+}
+
+type RoutingResult = {
+  routed: RoutedLink[];
+  failed: [string, string][];
+  satisfied: [string, string][];
+  branched: BranchedLink[];
+};
+
 /**
- * 線を、引く順を変えながら ROUTING_ATTEMPTS 回引いてみて、つなげない線が最も少なく、
- * 同じ数なら、つなげない線がなるべく長い線(短い線を残す)で、経路の合計が最も短い結果を返す。
+ * 線を、引く順を変えながら ROUTING_ATTEMPTS 回引いてみて、つなげない線が最も少なく、同じ数なら色マスの分岐が少なく、
+ * それも同じなら、つなげない線がなるべく長い線(短い線を残す)で、経路の合計が最も短い結果を返す。
  * 最初は短い線から順に引く。2回目からは長さに乱数を掛けた順にし、1回おきに、前の回につなげなかった線を先に引く
  * (毎回先に引くと、長い線が優先されて短い線がつなげなくなる)。同じ長さの経路のうちどれを選ぶかも、回ごとの揺らぎで変える。
+ *
+ * 駅どうしの線は、次の順で扱う(設計ルール5-6・9章)。
+ * 1. すでに引いた経路(fixedRoutes を含む)をたどって、縦横の距離ちょうどの格子数で着けるなら、ほかの駅を経由して
+ *    直接つながっているとみなし、引かない(satisfied)。
+ * 2. 駅から駅へ引く。
+ * 3. 引けなければ、片方の駅から経路をたどって着ける点から分岐させる(branched)。点は、網の途中のほかの駅か、
+ *    ほかの線の上の駅以外の陸の格子点(分岐のマス。元の線のマスを必ず置く)。分岐の点までの格子数と、そこからの経路の
+ *    格子数の合計は、遠回りの上限まで。合計の短い点から試し、同じ長さなら駅を先に試す(駅で分岐させる。設計ルール5-6)。
  */
 function routeAll(
-  links: [string, string][],
+  requests: RouteRequest[],
   points: Map<string, GridPoint>,
   used: Set<string>,
   isLand: (point: GridPoint) => boolean,
   rng: Rng,
-): { routed: RoutedLink[]; failed: [string, string][] } {
-  const distance = ([a, b]: [string, string]) => {
-    return gridDistance(points.get(a)!, points.get(b)!);
-  };
-  let best: { routed: RoutedLink[]; failed: [string, string][]; failedDistance: number; length: number } | undefined;
+  fixedRoutes: RoutedLink[],
+  stationIds: ReadonlySet<string>,
+): RoutingResult {
+  const linkDistance = ([a, b]: [string, string]) => gridDistance(points.get(a)!, points.get(b)!);
+  const endKeys = new Set([...points.values()].map(pointKey));
+  const stationAt = new Map([...points].filter(([id]) => stationIds.has(id)).map(([id, p]) => [pointKey(p), id]));
+  let best: (RoutingResult & { failedDistance: number; length: number }) | undefined;
   let lastFailed = new Set<string>();
   for (let attempt = 0; attempt < ROUTING_ATTEMPTS; attempt++) {
     const first = attempt === 0;
-    const order = links
-      .map((link) => ({
-        link,
-        weight: (attempt % 2 === 1 && lastFailed.has(pairKey(...link)) ? 0 : 1000) + distance(link) * (first ? 1 : 0.5 + rng()),
+    const order = requests
+      .map((request) => ({
+        request,
+        weight:
+          (attempt % 2 === 1 && lastFailed.has(pairKey(...request.link)) ? 0 : 1000) +
+          linkDistance(request.link) * (first ? 1 : 0.5 + rng()),
       }))
       .sort((x, y) => x.weight - y.weight)
-      .map((x) => x.link);
+      .map((x) => x.request);
     const salt = Math.floor(rng() * 0x7fffffff);
     const jitter = first ? undefined : (p: GridPoint) => hashUnit(p.col, p.row, salt);
     const taken = new Set(used);
-    const routed: RoutedLink[] = [];
-    const failed: [string, string][] = [];
+    const isFree = (p: GridPoint) => !taken.has(pointKey(p));
+    const network = new RouteNetwork();
+    for (const route of fixedRoutes) network.add(route.path);
+    /** 分岐の点にできる格子点(自動で引いた線の途中の格子点)と、その線。 */
+    const hostAt = new Map<string, RoutedLink>();
+    const result: RoutingResult = { routed: [], failed: [], satisfied: [], branched: [] };
     let length = 0;
-    for (const [a, b] of order) {
-      const path = findRoute(points.get(a)!, points.get(b)!, (p) => !taken.has(pointKey(p)), isLand, jitter);
-      if (!path) {
-        failed.push([a, b]);
-        continue;
+    const accept = (link: RoutedLink) => {
+      for (const p of link.path.slice(1, -1)) {
+        taken.add(pointKey(p));
+        hostAt.set(pointKey(p), link);
       }
-      for (const p of path.slice(1, -1)) taken.add(pointKey(p));
-      length += path.length;
-      const { min, max } = squareRange(path, isLand);
-      routed.push({ a, b, path, min, max });
+      network.add(link.path);
+      length += link.path.length;
+      result.routed.push(link);
+    };
+    const routeOf = (a: string, b: string, path: GridPoint[]): RoutedLink => ({ a, b, path, ...squareRange(path, isLand) });
+
+    /** from の駅から網をたどって着ける点(ほかの駅か、分岐のマスにできる点)から、to の駅へ分岐させる。 */
+    const branchFrom = (from: string, to: string): boolean => {
+      const target = points.get(to)!;
+      const distance = gridDistance(points.get(from)!, target);
+      const limit = maxRouteSteps(distance);
+      const isCandidate = (key: string) => {
+        const station = stationAt.get(key);
+        if (station !== undefined) return station !== from && station !== to;
+        const host = hostAt.get(key);
+        return (
+          host !== undefined && !endKeys.has(key) && isLand(pointOfKey(key)) && !(host.required ?? []).some((q) => pointKey(q) === key)
+        );
+      };
+      const candidates = [...network.distancesFrom(points.get(from)!, limit)]
+        .filter(([key]) => isCandidate(key))
+        .map(([key, d]) => ({ key, d, total: d + gridDistance(pointOfKey(key), target), station: stationAt.get(key) }))
+        .filter((c) => c.total <= limit)
+        .sort(
+          (x, y) =>
+            x.total - y.total ||
+            Number(x.station === undefined) - Number(y.station === undefined) ||
+            x.d - y.d ||
+            (x.key < y.key ? -1 : 1),
+        )
+        .slice(0, BRANCH_TRIES);
+      for (const { key, d, station } of candidates) {
+        const at = pointOfKey(key);
+        const path = findRoute(at, target, isFree, isLand, jitter);
+        if (!path || d + path.length - 1 > limit) continue;
+        // 網をたどっても同じ長さ以内で着けるなら、分岐させても近くならない(同じつながりを二重に引くことになる)。
+        if (network.distancesFrom(at, path.length - 1).has(pointKey(target))) continue;
+        const branched = { a: from, b: to, at, steps: d + path.length - 1, distance };
+        if (station !== undefined) {
+          accept(routeOf(station, to, path));
+          result.branched.push({ ...branched, atStation: station });
+          return true;
+        }
+        const host = hostAt.get(key)!;
+        const required = [...(host.required ?? []), at];
+        let range: { min: number; max: number };
+        try {
+          range = squareRange(host.path, isLand, requiredIndexes({ ...host, required }));
+        } catch {
+          continue;
+        }
+        Object.assign(host, { required, ...range });
+        accept(routeOf(`@${key}`, to, path));
+        result.branched.push(branched);
+        return true;
+      }
+      return false;
+    };
+
+    for (const { link, kind } of order) {
+      const [a, b] = link;
+      const from = points.get(a)!;
+      const to = points.get(b)!;
+      if (kind === 'link') {
+        const d = gridDistance(from, to);
+        if ((network.distancesFrom(from, d).get(pointKey(to)) ?? Infinity) <= d) {
+          result.satisfied.push(link);
+          continue;
+        }
+      }
+      const path = findRoute(from, to, isFree, isLand, jitter);
+      if (path) accept(routeOf(a, b, path));
+      else if (kind !== 'link' || !(branchFrom(a, b) || branchFrom(b, a))) result.failed.push(link);
     }
-    const failedDistance = failed.reduce((sum, link) => sum + distance(link), 0);
+
+    const failedDistance = result.failed.reduce((sum, link) => sum + linkDistance(link), 0);
+    const squareBranches = (r: RoutingResult) => r.branched.filter((l) => l.atStation === undefined).length;
     const better =
       !best ||
-      failed.length < best.failed.length ||
-      (failed.length === best.failed.length &&
-        (failedDistance > best.failedDistance || (failedDistance === best.failedDistance && length < best.length)));
-    if (better) best = { routed, failed, failedDistance, length };
-    if (failed.length === 0 && first) break;
-    lastFailed = new Set(failed.map((link) => pairKey(...link)));
+      result.failed.length < best.failed.length ||
+      (result.failed.length === best.failed.length &&
+        (squareBranches(result) < squareBranches(best) ||
+          (squareBranches(result) === squareBranches(best) &&
+            (failedDistance > best.failedDistance || (failedDistance === best.failedDistance && length < best.length)))));
+    if (better) best = { ...result, failedDistance, length };
+    if (result.failed.length === 0 && squareBranches(result) === 0 && first) break;
+    lastFailed = new Set(result.failed.map((link) => pairKey(...link)));
   }
-  return { routed: best?.routed ?? [], failed: [...(best?.failed ?? [])].sort() };
+  return {
+    routed: best?.routed ?? [],
+    failed: [...(best?.failed ?? [])].sort(),
+    satisfied: [...(best?.satisfied ?? [])].sort(),
+    branched: best?.branched ?? [],
+  };
 }
 
 /** 格子点と salt から決まる、0以上1未満の値。 */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadBundledBoard } from './bundled';
 import { gridPositionOf, latLonOfGridPoint } from './grid';
 import { neighborsOf } from './types';
-import { loadWorkingBoard, type WorkingBoardData } from './working';
+import { loadRegionalWorkingBoard, loadWorkingBoard, type WorkingBoardData } from './working';
 
 /** パリとリールを、プラスマスとカードマスでつないだ、作業用の盤面のデータ。 */
 const data: WorkingBoardData = {
@@ -52,5 +52,31 @@ describe('作業用の盤面の読み込み', () => {
   it('盤面データの整合性に問題があれば、例外を投げる', () => {
     const broken = { ...data, links: [...data.links, { a: 'p2', b: 'nowhere' }] };
     expect(() => loadWorkingBoard(broken)).toThrow(/unknownSquareInLink: p2-nowhere/);
+  });
+});
+
+describe('地域ごとの作業用の盤面の読み込み', () => {
+  /** パリ–リールに、航路を足す前で行けないダブリン(港)を足したもの。 */
+  const regional: WorkingBoardData = {
+    ...data,
+    stations: [
+      ...data.stations,
+      { id: 'dublin', col: 17, row: 49, lat: 53.35, lon: -6.26, nameKana: 'ダブリン', nameEn: 'Dublin', country: 'IE', port: true },
+    ],
+  };
+
+  it('航路を足す前で避けられない問題(行けないマス・航路のない港の駅)は、例外にせず返す', () => {
+    const { board, problems } = loadRegionalWorkingBoard(regional);
+    expect(board.squares.some((s) => s.id === 'dublin')).toBe(true);
+    expect(problems.map((p) => `${p.code}: ${p.subject}`).sort()).toEqual([
+      'portWithoutSeaRoute: dublin',
+      'unreachableSquare: dublin',
+    ]);
+    expect(loadRegionalWorkingBoard(data).problems).toEqual([]);
+  });
+
+  it('ほかの整合性の問題があれば、例外を投げる', () => {
+    const broken = { ...regional, links: [...regional.links, { a: 'p2', b: 'nowhere' }] };
+    expect(() => loadRegionalWorkingBoard(broken)).toThrow(/unknownSquareInLink: p2-nowhere/);
   });
 });

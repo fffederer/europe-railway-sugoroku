@@ -77,7 +77,7 @@ export function isPassengerLine(tags: Record<string, string> | undefined): boole
   return true;
 }
 
-export function buildRailGraph(elements: OverpassElement[]): RailGraph {
+export function buildRailGraph(elements: Iterable<OverpassElement>): RailGraph {
   const coords = new Map<number, { lat: number; lon: number }>();
   for (const el of elements) if (el.type === 'node') coords.set(el.id, el);
 

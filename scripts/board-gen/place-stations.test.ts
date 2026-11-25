@@ -41,6 +41,21 @@ describe('駅の配置', () => {
     expect(result.issues).toEqual([{ id: 'a', reason: 'noLand', point: { col: 13, row: 20 } }]);
   });
 
+  it('1格子以内に陸の格子点がない駅は、1格子以内の陸と海の境界付近の海の格子点に置き、報告する', () => {
+    // (11, y) は海だが、0.5格子東の (11.5, y) は陸なので、境界付近。
+    const isLand = ({ col }: GridPoint) => col >= 11.4;
+    const result = placeStations([at('a', 10.2, 20)], isLand);
+    expect(pointOf(result, 'a')).toEqual({ col: 11, row: 20 });
+    expect(result.issues).toEqual([{ id: 'a', reason: 'coast', point: { col: 11, row: 20 } }]);
+  });
+
+  it('1格子以内に陸の格子点がある駅は、境界付近の海の格子点がもっと近くても、陸に置く', () => {
+    const isLand = ({ col }: GridPoint) => col >= 10.6;
+    const result = placeStations([at('a', 10.2, 20)], isLand);
+    expect(pointOf(result, 'a')).toEqual({ col: 11, row: 20 });
+    expect(result.issues).toEqual([]);
+  });
+
   it('1格子以内の陸の格子点がほかの駅で埋まっている駅は、近くの空いた陸に置き、重なりとして報告する', () => {
     const isLand = ({ row }: GridPoint) => row === 20;
     const result = placeStations([at('a', 10.5, 20.5), at('b', 10.5, 20.5), at('c', 10.5, 20.5)], isLand);

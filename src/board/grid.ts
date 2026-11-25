@@ -45,6 +45,22 @@ export function latLonOfGridPoint({ col, row }: GridPoint): { lat: number; lon: 
   return { lat: inverted[1], lon: inverted[0] };
 }
 
+/** 陸と海の境界付近とみなす、格子点からの縦・横の距離(格子)。 */
+const COAST_REACH = 0.5;
+
+/**
+ * 格子点が陸にあるか、陸と海の境界付近(まわり縦横 COAST_REACH 格子以内の、隅・辺の中点のどれかが陸)にあるか。
+ * 駅は、境界付近なら海の格子点に置いてよい(設計ルール9章)。
+ */
+export function isNearLand(point: GridPoint, isLand: (point: GridPoint) => boolean): boolean {
+  for (const dc of [0, -COAST_REACH, COAST_REACH]) {
+    for (const dr of [0, -COAST_REACH, COAST_REACH]) {
+      if (isLand({ col: point.col + dc, row: point.row + dr })) return true;
+    }
+  }
+  return false;
+}
+
 export type GridProblem = {
   code:
     | 'missingGridPoint'
@@ -73,7 +89,7 @@ const keyOf = gridPointKey;
  * - つながったマスどうしは同じ列か同じ行にあり(斜めがない)、路線・航路の線がほかのマスの上を通らず、ほかの線と交わらない
  *   (交わらないことは、生成スクリプトの「ほかのマスや接続と重ならない」に合わせて確かめる)。
  * - 駅は、実際の位置から縦・横それぞれ1格子以内の格子点にある(斜めには最大√2格子まで離れうる)。
- * - 駅と、陸の路線のマス(航路だけでつながるマス以外)は、陸の格子点にある。
+ * - 駅と、陸の路線のマス(航路だけでつながるマス以外)は、陸の格子点にある。駅は、陸と海の境界付近(isNearLand)の海の格子点でもよい。
  *   小さな島の駅(island)と、海峡を鉄道のトンネルや橋で渡るマス(crossing)は除く。
  */
 export function validateGridBoard(board: Board, isLand: (point: GridPoint) => boolean): GridProblem[] {
@@ -138,7 +154,8 @@ export function validateGridBoard(board: Board, isLand: (point: GridPoint) => bo
     if (square.kind === 'station' && !isNearRealPosition(square, gridPoint)) {
       problems.push({ code: 'stationFarFromRealPosition', subject: square.id });
     }
-    if (needsLand(square, linkKinds.get(square.id)) && !isLand(gridPoint)) {
+    const onLand = square.kind === 'station' ? isNearLand(gridPoint, isLand) : isLand(gridPoint);
+    if (needsLand(square, linkKinds.get(square.id)) && !onLand) {
       problems.push({ code: 'offLand', subject: square.id });
     }
   }

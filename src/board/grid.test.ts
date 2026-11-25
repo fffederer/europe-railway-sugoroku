@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridPositionOf, latLonOfGridPoint, validateGridBoard, type GridPoint } from './grid';
+import { gridPositionOf, isNearLand, latLonOfGridPoint, validateGridBoard, type GridPoint } from './grid';
 import { monthly, noMischief } from './testing';
 import type { Board, Link, Square } from './types';
 
@@ -67,6 +67,18 @@ describe('格子の位置', () => {
       expect(col).toBeLessThan(105);
       expect(row).toBeLessThan(105);
     }
+  });
+});
+
+describe('陸と海の境界付近', () => {
+  it('海の格子点のうち、まわり縦横0.5格子以内に陸があるものを、境界付近とする', () => {
+    const isLand = (p: GridPoint) => p.col <= 10.5;
+    expect(isNearLand({ col: 10, row: 5 }, isLand)).toBe(true);
+    expect(isNearLand({ col: 11, row: 5 }, isLand)).toBe(true);
+    expect(isNearLand({ col: 12, row: 5 }, isLand)).toBe(false);
+    // 斜めの隅に陸があるときも、境界付近とする。
+    const corner = (p: GridPoint) => p.col <= 10.5 && p.row <= 4.5;
+    expect(isNearLand({ col: 11, row: 5 }, corner)).toBe(true);
   });
 });
 
@@ -159,8 +171,21 @@ describe('格子の盤面の検証', () => {
     expect(codes(b, (p) => !sea(p))).toEqual([]);
   });
 
-  it('駅が海の格子点にあるなら報告する', () => {
-    const b = board([station('A', 10, 10), station('B', 12, 10)], [['A', 'B']]);
-    expect(codes(b, (p) => p.col !== 12)).toEqual(['offLand: B']);
+  it('駅が、陸と海の境界付近でない海の格子点にあるなら報告する', () => {
+    const b = board([station('A', 10, 10), station('B', 13, 10)], [['A', 'B']]);
+    expect(codes(b, (p) => p.col < 12)).toEqual(['offLand: B']);
+  });
+
+  it('陸と海の境界付近(まわり縦横0.5格子以内に陸がある)なら、駅は海の格子点にあってよい。駅以外のマスはだめ', () => {
+    const coast = (p: GridPoint) => p.col < 11.8;
+    expect(codes(board([station('A', 10, 10), station('B', 12, 10)], [['A', 'B']]), coast)).toEqual([]);
+    const b = board(
+      [station('A', 10, 10), plain('x', 12, 10), station('B', 12, 12)],
+      [
+        ['A', 'x'],
+        ['x', 'B'],
+      ],
+    );
+    expect(codes(b, (p) => coast(p) || p.row > 11)).toEqual(['offLand: x']);
   });
 });

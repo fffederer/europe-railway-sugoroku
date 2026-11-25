@@ -28,6 +28,16 @@ function smallBoard(): MetricGraph {
   };
 }
 
+describe('どこにもつながらないマスがある盤面', () => {
+  it('作業中の地域の盤面(線を足す前の島の駅など)でも、計算できる', () => {
+    const graph = smallBoard();
+    const withIsland: MetricGraph = { ...graph, squares: [...graph.squares, { id: 'island', kind: 'station' }] };
+    const metrics = measureDesign(withIsland);
+    expect(metrics.loops).toBe(1);
+    expect(metrics.stationShare).toBeCloseTo(5 / 10, 9);
+  });
+});
+
 describe('設計ルールの目標値との比較', () => {
   const metrics = measureDesign(smallBoard());
   const rows = checkDesign(metrics);

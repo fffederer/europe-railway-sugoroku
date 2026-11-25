@@ -7,7 +7,7 @@ import { measureDesign, metricGraphOf } from '../board/design-metrics';
 import { latLonOfGridPoint, validateGridBoard, type GridPoint } from '../board/grid';
 import { landTestOf, type LandAtlas } from '../board/land';
 import type { Board } from '../board/types';
-import { loadWorkingBoard, type WorkingBoardData } from '../board/working';
+import { loadRegionalWorkingBoard, loadWorkingBoard, type WorkingBoardData } from '../board/working';
 import { isGridBoard } from './board-layout';
 import { createBoardMap } from './map';
 
@@ -17,7 +17,11 @@ import { createBoardMap } from './map';
  * 盤面は、生成スクリプトが地域のフォルダに書き出した board.json と、約1,000マスの負荷の確認用の盤面と、同梱の盤面から選ぶ。
  */
 
-type Source = { label: string; load: () => Promise<Board> };
+/** 盤面と、航路を足す前の地域の盤面で避けられない整合性の問題(行けないマス・航路のない港の駅)。 */
+type Loaded = { board: Board; problems: string[] };
+type Source = { label: string; load: () => Promise<Loaded> };
+
+const withoutProblems = (board: Board): Loaded => ({ board, problems: [] });
 
 const regionBoards = import.meta.glob<WorkingBoardData>('../../scripts/board-gen/regions/*/board.json', {
   import: 'default',
@@ -31,10 +35,16 @@ const sources: Source[] = [
   ...Object.entries(regionBoards).map(([path, load]) => {
     const folder = path.split('/').at(-2) ?? path;
     const title = regionInfo[path.replace(/board\.json$/, 'region.json')]?.title;
-    return { label: `作業用: ${title ?? folder}`, load: async () => loadWorkingBoard(await load()) };
+    return {
+      label: `作業用: ${title ?? folder}`,
+      load: async () => {
+        const { board, problems } = loadRegionalWorkingBoard(await load());
+        return { board, problems: problems.map((p) => `${p.code}: ${p.subject}`) };
+      },
+    };
   }),
-  { label: '負荷の確認: 約1,000マスの仮の盤面(海の上にも置く)', load: async () => loadWorkingBoard(stressBoard()) },
-  { label: '同梱の盤面(切り替え前の、今の形)', load: async () => loadBundledBoard() },
+  { label: '負荷の確認: 約1,000マスの仮の盤面(海の上にも置く)', load: async () => withoutProblems(loadWorkingBoard(stressBoard())) },
+  { label: '同梱の盤面(切り替え前の、今の形)', load: async () => withoutProblems(loadBundledBoard()) },
 ];
 
 const root = document.getElementById('board-dev')!;
@@ -80,7 +90,7 @@ const loadLandTest = (): Promise<(point: GridPoint) => boolean> =>
     .then(landTestOf));
 
 // いま見ている盤面と、その検査の結果を欄に出したか。
-let current: { board: Board; drawnIn: number; reported: boolean } | null = null;
+let current: { board: Board; drawnIn: number; regionalProblems: string[]; reported: boolean } | null = null;
 // 検査の結果の欄は、横に並べても地図が十分に広い画面でだけ、初めから開く。
 let reportOpen = params.has('report') || (window.innerWidth >= 1100 && window.innerWidth > window.innerHeight);
 const updateReport = (): void => {
@@ -89,7 +99,7 @@ const updateReport = (): void => {
   reportButton.setAttribute('aria-expanded', String(reportOpen));
   if (reportOpen && current && !current.reported) {
     current.reported = true;
-    void renderReport(current.board, current.drawnIn);
+    void renderReport(current.board, current.drawnIn, current.regionalProblems);
   }
 };
 reportButton.addEventListener('click', () => {
@@ -102,8 +112,9 @@ const show = async (index: number): Promise<void> => {
   mapPane.replaceChildren('読み込み中…');
   report.replaceChildren();
   let board: Board;
+  let regionalProblems: string[];
   try {
-    board = await source.load();
+    ({ board, problems: regionalProblems } = await source.load());
   } catch (error) {
     mapPane.replaceChildren(error instanceof Error ? error.message : String(error));
     return;
@@ -119,11 +130,11 @@ const show = async (index: number): Promise<void> => {
     destination: board.startStationId,
     presidents: [{ square: board.startStationId, color: '#1f6fa8', current: true }],
   });
-  current = { board, drawnIn, reported: false };
+  current = { board, drawnIn, regionalProblems, reported: false };
   updateReport();
 };
 
-async function renderReport(board: Board, drawnIn: number): Promise<void> {
+async function renderReport(board: Board, drawnIn: number, regionalProblems: string[]): Promise<void> {
   const stations = board.squares.filter((s) => s.kind === 'station').length;
   const summary = section('盤面');
   summary.append(
@@ -143,7 +154,7 @@ async function renderReport(board: Board, drawnIn: number): Promise<void> {
     await nextFrame();
     // 計算を待つ間に別の盤面に切り替えたら、前の盤面の結果は出さない。
     if (current?.board !== board) return;
-    const problems = validateGridBoard(board, isLand).map((p) => `${p.code}: ${p.subject}`);
+    const problems = [...regionalProblems, ...validateGridBoard(board, isLand).map((p) => `${p.code}: ${p.subject}`)];
     validation.replaceChildren(validation.firstChild!, problems.length === 0 ? '問題なし' : list(problems));
   } else {
     validation.append('同梱の盤面は格子点を持たないので、格子の検証をしない。');

@@ -101,6 +101,15 @@ describe('経路の上のマス', () => {
     expect(chooseSquares(straight, isLand, 5).some((q) => q.col === 3)).toBe(false);
   });
 
+  it('分岐のマスを置く所(経路の番号)を指定すると、そこには必ずマスを置く', () => {
+    // 3格子の直線は、マスなしでもつなげるが、真ん中の (1,0) を指定すると、そこに置く。
+    const short = line([0, 0], [1, 0], [2, 0], [3, 0]);
+    expect(squareRange(short, everywhereLand)).toEqual({ min: 0, max: 2 });
+    expect(squareRange(short, everywhereLand, [1])).toEqual({ min: 1, max: 2 });
+    expect(chooseSquares(short, everywhereLand, 1, [1])).toEqual([p(1, 0)]);
+    expect(chooseSquares(short, everywhereLand, 2, [1])).toContainEqual(p(1, 0));
+  });
+
   it('隣り合う駅の経路には、マスを置かない', () => {
     expect(squareRange(line([0, 0], [1, 0]), everywhereLand)).toEqual({ min: 0, max: 0 });
     expect(chooseSquares(line([0, 0], [1, 0]), everywhereLand, 0)).toEqual([]);

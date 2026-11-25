@@ -5,7 +5,7 @@ import { BUNDLED_KOBOLD } from './kobold';
 import { bundledPropertiesOf } from './properties';
 import { bundledInfoOf } from './station-info';
 import type { Board, Link, PlainSquare, Square, StationSquare } from './types';
-import { validateBoard } from './validate';
+import { validateBoard, type BoardProblem } from './validate';
 
 /**
  * 作業用の盤面のデータ: 格子の盤面を、全地域の駅とデータがそろうまで、同梱の盤面とは別に持つもの。
@@ -32,6 +32,35 @@ export type WorkingPlainSquare = GridPoint & Pick<PlainSquare, 'id' | 'kind' | '
  * 読み込む時点で整合性を検証し、問題があれば例外を投げる(格子の検証は、海岸線のデータが要るので検査スクリプトで行う)。
  */
 export function loadWorkingBoard(data: WorkingBoardData): Board {
+  const board = buildWorkingBoard(data);
+  throwIfAny(validateBoard(board));
+  return board;
+}
+
+/**
+ * 地域ごとの盤面で、航路を足す(課題11)までは避けられない整合性の問題。島の駅へ行けないことと、港の駅に航路がないこと。
+ */
+const REGIONAL_PROBLEMS: ReadonlySet<BoardProblem['code']> = new Set(['unreachableSquare', 'portWithoutSeaRoute']);
+
+/**
+ * 地域ごとの作業用の盤面を読み込む。航路を足す前で避けられない問題(REGIONAL_PROBLEMS)は例外にせず返し、
+ * 開発用の画面と検査スクリプトが、問題を示しながら盤面を見せ、数値を計算できるようにする。ほかの問題があれば例外を投げる。
+ */
+export function loadRegionalWorkingBoard(data: WorkingBoardData): { board: Board; problems: BoardProblem[] } {
+  const board = buildWorkingBoard(data);
+  const problems = validateBoard(board);
+  if (problems.some((p) => !REGIONAL_PROBLEMS.has(p.code))) throwIfAny(problems);
+  return { board, problems };
+}
+
+function throwIfAny(problems: BoardProblem[]): void {
+  if (problems.length === 0) return;
+  const list = problems.map((p) => `${p.code}: ${p.subject}`).join(', ');
+  throw new Error(`作業用の盤面データに問題があります: ${list}`);
+}
+
+/** 作業用の盤面を、整合性を検証せずにゲームの盤面の形にする。 */
+function buildWorkingBoard(data: WorkingBoardData): Board {
   const stations: Square[] = data.stations.map(({ col, row, ...station }) => ({
     ...station,
     kind: 'station',
@@ -53,10 +82,5 @@ export function loadWorkingBoard(data: WorkingBoardData): Board {
     kobold: BUNDLED_KOBOLD,
     events: [],
   };
-  const problems = validateBoard(board);
-  if (problems.length > 0) {
-    const list = problems.map((p) => `${p.code}: ${p.subject}`).join(', ');
-    throw new Error(`作業用の盤面データに問題があります: ${list}`);
-  }
   return board;
 }

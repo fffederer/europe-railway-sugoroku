@@ -1,0 +1,2774 @@
+{
+ "startStationId": "paris",
+ "stations": [
+  {
+   "id": "paris",
+   "nameKana": "パリ",
+   "nameEn": "Paris",
+   "country": "FR",
+   "lat": 48.8566,
+   "lon": 2.3522,
+   "col": 30,
+   "row": 63
+  },
+  {
+   "id": "marseille",
+   "nameKana": "マルセイユ",
+   "nameEn": "Marseille",
+   "country": "FR",
+   "lat": 43.2965,
+   "lon": 5.3698,
+   "col": 35,
+   "row": 79
+  },
+  {
+   "id": "lyon",
+   "nameKana": "リヨン",
+   "nameEn": "Lyon",
+   "country": "FR",
+   "lat": 45.764,
+   "lon": 4.8357,
+   "col": 34,
+   "row": 72
+  },
+  {
+   "id": "lille",
+   "nameKana": "リール",
+   "nameEn": "Lille",
+   "country": "FR",
+   "lat": 50.6292,
+   "lon": 3.0573,
+   "col": 32,
+   "row": 59
+  },
+  {
+   "id": "strasbourg",
+   "nameKana": "ストラスブール",
+   "nameEn": "Strasbourg",
+   "country": "FR",
+   "lat": 48.5734,
+   "lon": 7.7521,
+   "col": 40,
+   "row": 65
+  },
+  {
+   "id": "bordeaux",
+   "nameKana": "ボルドー",
+   "nameEn": "Bordeaux",
+   "country": "FR",
+   "lat": 44.8378,
+   "lon": -0.5792,
+   "col": 23,
+   "row": 74
+  },
+  {
+   "id": "toulouse",
+   "nameKana": "トゥールーズ",
+   "nameEn": "Toulouse",
+   "country": "FR",
+   "lat": 43.6047,
+   "lon": 1.4442,
+   "col": 27,
+   "row": 78
+  },
+  {
+   "id": "nice",
+   "nameKana": "ニース",
+   "nameEn": "Nice",
+   "country": "FR",
+   "lat": 43.7102,
+   "lon": 7.262,
+   "col": 38,
+   "row": 78
+  },
+  {
+   "id": "nantes",
+   "nameKana": "ナント",
+   "nameEn": "Nantes",
+   "country": "FR",
+   "lat": 47.2173,
+   "lon": -1.542,
+   "col": 22,
+   "row": 67
+  },
+  {
+   "id": "rennes",
+   "nameKana": "レンヌ",
+   "nameEn": "Rennes",
+   "country": "FR",
+   "lat": 48.1035,
+   "lon": -1.6722,
+   "col": 23,
+   "row": 64
+  },
+  {
+   "id": "brest",
+   "nameKana": "ブレスト",
+   "nameEn": "Brest",
+   "country": "FR",
+   "lat": 48.388,
+   "lon": -4.4795,
+   "col": 18,
+   "row": 63
+  },
+  {
+   "id": "le-havre",
+   "nameKana": "ル・アーヴル",
+   "nameEn": "Le Havre",
+   "country": "FR",
+   "lat": 49.493,
+   "lon": 0.125,
+   "col": 27,
+   "row": 61
+  },
+  {
+   "id": "rouen",
+   "nameKana": "ルーアン",
+   "nameEn": "Rouen",
+   "country": "FR",
+   "lat": 49.4489,
+   "lon": 1.094,
+   "col": 28,
+   "row": 62
+  },
+  {
+   "id": "caen",
+   "nameKana": "カーン",
+   "nameEn": "Caen",
+   "country": "FR",
+   "lat": 49.1765,
+   "lon": -0.3486,
+   "col": 25,
+   "row": 62
+  },
+  {
+   "id": "calais",
+   "nameKana": "カレー",
+   "nameEn": "Calais",
+   "country": "FR",
+   "lat": 50.953,
+   "lon": 1.851,
+   "col": 30,
+   "row": 58
+  },
+  {
+   "id": "amiens",
+   "nameKana": "アミアン",
+   "nameEn": "Amiens",
+   "country": "FR",
+   "lat": 49.8906,
+   "lon": 2.3081,
+   "col": 30,
+   "row": 61
+  },
+  {
+   "id": "reims",
+   "nameKana": "ランス",
+   "nameEn": "Reims",
+   "country": "FR",
+   "lat": 49.2591,
+   "lon": 4.0245,
+   "col": 33,
+   "row": 63
+  },
+  {
+   "id": "metz",
+   "nameKana": "メス",
+   "nameEn": "Metz",
+   "country": "FR",
+   "lat": 49.1097,
+   "lon": 6.1771,
+   "col": 37,
+   "row": 63
+  },
+  {
+   "id": "nancy",
+   "nameKana": "ナンシー",
+   "nameEn": "Nancy",
+   "country": "FR",
+   "lat": 48.6896,
+   "lon": 6.1745,
+   "col": 37,
+   "row": 64
+  },
+  {
+   "id": "dijon",
+   "nameKana": "ディジョン",
+   "nameEn": "Dijon",
+   "country": "FR",
+   "lat": 47.3233,
+   "lon": 5.0273,
+   "col": 35,
+   "row": 68
+  },
+  {
+   "id": "besancon",
+   "nameKana": "ブザンソン",
+   "nameEn": "Besançon",
+   "country": "FR",
+   "lat": 47.247,
+   "lon": 6.022,
+   "col": 37,
+   "row": 68
+  },
+  {
+   "id": "grenoble",
+   "nameKana": "グルノーブル",
+   "nameEn": "Grenoble",
+   "country": "FR",
+   "lat": 45.1914,
+   "lon": 5.7143,
+   "col": 36,
+   "row": 74
+  },
+  {
+   "id": "clermont-ferrand",
+   "nameKana": "クレルモン=フェラン",
+   "nameEn": "Clermont-Ferrand",
+   "country": "FR",
+   "lat": 45.7787,
+   "lon": 3.1003,
+   "col": 31,
+   "row": 72
+  },
+  {
+   "id": "limoges",
+   "nameKana": "リモージュ",
+   "nameEn": "Limoges",
+   "country": "FR",
+   "lat": 45.8361,
+   "lon": 1.2675,
+   "col": 27,
+   "row": 71
+  },
+  {
+   "id": "tours",
+   "nameKana": "トゥール",
+   "nameEn": "Tours",
+   "country": "FR",
+   "lat": 47.3897,
+   "lon": 0.6939,
+   "col": 27,
+   "row": 67
+  },
+  {
+   "id": "orleans",
+   "nameKana": "オルレアン",
+   "nameEn": "Orléans",
+   "country": "FR",
+   "lat": 47.9077,
+   "lon": 1.9045,
+   "col": 29,
+   "row": 66
+  },
+  {
+   "id": "le-mans",
+   "nameKana": "ル・マン",
+   "nameEn": "Le Mans",
+   "country": "FR",
+   "lat": 47.9955,
+   "lon": 0.1925,
+   "col": 26,
+   "row": 65
+  },
+  {
+   "id": "la-rochelle",
+   "nameKana": "ラ・ロシェル",
+   "nameEn": "La Rochelle",
+   "country": "FR",
+   "lat": 46.153,
+   "lon": -1.1452,
+   "col": 23,
+   "row": 70
+  },
+  {
+   "id": "bayonne",
+   "nameKana": "バイヨンヌ",
+   "nameEn": "Bayonne",
+   "country": "FR",
+   "lat": 43.4966,
+   "lon": -1.4706,
+   "col": 21,
+   "row": 77
+  },
+  {
+   "id": "lourdes",
+   "nameKana": "ルルド",
+   "nameEn": "Lourdes",
+   "country": "FR",
+   "lat": 43.1006,
+   "lon": -0.042,
+   "col": 24,
+   "row": 79
+  },
+  {
+   "id": "carcassonne",
+   "nameKana": "カルカソンヌ",
+   "nameEn": "Carcassonne",
+   "country": "FR",
+   "lat": 43.2181,
+   "lon": 2.3517,
+   "col": 29,
+   "row": 79
+  },
+  {
+   "id": "perpignan",
+   "nameKana": "ペルピニャン",
+   "nameEn": "Perpignan",
+   "country": "FR",
+   "lat": 42.696,
+   "lon": 2.8794,
+   "col": 29,
+   "row": 80
+  },
+  {
+   "id": "montpellier",
+   "nameKana": "モンペリエ",
+   "nameEn": "Montpellier",
+   "country": "FR",
+   "lat": 43.6047,
+   "lon": 3.8806,
+   "col": 32,
+   "row": 78
+  },
+  {
+   "id": "nimes",
+   "nameKana": "ニーム",
+   "nameEn": "Nîmes",
+   "country": "FR",
+   "lat": 43.8326,
+   "lon": 4.366,
+   "col": 33,
+   "row": 78
+  },
+  {
+   "id": "avignon",
+   "nameKana": "アヴィニョン",
+   "nameEn": "Avignon",
+   "country": "FR",
+   "lat": 43.9419,
+   "lon": 4.8058,
+   "col": 34,
+   "row": 77
+  },
+  {
+   "id": "toulon",
+   "nameKana": "トゥーロン",
+   "nameEn": "Toulon",
+   "country": "FR",
+   "lat": 43.1281,
+   "lon": 5.9298,
+   "col": 36,
+   "row": 79
+  },
+  {
+   "id": "ajaccio",
+   "nameKana": "アジャクシオ",
+   "nameEn": "Ajaccio",
+   "country": "FR",
+   "lat": 41.9268,
+   "lon": 8.7357,
+   "col": 42,
+   "row": 83
+  },
+  {
+   "id": "bastia",
+   "nameKana": "バスティア",
+   "nameEn": "Bastia",
+   "country": "FR",
+   "lat": 42.7031,
+   "lon": 9.4443,
+   "col": 43,
+   "row": 82
+  },
+  {
+   "id": "chamonix",
+   "nameKana": "シャモニー",
+   "nameEn": "Chamonix",
+   "country": "FR",
+   "lat": 45.9237,
+   "lon": 6.8694,
+   "col": 38,
+   "row": 72
+  },
+  {
+   "id": "brussels",
+   "nameKana": "ブリュッセル",
+   "nameEn": "Brussels",
+   "country": "BE",
+   "lat": 50.8503,
+   "lon": 4.3517,
+   "col": 34,
+   "row": 58
+  },
+  {
+   "id": "antwerp",
+   "nameKana": "アントウェルペン",
+   "nameEn": "Antwerp",
+   "country": "BE",
+   "lat": 51.2194,
+   "lon": 4.4025,
+   "col": 34,
+   "row": 57
+  },
+  {
+   "id": "ghent",
+   "nameKana": "ヘント",
+   "nameEn": "Ghent",
+   "country": "BE",
+   "lat": 51.0357,
+   "lon": 3.7106,
+   "col": 33,
+   "row": 58
+  },
+  {
+   "id": "bruges",
+   "nameKana": "ブルッヘ",
+   "nameEn": "Bruges",
+   "country": "BE",
+   "lat": 51.1972,
+   "lon": 3.2168,
+   "col": 32,
+   "row": 57
+  },
+  {
+   "id": "liege",
+   "nameKana": "リエージュ",
+   "nameEn": "Liège",
+   "country": "BE",
+   "lat": 50.6245,
+   "lon": 5.5667,
+   "col": 36,
+   "row": 59
+  },
+  {
+   "id": "namur",
+   "nameKana": "ナミュール",
+   "nameEn": "Namur",
+   "country": "BE",
+   "lat": 50.4686,
+   "lon": 4.8624,
+   "col": 35,
+   "row": 59
+  },
+  {
+   "id": "charleroi",
+   "nameKana": "シャルルロワ",
+   "nameEn": "Charleroi",
+   "country": "BE",
+   "lat": 50.4044,
+   "lon": 4.4384,
+   "col": 34,
+   "row": 59
+  },
+  {
+   "id": "leuven",
+   "nameKana": "ルーヴェン",
+   "nameEn": "Leuven",
+   "country": "BE",
+   "lat": 50.8814,
+   "lon": 4.7156,
+   "col": 35,
+   "row": 58
+  },
+  {
+   "id": "amsterdam",
+   "nameKana": "アムステルダム",
+   "nameEn": "Amsterdam",
+   "country": "NL",
+   "lat": 52.3676,
+   "lon": 4.9041,
+   "col": 35,
+   "row": 54
+  },
+  {
+   "id": "rotterdam",
+   "nameKana": "ロッテルダム",
+   "nameEn": "Rotterdam",
+   "country": "NL",
+   "lat": 51.9244,
+   "lon": 4.4777,
+   "col": 35,
+   "row": 56
+  },
+  {
+   "id": "the-hague",
+   "nameKana": "ハーグ",
+   "nameEn": "The Hague",
+   "country": "NL",
+   "lat": 52.0808,
+   "lon": 4.3245,
+   "col": 35,
+   "row": 55
+  },
+  {
+   "id": "utrecht",
+   "nameKana": "ユトレヒト",
+   "nameEn": "Utrecht",
+   "country": "NL",
+   "lat": 52.0894,
+   "lon": 5.11,
+   "col": 36,
+   "row": 55
+  },
+  {
+   "id": "eindhoven",
+   "nameKana": "アイントホーフェン",
+   "nameEn": "Eindhoven",
+   "country": "NL",
+   "lat": 51.4433,
+   "lon": 5.4812,
+   "col": 36,
+   "row": 57
+  },
+  {
+   "id": "groningen",
+   "nameKana": "フローニンゲン",
+   "nameEn": "Groningen",
+   "country": "NL",
+   "lat": 53.2108,
+   "lon": 6.5642,
+   "col": 38,
+   "row": 52
+  },
+  {
+   "id": "maastricht",
+   "nameKana": "マーストリヒト",
+   "nameEn": "Maastricht",
+   "country": "NL",
+   "lat": 50.8497,
+   "lon": 5.7058,
+   "col": 37,
+   "row": 58
+  },
+  {
+   "id": "arnhem",
+   "nameKana": "アーネム",
+   "nameEn": "Arnhem",
+   "country": "NL",
+   "lat": 51.985,
+   "lon": 5.899,
+   "col": 37,
+   "row": 55
+  },
+  {
+   "id": "luxembourg",
+   "nameKana": "ルクセンブルク",
+   "nameEn": "Luxembourg",
+   "country": "LU",
+   "lat": 49.6116,
+   "lon": 6.1319,
+   "col": 37,
+   "row": 62
+  },
+  {
+   "id": "monaco",
+   "nameKana": "モナコ",
+   "nameEn": "Monaco",
+   "country": "MC",
+   "lat": 43.7389,
+   "lon": 7.4206,
+   "col": 39,
+   "row": 78
+  },
+  {
+   "id": "london",
+   "nameKana": "ロンドン",
+   "nameEn": "London",
+   "country": "GB",
+   "lat": 51.5074,
+   "lon": -0.1278,
+   "col": 27,
+   "row": 56
+  },
+  {
+   "id": "cardiff",
+   "nameKana": "カーディフ",
+   "nameEn": "Cardiff",
+   "country": "GB",
+   "lat": 51.4816,
+   "lon": -3.1791,
+   "col": 22,
+   "row": 54
+  },
+  {
+   "id": "manchester",
+   "nameKana": "マンチェスター",
+   "nameEn": "Manchester",
+   "country": "GB",
+   "lat": 53.4808,
+   "lon": -2.2426,
+   "col": 24,
+   "row": 50
+  },
+  {
+   "id": "liverpool",
+   "nameKana": "リバプール",
+   "nameEn": "Liverpool",
+   "country": "GB",
+   "lat": 53.4084,
+   "lon": -2.9916,
+   "port": true,
+   "col": 23,
+   "row": 50
+  },
+  {
+   "id": "edinburgh",
+   "nameKana": "エディンバラ",
+   "nameEn": "Edinburgh",
+   "country": "GB",
+   "lat": 55.9533,
+   "lon": -3.1883,
+   "col": 24,
+   "row": 43
+  },
+  {
+   "id": "belfast",
+   "nameKana": "ベルファスト",
+   "nameEn": "Belfast",
+   "country": "GB",
+   "lat": 54.5973,
+   "lon": -5.9301,
+   "port": true,
+   "col": 19,
+   "row": 46
+  },
+  {
+   "id": "birmingham",
+   "nameKana": "バーミンガム",
+   "nameEn": "Birmingham",
+   "country": "GB",
+   "lat": 52.4778,
+   "lon": -1.899,
+   "col": 24,
+   "row": 53
+  },
+  {
+   "id": "glasgow",
+   "nameKana": "グラスゴー",
+   "nameEn": "Glasgow",
+   "country": "GB",
+   "lat": 55.8609,
+   "lon": -4.2575,
+   "col": 22,
+   "row": 43
+  },
+  {
+   "id": "leeds",
+   "nameKana": "リーズ",
+   "nameEn": "Leeds",
+   "country": "GB",
+   "lat": 53.7955,
+   "lon": -1.5481,
+   "col": 25,
+   "row": 49
+  },
+  {
+   "id": "newcastle",
+   "nameKana": "ニューカッスル",
+   "nameEn": "Newcastle",
+   "country": "GB",
+   "lat": 54.9683,
+   "lon": -1.6174,
+   "col": 26,
+   "row": 46
+  },
+  {
+   "id": "york",
+   "nameKana": "ヨーク",
+   "nameEn": "York",
+   "country": "GB",
+   "lat": 53.958,
+   "lon": -1.093,
+   "col": 26,
+   "row": 49
+  },
+  {
+   "id": "sheffield",
+   "nameKana": "シェフィールド",
+   "nameEn": "Sheffield",
+   "country": "GB",
+   "lat": 53.3781,
+   "lon": -1.4626,
+   "col": 25,
+   "row": 50
+  },
+  {
+   "id": "nottingham",
+   "nameKana": "ノッティンガム",
+   "nameEn": "Nottingham",
+   "country": "GB",
+   "lat": 52.9471,
+   "lon": -1.146,
+   "col": 26,
+   "row": 51
+  },
+  {
+   "id": "bristol",
+   "nameKana": "ブリストル",
+   "nameEn": "Bristol",
+   "country": "GB",
+   "lat": 51.4491,
+   "lon": -2.5813,
+   "col": 23,
+   "row": 55
+  },
+  {
+   "id": "oxford",
+   "nameKana": "オックスフォード",
+   "nameEn": "Oxford",
+   "country": "GB",
+   "lat": 51.7535,
+   "lon": -1.27,
+   "col": 25,
+   "row": 55
+  },
+  {
+   "id": "cambridge",
+   "nameKana": "ケンブリッジ",
+   "nameEn": "Cambridge",
+   "country": "GB",
+   "lat": 52.1943,
+   "lon": 0.1374,
+   "col": 27,
+   "row": 54
+  },
+  {
+   "id": "southampton",
+   "nameKana": "サウサンプトン",
+   "nameEn": "Southampton",
+   "country": "GB",
+   "lat": 50.9076,
+   "lon": -1.4136,
+   "col": 24,
+   "row": 57
+  },
+  {
+   "id": "dover",
+   "nameKana": "ドーヴァー",
+   "nameEn": "Dover",
+   "country": "GB",
+   "lat": 51.1265,
+   "lon": 1.3053,
+   "col": 29,
+   "row": 57
+  },
+  {
+   "id": "plymouth",
+   "nameKana": "プリマス",
+   "nameEn": "Plymouth",
+   "country": "GB",
+   "lat": 50.3778,
+   "lon": -4.1434,
+   "col": 19,
+   "row": 57
+  },
+  {
+   "id": "penzance",
+   "nameKana": "ペンザンス",
+   "nameEn": "Penzance",
+   "country": "GB",
+   "lat": 50.1218,
+   "lon": -5.5326,
+   "col": 17,
+   "row": 58
+  },
+  {
+   "id": "aberdeen",
+   "nameKana": "アバディーン",
+   "nameEn": "Aberdeen",
+   "country": "GB",
+   "lat": 57.1437,
+   "lon": -2.0983,
+   "col": 26,
+   "row": 40
+  },
+  {
+   "id": "inverness",
+   "nameKana": "インヴァネス",
+   "nameEn": "Inverness",
+   "country": "GB",
+   "lat": 57.48,
+   "lon": -4.2232,
+   "col": 23,
+   "row": 38
+  },
+  {
+   "id": "swansea",
+   "nameKana": "スウォンジー",
+   "nameEn": "Swansea",
+   "country": "GB",
+   "lat": 51.6252,
+   "lon": -3.9416,
+   "col": 20,
+   "row": 54
+  },
+  {
+   "id": "holyhead",
+   "nameKana": "ホーリーヘッド",
+   "nameEn": "Holyhead",
+   "country": "GB",
+   "lat": 53.3077,
+   "lon": -4.6309,
+   "col": 21,
+   "row": 50
+  },
+  {
+   "id": "norwich",
+   "nameKana": "ノリッジ",
+   "nameEn": "Norwich",
+   "country": "GB",
+   "lat": 52.6271,
+   "lon": 1.3068,
+   "col": 30,
+   "row": 53
+  },
+  {
+   "id": "carlisle",
+   "nameKana": "カーライル",
+   "nameEn": "Carlisle",
+   "country": "GB",
+   "lat": 54.8906,
+   "lon": -2.9335,
+   "col": 24,
+   "row": 46
+  },
+  {
+   "id": "derry",
+   "nameKana": "デリー",
+   "nameEn": "Derry",
+   "country": "GB",
+   "lat": 54.9966,
+   "lon": -7.3086,
+   "col": 17,
+   "row": 44
+  },
+  {
+   "id": "dublin",
+   "nameKana": "ダブリン",
+   "nameEn": "Dublin",
+   "country": "IE",
+   "lat": 53.3498,
+   "lon": -6.2603,
+   "port": true,
+   "col": 17,
+   "row": 49
+  },
+  {
+   "id": "cork",
+   "nameKana": "コーク",
+   "nameEn": "Cork",
+   "country": "IE",
+   "lat": 51.8985,
+   "lon": -8.4756,
+   "col": 13,
+   "row": 52
+  },
+  {
+   "id": "galway",
+   "nameKana": "ゴールウェイ",
+   "nameEn": "Galway",
+   "country": "IE",
+   "lat": 53.2734,
+   "lon": -9.0471,
+   "col": 13,
+   "row": 48
+  },
+  {
+   "id": "limerick",
+   "nameKana": "リムリック",
+   "nameEn": "Limerick",
+   "country": "IE",
+   "lat": 52.6589,
+   "lon": -8.6236,
+   "col": 13,
+   "row": 50
+  },
+  {
+   "id": "waterford",
+   "nameKana": "ウォーターフォード",
+   "nameEn": "Waterford",
+   "country": "IE",
+   "lat": 52.2669,
+   "lon": -7.118,
+   "col": 16,
+   "row": 51
+  },
+  {
+   "id": "killarney",
+   "nameKana": "キラーニー",
+   "nameEn": "Killarney",
+   "country": "IE",
+   "lat": 52.0597,
+   "lon": -9.504,
+   "col": 12,
+   "row": 51
+  },
+  {
+   "id": "reykjavik",
+   "nameKana": "レイキャビク",
+   "nameEn": "Reykjavik",
+   "country": "IS",
+   "lat": 64.1466,
+   "lon": -21.9426,
+   "port": true,
+   "col": 6,
+   "row": 14
+  },
+  {
+   "id": "seydisfjordur",
+   "nameKana": "セイジスフィヨルズル",
+   "nameEn": "Seyðisfjörður",
+   "country": "IS",
+   "lat": 65.26,
+   "lon": -14.01,
+   "col": 16,
+   "row": 14
+  }
+ ],
+ "squares": [
+  {
+   "id": "aberdeen.inverness.1",
+   "kind": "minus",
+   "col": 25,
+   "row": 40
+  },
+  {
+   "id": "aberdeen.inverness.2",
+   "kind": "minus",
+   "col": 24,
+   "row": 40
+  },
+  {
+   "id": "aberdeen.inverness.3",
+   "kind": "card",
+   "col": 23,
+   "row": 40
+  },
+  {
+   "id": "ajaccio.bastia.1",
+   "kind": "card",
+   "col": 42,
+   "row": 82
+  },
+  {
+   "id": "amiens.lille.1",
+   "kind": "card",
+   "col": 31,
+   "row": 61
+  },
+  {
+   "id": "amiens.lille.2",
+   "kind": "plus",
+   "col": 32,
+   "row": 61
+  },
+  {
+   "id": "amiens.rouen.1",
+   "kind": "card",
+   "col": 28,
+   "row": 61
+  },
+  {
+   "id": "antwerp.eindhoven.1",
+   "kind": "card",
+   "col": 35,
+   "row": 57
+  },
+  {
+   "id": "arnhem.eindhoven.1",
+   "kind": "card",
+   "col": 37,
+   "row": 56
+  },
+  {
+   "id": "arnhem.eindhoven.2",
+   "kind": "card",
+   "col": 36,
+   "row": 56
+  },
+  {
+   "id": "avignon.grenoble.1",
+   "kind": "plus",
+   "col": 34,
+   "row": 75
+  },
+  {
+   "id": "avignon.grenoble.2",
+   "kind": "minus",
+   "col": 36,
+   "row": 75
+  },
+  {
+   "id": "avignon.marseille.1",
+   "kind": "card",
+   "col": 35,
+   "row": 77
+  },
+  {
+   "id": "avignon.marseille.2",
+   "kind": "plus",
+   "col": 35,
+   "row": 78
+  },
+  {
+   "id": "avignon.nimes.1",
+   "kind": "card",
+   "col": 34,
+   "row": 78
+  },
+  {
+   "id": "bayonne.lourdes.1",
+   "kind": "plus",
+   "col": 21,
+   "row": 79
+  },
+  {
+   "id": "belfast.derry.1",
+   "kind": "card",
+   "col": 19,
+   "row": 45
+  },
+  {
+   "id": "belfast.derry.2",
+   "kind": "minus",
+   "col": 19,
+   "row": 44
+  },
+  {
+   "id": "belfast.dublin.1",
+   "kind": "card",
+   "col": 17,
+   "row": 46
+  },
+  {
+   "id": "besancon.strasbourg.1",
+   "kind": "card",
+   "col": 37,
+   "row": 65
+  },
+  {
+   "id": "birmingham.nottingham.1",
+   "kind": "card",
+   "col": 24,
+   "row": 52
+  },
+  {
+   "id": "birmingham.nottingham.2",
+   "kind": "plus",
+   "col": 24,
+   "row": 51
+  },
+  {
+   "id": "birmingham.oxford.1",
+   "kind": "minus",
+   "col": 25,
+   "row": 53
+  },
+  {
+   "id": "bordeaux.la-rochelle.1",
+   "kind": "minus",
+   "col": 23,
+   "row": 71
+  },
+  {
+   "id": "bordeaux.limoges.1",
+   "kind": "minus",
+   "col": 25,
+   "row": 74
+  },
+  {
+   "id": "bordeaux.limoges.2",
+   "kind": "minus",
+   "col": 25,
+   "row": 73
+  },
+  {
+   "id": "bordeaux.limoges.3",
+   "kind": "minus",
+   "col": 25,
+   "row": 71
+  },
+  {
+   "id": "bordeaux.toulouse.1",
+   "kind": "minus",
+   "col": 23,
+   "row": 75
+  },
+  {
+   "id": "bordeaux.toulouse.2",
+   "kind": "minus",
+   "col": 23,
+   "row": 78
+  },
+  {
+   "id": "bordeaux.toulouse.3",
+   "kind": "minus",
+   "col": 26,
+   "row": 78
+  },
+  {
+   "id": "brest.rennes.1",
+   "kind": "minus",
+   "col": 21,
+   "row": 63
+  },
+  {
+   "id": "brest.rennes.2",
+   "kind": "minus",
+   "col": 24,
+   "row": 63
+  },
+  {
+   "id": "brest.rennes.3",
+   "kind": "card",
+   "col": 24,
+   "row": 64
+  },
+  {
+   "id": "bristol.cardiff.1",
+   "kind": "card",
+   "col": 23,
+   "row": 54
+  },
+  {
+   "id": "bristol.oxford.1",
+   "kind": "minus",
+   "col": 24,
+   "row": 55
+  },
+  {
+   "id": "bristol.plymouth.1",
+   "kind": "card",
+   "col": 23,
+   "row": 57
+  },
+  {
+   "id": "bristol.plymouth.2",
+   "kind": "card",
+   "col": 20,
+   "row": 57
+  },
+  {
+   "id": "bruges.ghent.1",
+   "kind": "card",
+   "col": 33,
+   "row": 57
+  },
+  {
+   "id": "caen.le-mans.1",
+   "kind": "minus",
+   "col": 26,
+   "row": 62
+  },
+  {
+   "id": "caen.le-mans.2",
+   "kind": "minus",
+   "col": 26,
+   "row": 63
+  },
+  {
+   "id": "calais.dover.1",
+   "kind": "plus",
+   "col": 29,
+   "row": 58,
+   "crossing": true
+  },
+  {
+   "id": "calais.lille.1",
+   "kind": "minus",
+   "col": 30,
+   "row": 59
+  },
+  {
+   "id": "calais.lille.2",
+   "kind": "card",
+   "col": 31,
+   "row": 59
+  },
+  {
+   "id": "cambridge.london.1",
+   "kind": "card",
+   "col": 27,
+   "row": 55
+  },
+  {
+   "id": "cambridge.norwich.1",
+   "kind": "minus",
+   "col": 28,
+   "row": 54
+  },
+  {
+   "id": "cambridge.norwich.2",
+   "kind": "minus",
+   "col": 28,
+   "row": 53
+  },
+  {
+   "id": "cambridge.nottingham.1",
+   "kind": "minus",
+   "col": 27,
+   "row": 51
+  },
+  {
+   "id": "carcassonne.montpellier.1",
+   "kind": "minus",
+   "col": 30,
+   "row": 79
+  },
+  {
+   "id": "carcassonne.montpellier.2",
+   "kind": "minus",
+   "col": 30,
+   "row": 78
+  },
+  {
+   "id": "carcassonne.montpellier.3",
+   "kind": "minus",
+   "col": 31,
+   "row": 78
+  },
+  {
+   "id": "carcassonne.toulouse.1",
+   "kind": "minus",
+   "col": 29,
+   "row": 78
+  },
+  {
+   "id": "cardiff.swansea.1",
+   "kind": "card",
+   "col": 21,
+   "row": 54
+  },
+  {
+   "id": "carlisle.edinburgh.1",
+   "kind": "card",
+   "col": 24,
+   "row": 45
+  },
+  {
+   "id": "carlisle.manchester.1",
+   "kind": "minus",
+   "col": 24,
+   "row": 47
+  },
+  {
+   "id": "carlisle.manchester.2",
+   "kind": "card",
+   "col": 24,
+   "row": 49
+  },
+  {
+   "id": "chamonix.lyon.1",
+   "kind": "minus",
+   "col": 37,
+   "row": 72
+  },
+  {
+   "id": "chamonix.lyon.2",
+   "kind": "minus",
+   "col": 36,
+   "row": 72
+  },
+  {
+   "id": "chamonix.lyon.3",
+   "kind": "minus",
+   "col": 35,
+   "row": 72
+  },
+  {
+   "id": "charleroi.lille.1",
+   "kind": "minus",
+   "col": 33,
+   "row": 59
+  },
+  {
+   "id": "clermont-ferrand.limoges.1",
+   "kind": "minus",
+   "col": 31,
+   "row": 71
+  },
+  {
+   "id": "clermont-ferrand.limoges.2",
+   "kind": "plus",
+   "col": 28,
+   "row": 71
+  },
+  {
+   "id": "cork.killarney.1",
+   "kind": "card",
+   "col": 12,
+   "row": 52
+  },
+  {
+   "id": "cork.limerick.1",
+   "kind": "plus",
+   "col": 13,
+   "row": 51
+  },
+  {
+   "id": "dijon.lyon.1",
+   "kind": "plus",
+   "col": 34,
+   "row": 68
+  },
+  {
+   "id": "dijon.lyon.2",
+   "kind": "plus",
+   "col": 34,
+   "row": 71
+  },
+  {
+   "id": "dijon.nancy.1",
+   "kind": "card",
+   "col": 35,
+   "row": 65
+  },
+  {
+   "id": "dijon.nancy.2",
+   "kind": "card",
+   "col": 35,
+   "row": 64
+  },
+  {
+   "id": "dover.london.1",
+   "kind": "card",
+   "col": 28,
+   "row": 57
+  },
+  {
+   "id": "dover.london.2",
+   "kind": "card",
+   "col": 28,
+   "row": 56
+  },
+  {
+   "id": "dublin.galway.1",
+   "kind": "card",
+   "col": 14,
+   "row": 49
+  },
+  {
+   "id": "dublin.galway.2",
+   "kind": "card",
+   "col": 14,
+   "row": 48
+  },
+  {
+   "id": "dublin.limerick.1",
+   "kind": "minus",
+   "col": 17,
+   "row": 50
+  },
+  {
+   "id": "dublin.limerick.2",
+   "kind": "card",
+   "col": 14,
+   "row": 50
+  },
+  {
+   "id": "eindhoven.maastricht.1",
+   "kind": "plus",
+   "col": 37,
+   "row": 57
+  },
+  {
+   "id": "ghent.lille.1",
+   "kind": "card",
+   "col": 32,
+   "row": 58
+  },
+  {
+   "id": "grenoble.lyon.1",
+   "kind": "card",
+   "col": 34,
+   "row": 74
+  },
+  {
+   "id": "grenoble.lyon.2",
+   "kind": "minus",
+   "col": 34,
+   "row": 73
+  },
+  {
+   "id": "groningen.utrecht.1",
+   "kind": "card",
+   "col": 38,
+   "row": 53
+  },
+  {
+   "id": "groningen.utrecht.2",
+   "kind": "minus",
+   "col": 38,
+   "row": 54
+  },
+  {
+   "id": "groningen.utrecht.3",
+   "kind": "minus",
+   "col": 36,
+   "row": 54
+  },
+  {
+   "id": "holyhead.liverpool.1",
+   "kind": "card",
+   "col": 22,
+   "row": 50
+  },
+  {
+   "id": "la-rochelle.nantes.1",
+   "kind": "card",
+   "col": 23,
+   "row": 68
+  },
+  {
+   "id": "la-rochelle.nantes.2",
+   "kind": "card",
+   "col": 22,
+   "row": 68
+  },
+  {
+   "id": "la-rochelle.tours.1",
+   "kind": "card",
+   "col": 26,
+   "row": 70
+  },
+  {
+   "id": "la-rochelle.tours.2",
+   "kind": "card",
+   "col": 27,
+   "row": 70
+  },
+  {
+   "id": "le-havre.rouen.1",
+   "kind": "card",
+   "col": 27,
+   "row": 62
+  },
+  {
+   "id": "le-mans.nantes.1",
+   "kind": "card",
+   "col": 26,
+   "row": 67
+  },
+  {
+   "id": "le-mans.nantes.2",
+   "kind": "plus",
+   "col": 25,
+   "row": 67
+  },
+  {
+   "id": "le-mans.nantes.3",
+   "kind": "plus",
+   "col": 23,
+   "row": 67
+  },
+  {
+   "id": "le-mans.rennes.1",
+   "kind": "plus",
+   "col": 25,
+   "row": 65
+  },
+  {
+   "id": "le-mans.rennes.2",
+   "kind": "plus",
+   "col": 23,
+   "row": 65
+  },
+  {
+   "id": "liege.maastricht.1",
+   "kind": "card",
+   "col": 36,
+   "row": 58
+  },
+  {
+   "id": "limoges.toulouse.1",
+   "kind": "card",
+   "col": 27,
+   "row": 72
+  },
+  {
+   "id": "limoges.toulouse.2",
+   "kind": "plus",
+   "col": 27,
+   "row": 74
+  },
+  {
+   "id": "limoges.toulouse.3",
+   "kind": "minus",
+   "col": 27,
+   "row": 75
+  },
+  {
+   "id": "limoges.toulouse.4",
+   "kind": "plus",
+   "col": 27,
+   "row": 77
+  },
+  {
+   "id": "london.oxford.1",
+   "kind": "minus",
+   "col": 26,
+   "row": 56
+  },
+  {
+   "id": "london.oxford.2",
+   "kind": "minus",
+   "col": 25,
+   "row": 56
+  },
+  {
+   "id": "london.southampton.1",
+   "kind": "card",
+   "col": 27,
+   "row": 57
+  },
+  {
+   "id": "lourdes.toulouse.1",
+   "kind": "card",
+   "col": 25,
+   "row": 79
+  },
+  {
+   "id": "lourdes.toulouse.2",
+   "kind": "minus",
+   "col": 27,
+   "row": 79
+  },
+  {
+   "id": "luxembourg.namur.1",
+   "kind": "minus",
+   "col": 35,
+   "row": 62
+  },
+  {
+   "id": "metz.reims.1",
+   "kind": "card",
+   "col": 34,
+   "row": 63
+  },
+  {
+   "id": "metz.strasbourg.1",
+   "kind": "card",
+   "col": 40,
+   "row": 63
+  },
+  {
+   "id": "nantes.rennes.1",
+   "kind": "plus",
+   "col": 22,
+   "row": 66
+  },
+  {
+   "id": "nantes.rennes.2",
+   "kind": "minus",
+   "col": 22,
+   "row": 64
+  },
+  {
+   "id": "nice.toulon.1",
+   "kind": "minus",
+   "col": 36,
+   "row": 78
+  },
+  {
+   "id": "nottingham.sheffield.1",
+   "kind": "minus",
+   "col": 26,
+   "row": 50
+  },
+  {
+   "id": "orleans.paris.1",
+   "kind": "plus",
+   "col": 29,
+   "row": 64
+  },
+  {
+   "id": "orleans.paris.2",
+   "kind": "plus",
+   "col": 29,
+   "row": 63
+  },
+  {
+   "id": "orleans.tours.1",
+   "kind": "card",
+   "col": 27,
+   "row": 66
+  },
+  {
+   "id": "paris.rouen.1",
+   "kind": "card",
+   "col": 30,
+   "row": 62
+  },
+  {
+   "id": "cork.limerick.1.waterford.1",
+   "kind": "minus",
+   "col": 14,
+   "row": 51
+  },
+  {
+   "id": "dublin.limerick.1.waterford.1",
+   "kind": "plus",
+   "col": 17,
+   "row": 51
+  },
+  {
+   "id": "bristol.plymouth.2.penzance.1",
+   "kind": "minus",
+   "col": 20,
+   "row": 58
+  },
+  {
+   "id": "bristol.cardiff.1.birmingham.1",
+   "kind": "plus",
+   "col": 24,
+   "row": 54
+  },
+  {
+   "id": "bordeaux.toulouse.1.bayonne.1",
+   "kind": "plus",
+   "col": 22,
+   "row": 75
+  },
+  {
+   "id": "bordeaux.toulouse.1.bayonne.2",
+   "kind": "plus",
+   "col": 22,
+   "row": 76
+  },
+  {
+   "id": "bordeaux.toulouse.1.bayonne.3",
+   "kind": "card",
+   "col": 22,
+   "row": 77
+  },
+  {
+   "id": "aberdeen.inverness.1.edinburgh.1",
+   "kind": "card",
+   "col": 25,
+   "row": 41
+  },
+  {
+   "id": "aberdeen.inverness.1.edinburgh.2",
+   "kind": "card",
+   "col": 24,
+   "row": 41
+  },
+  {
+   "id": "caen.le-mans.2.rouen.1",
+   "kind": "minus",
+   "col": 28,
+   "row": 63
+  },
+  {
+   "id": "cambridge.nottingham.1.york.1",
+   "kind": "card",
+   "col": 27,
+   "row": 49
+  },
+  {
+   "id": "limoges.toulouse.4.clermont-ferrand.1",
+   "kind": "minus",
+   "col": 30,
+   "row": 77
+  },
+  {
+   "id": "limoges.toulouse.4.clermont-ferrand.2",
+   "kind": "plus",
+   "col": 31,
+   "row": 77
+  },
+  {
+   "id": "limoges.toulouse.4.clermont-ferrand.3",
+   "kind": "plus",
+   "col": 31,
+   "row": 74
+  },
+  {
+   "id": "clermont-ferrand.limoges.2.orleans.1",
+   "kind": "plus",
+   "col": 28,
+   "row": 69
+  },
+  {
+   "id": "clermont-ferrand.limoges.2.orleans.2",
+   "kind": "minus",
+   "col": 29,
+   "row": 69
+  },
+  {
+   "id": "orleans.paris.1.le-mans.1",
+   "kind": "plus",
+   "col": 28,
+   "row": 64
+  },
+  {
+   "id": "orleans.paris.1.le-mans.2",
+   "kind": "card",
+   "col": 28,
+   "row": 65
+  },
+  {
+   "id": "orleans.paris.1.le-mans.3",
+   "kind": "plus",
+   "col": 27,
+   "row": 65
+  },
+  {
+   "id": "dijon.lyon.1.paris.1",
+   "kind": "plus",
+   "col": 33,
+   "row": 68
+  },
+  {
+   "id": "dijon.lyon.1.paris.2",
+   "kind": "plus",
+   "col": 31,
+   "row": 68
+  },
+  {
+   "id": "dijon.lyon.1.paris.3",
+   "kind": "plus",
+   "col": 30,
+   "row": 68
+  },
+  {
+   "id": "dijon.lyon.1.paris.4",
+   "kind": "plus",
+   "col": 30,
+   "row": 65
+  },
+  {
+   "id": "grenoble.lyon.2.avignon.1",
+   "kind": "plus",
+   "col": 33,
+   "row": 73
+  },
+  {
+   "id": "grenoble.lyon.2.avignon.2",
+   "kind": "plus",
+   "col": 33,
+   "row": 76
+  },
+  {
+   "id": "grenoble.lyon.2.avignon.3",
+   "kind": "card",
+   "col": 33,
+   "row": 77
+  }
+ ],
+ "links": [
+  {
+   "a": "aberdeen",
+   "b": "aberdeen.inverness.1"
+  },
+  {
+   "a": "aberdeen.inverness.1",
+   "b": "aberdeen.inverness.2"
+  },
+  {
+   "a": "aberdeen.inverness.2",
+   "b": "aberdeen.inverness.3"
+  },
+  {
+   "a": "aberdeen.inverness.3",
+   "b": "inverness"
+  },
+  {
+   "a": "ajaccio",
+   "b": "ajaccio.bastia.1"
+  },
+  {
+   "a": "ajaccio.bastia.1",
+   "b": "bastia"
+  },
+  {
+   "a": "amiens",
+   "b": "amiens.lille.1"
+  },
+  {
+   "a": "amiens.lille.1",
+   "b": "amiens.lille.2"
+  },
+  {
+   "a": "amiens.lille.2",
+   "b": "lille"
+  },
+  {
+   "a": "amiens",
+   "b": "amiens.rouen.1"
+  },
+  {
+   "a": "amiens.rouen.1",
+   "b": "rouen"
+  },
+  {
+   "a": "amsterdam",
+   "b": "the-hague"
+  },
+  {
+   "a": "antwerp",
+   "b": "brussels"
+  },
+  {
+   "a": "antwerp",
+   "b": "antwerp.eindhoven.1"
+  },
+  {
+   "a": "antwerp.eindhoven.1",
+   "b": "eindhoven"
+  },
+  {
+   "a": "arnhem",
+   "b": "arnhem.eindhoven.1"
+  },
+  {
+   "a": "arnhem.eindhoven.1",
+   "b": "arnhem.eindhoven.2"
+  },
+  {
+   "a": "arnhem.eindhoven.2",
+   "b": "eindhoven"
+  },
+  {
+   "a": "arnhem",
+   "b": "utrecht"
+  },
+  {
+   "a": "avignon",
+   "b": "avignon.grenoble.1"
+  },
+  {
+   "a": "avignon.grenoble.1",
+   "b": "avignon.grenoble.2"
+  },
+  {
+   "a": "avignon.grenoble.2",
+   "b": "grenoble"
+  },
+  {
+   "a": "avignon",
+   "b": "avignon.marseille.1"
+  },
+  {
+   "a": "avignon.marseille.1",
+   "b": "avignon.marseille.2"
+  },
+  {
+   "a": "avignon.marseille.2",
+   "b": "marseille"
+  },
+  {
+   "a": "avignon",
+   "b": "avignon.nimes.1"
+  },
+  {
+   "a": "avignon.nimes.1",
+   "b": "nimes"
+  },
+  {
+   "a": "bayonne",
+   "b": "bayonne.lourdes.1"
+  },
+  {
+   "a": "bayonne.lourdes.1",
+   "b": "lourdes"
+  },
+  {
+   "a": "belfast",
+   "b": "belfast.derry.1"
+  },
+  {
+   "a": "belfast.derry.1",
+   "b": "belfast.derry.2"
+  },
+  {
+   "a": "belfast.derry.2",
+   "b": "derry"
+  },
+  {
+   "a": "belfast",
+   "b": "belfast.dublin.1"
+  },
+  {
+   "a": "belfast.dublin.1",
+   "b": "dublin"
+  },
+  {
+   "a": "besancon",
+   "b": "dijon"
+  },
+  {
+   "a": "besancon",
+   "b": "besancon.strasbourg.1"
+  },
+  {
+   "a": "besancon.strasbourg.1",
+   "b": "strasbourg"
+  },
+  {
+   "a": "birmingham",
+   "b": "birmingham.nottingham.1"
+  },
+  {
+   "a": "birmingham.nottingham.1",
+   "b": "birmingham.nottingham.2"
+  },
+  {
+   "a": "birmingham.nottingham.2",
+   "b": "nottingham"
+  },
+  {
+   "a": "birmingham",
+   "b": "birmingham.oxford.1"
+  },
+  {
+   "a": "birmingham.oxford.1",
+   "b": "oxford"
+  },
+  {
+   "a": "bordeaux",
+   "b": "bordeaux.la-rochelle.1"
+  },
+  {
+   "a": "bordeaux.la-rochelle.1",
+   "b": "la-rochelle"
+  },
+  {
+   "a": "bordeaux",
+   "b": "bordeaux.limoges.1"
+  },
+  {
+   "a": "bordeaux.limoges.1",
+   "b": "bordeaux.limoges.2"
+  },
+  {
+   "a": "bordeaux.limoges.2",
+   "b": "bordeaux.limoges.3"
+  },
+  {
+   "a": "bordeaux.limoges.3",
+   "b": "limoges"
+  },
+  {
+   "a": "bordeaux",
+   "b": "bordeaux.toulouse.1"
+  },
+  {
+   "a": "bordeaux.toulouse.1",
+   "b": "bordeaux.toulouse.2"
+  },
+  {
+   "a": "bordeaux.toulouse.2",
+   "b": "bordeaux.toulouse.3"
+  },
+  {
+   "a": "bordeaux.toulouse.3",
+   "b": "toulouse"
+  },
+  {
+   "a": "brest",
+   "b": "brest.rennes.1"
+  },
+  {
+   "a": "brest.rennes.1",
+   "b": "brest.rennes.2"
+  },
+  {
+   "a": "brest.rennes.2",
+   "b": "brest.rennes.3"
+  },
+  {
+   "a": "brest.rennes.3",
+   "b": "rennes"
+  },
+  {
+   "a": "bristol",
+   "b": "bristol.cardiff.1"
+  },
+  {
+   "a": "bristol.cardiff.1",
+   "b": "cardiff"
+  },
+  {
+   "a": "bristol",
+   "b": "bristol.oxford.1"
+  },
+  {
+   "a": "bristol.oxford.1",
+   "b": "oxford"
+  },
+  {
+   "a": "bristol",
+   "b": "bristol.plymouth.1"
+  },
+  {
+   "a": "bristol.plymouth.1",
+   "b": "bristol.plymouth.2"
+  },
+  {
+   "a": "bristol.plymouth.2",
+   "b": "plymouth"
+  },
+  {
+   "a": "bruges",
+   "b": "bruges.ghent.1"
+  },
+  {
+   "a": "bruges.ghent.1",
+   "b": "ghent"
+  },
+  {
+   "a": "brussels",
+   "b": "charleroi"
+  },
+  {
+   "a": "brussels",
+   "b": "ghent"
+  },
+  {
+   "a": "brussels",
+   "b": "leuven"
+  },
+  {
+   "a": "caen",
+   "b": "caen.le-mans.1"
+  },
+  {
+   "a": "caen.le-mans.1",
+   "b": "caen.le-mans.2"
+  },
+  {
+   "a": "caen.le-mans.2",
+   "b": "le-mans"
+  },
+  {
+   "a": "calais",
+   "b": "calais.dover.1"
+  },
+  {
+   "a": "calais.dover.1",
+   "b": "dover"
+  },
+  {
+   "a": "calais",
+   "b": "calais.lille.1"
+  },
+  {
+   "a": "calais.lille.1",
+   "b": "calais.lille.2"
+  },
+  {
+   "a": "calais.lille.2",
+   "b": "lille"
+  },
+  {
+   "a": "cambridge",
+   "b": "cambridge.london.1"
+  },
+  {
+   "a": "cambridge.london.1",
+   "b": "london"
+  },
+  {
+   "a": "cambridge",
+   "b": "cambridge.norwich.1"
+  },
+  {
+   "a": "cambridge.norwich.1",
+   "b": "cambridge.norwich.2"
+  },
+  {
+   "a": "cambridge.norwich.2",
+   "b": "norwich"
+  },
+  {
+   "a": "cambridge",
+   "b": "cambridge.nottingham.1"
+  },
+  {
+   "a": "cambridge.nottingham.1",
+   "b": "nottingham"
+  },
+  {
+   "a": "carcassonne",
+   "b": "carcassonne.montpellier.1"
+  },
+  {
+   "a": "carcassonne.montpellier.1",
+   "b": "carcassonne.montpellier.2"
+  },
+  {
+   "a": "carcassonne.montpellier.2",
+   "b": "carcassonne.montpellier.3"
+  },
+  {
+   "a": "carcassonne.montpellier.3",
+   "b": "montpellier"
+  },
+  {
+   "a": "carcassonne",
+   "b": "perpignan"
+  },
+  {
+   "a": "carcassonne",
+   "b": "carcassonne.toulouse.1"
+  },
+  {
+   "a": "carcassonne.toulouse.1",
+   "b": "toulouse"
+  },
+  {
+   "a": "cardiff",
+   "b": "cardiff.swansea.1"
+  },
+  {
+   "a": "cardiff.swansea.1",
+   "b": "swansea"
+  },
+  {
+   "a": "carlisle",
+   "b": "carlisle.edinburgh.1"
+  },
+  {
+   "a": "carlisle.edinburgh.1",
+   "b": "edinburgh"
+  },
+  {
+   "a": "carlisle",
+   "b": "carlisle.manchester.1"
+  },
+  {
+   "a": "carlisle.manchester.1",
+   "b": "carlisle.manchester.2"
+  },
+  {
+   "a": "carlisle.manchester.2",
+   "b": "manchester"
+  },
+  {
+   "a": "carlisle",
+   "b": "newcastle"
+  },
+  {
+   "a": "chamonix",
+   "b": "chamonix.lyon.1"
+  },
+  {
+   "a": "chamonix.lyon.1",
+   "b": "chamonix.lyon.2"
+  },
+  {
+   "a": "chamonix.lyon.2",
+   "b": "chamonix.lyon.3"
+  },
+  {
+   "a": "chamonix.lyon.3",
+   "b": "lyon"
+  },
+  {
+   "a": "charleroi",
+   "b": "charleroi.lille.1"
+  },
+  {
+   "a": "charleroi.lille.1",
+   "b": "lille"
+  },
+  {
+   "a": "charleroi",
+   "b": "namur"
+  },
+  {
+   "a": "clermont-ferrand",
+   "b": "clermont-ferrand.limoges.1"
+  },
+  {
+   "a": "clermont-ferrand.limoges.1",
+   "b": "clermont-ferrand.limoges.2"
+  },
+  {
+   "a": "clermont-ferrand.limoges.2",
+   "b": "limoges"
+  },
+  {
+   "a": "clermont-ferrand",
+   "b": "lyon"
+  },
+  {
+   "a": "cork",
+   "b": "cork.killarney.1"
+  },
+  {
+   "a": "cork.killarney.1",
+   "b": "killarney"
+  },
+  {
+   "a": "cork",
+   "b": "cork.limerick.1"
+  },
+  {
+   "a": "cork.limerick.1",
+   "b": "limerick"
+  },
+  {
+   "a": "dijon",
+   "b": "dijon.lyon.1"
+  },
+  {
+   "a": "dijon.lyon.1",
+   "b": "dijon.lyon.2"
+  },
+  {
+   "a": "dijon.lyon.2",
+   "b": "lyon"
+  },
+  {
+   "a": "dijon",
+   "b": "dijon.nancy.1"
+  },
+  {
+   "a": "dijon.nancy.1",
+   "b": "dijon.nancy.2"
+  },
+  {
+   "a": "dijon.nancy.2",
+   "b": "nancy"
+  },
+  {
+   "a": "dover",
+   "b": "dover.london.1"
+  },
+  {
+   "a": "dover.london.1",
+   "b": "dover.london.2"
+  },
+  {
+   "a": "dover.london.2",
+   "b": "london"
+  },
+  {
+   "a": "dublin",
+   "b": "dublin.galway.1"
+  },
+  {
+   "a": "dublin.galway.1",
+   "b": "dublin.galway.2"
+  },
+  {
+   "a": "dublin.galway.2",
+   "b": "galway"
+  },
+  {
+   "a": "dublin",
+   "b": "dublin.limerick.1"
+  },
+  {
+   "a": "dublin.limerick.1",
+   "b": "dublin.limerick.2"
+  },
+  {
+   "a": "dublin.limerick.2",
+   "b": "limerick"
+  },
+  {
+   "a": "edinburgh",
+   "b": "glasgow"
+  },
+  {
+   "a": "eindhoven",
+   "b": "eindhoven.maastricht.1"
+  },
+  {
+   "a": "eindhoven.maastricht.1",
+   "b": "maastricht"
+  },
+  {
+   "a": "galway",
+   "b": "limerick"
+  },
+  {
+   "a": "ghent",
+   "b": "ghent.lille.1"
+  },
+  {
+   "a": "ghent.lille.1",
+   "b": "lille"
+  },
+  {
+   "a": "grenoble",
+   "b": "grenoble.lyon.1"
+  },
+  {
+   "a": "grenoble.lyon.1",
+   "b": "grenoble.lyon.2"
+  },
+  {
+   "a": "grenoble.lyon.2",
+   "b": "lyon"
+  },
+  {
+   "a": "groningen",
+   "b": "groningen.utrecht.1"
+  },
+  {
+   "a": "groningen.utrecht.1",
+   "b": "groningen.utrecht.2"
+  },
+  {
+   "a": "groningen.utrecht.2",
+   "b": "groningen.utrecht.3"
+  },
+  {
+   "a": "groningen.utrecht.3",
+   "b": "utrecht"
+  },
+  {
+   "a": "holyhead",
+   "b": "holyhead.liverpool.1"
+  },
+  {
+   "a": "holyhead.liverpool.1",
+   "b": "liverpool"
+  },
+  {
+   "a": "la-rochelle",
+   "b": "la-rochelle.nantes.1"
+  },
+  {
+   "a": "la-rochelle.nantes.1",
+   "b": "la-rochelle.nantes.2"
+  },
+  {
+   "a": "la-rochelle.nantes.2",
+   "b": "nantes"
+  },
+  {
+   "a": "la-rochelle",
+   "b": "la-rochelle.tours.1"
+  },
+  {
+   "a": "la-rochelle.tours.1",
+   "b": "la-rochelle.tours.2"
+  },
+  {
+   "a": "la-rochelle.tours.2",
+   "b": "tours"
+  },
+  {
+   "a": "le-havre",
+   "b": "le-havre.rouen.1"
+  },
+  {
+   "a": "le-havre.rouen.1",
+   "b": "rouen"
+  },
+  {
+   "a": "le-mans",
+   "b": "le-mans.nantes.1"
+  },
+  {
+   "a": "le-mans.nantes.1",
+   "b": "le-mans.nantes.2"
+  },
+  {
+   "a": "le-mans.nantes.2",
+   "b": "le-mans.nantes.3"
+  },
+  {
+   "a": "le-mans.nantes.3",
+   "b": "nantes"
+  },
+  {
+   "a": "le-mans",
+   "b": "le-mans.rennes.1"
+  },
+  {
+   "a": "le-mans.rennes.1",
+   "b": "le-mans.rennes.2"
+  },
+  {
+   "a": "le-mans.rennes.2",
+   "b": "rennes"
+  },
+  {
+   "a": "leeds",
+   "b": "sheffield"
+  },
+  {
+   "a": "leeds",
+   "b": "york"
+  },
+  {
+   "a": "namur",
+   "b": "leuven"
+  },
+  {
+   "a": "liege",
+   "b": "liege.maastricht.1"
+  },
+  {
+   "a": "liege.maastricht.1",
+   "b": "maastricht"
+  },
+  {
+   "a": "liege",
+   "b": "namur"
+  },
+  {
+   "a": "limoges",
+   "b": "limoges.toulouse.1"
+  },
+  {
+   "a": "limoges.toulouse.1",
+   "b": "limoges.toulouse.2"
+  },
+  {
+   "a": "limoges.toulouse.2",
+   "b": "limoges.toulouse.3"
+  },
+  {
+   "a": "limoges.toulouse.3",
+   "b": "limoges.toulouse.4"
+  },
+  {
+   "a": "limoges.toulouse.4",
+   "b": "toulouse"
+  },
+  {
+   "a": "liverpool",
+   "b": "manchester"
+  },
+  {
+   "a": "london",
+   "b": "london.oxford.1"
+  },
+  {
+   "a": "london.oxford.1",
+   "b": "london.oxford.2"
+  },
+  {
+   "a": "london.oxford.2",
+   "b": "oxford"
+  },
+  {
+   "a": "london",
+   "b": "london.southampton.1"
+  },
+  {
+   "a": "london.southampton.1",
+   "b": "southampton"
+  },
+  {
+   "a": "lourdes",
+   "b": "lourdes.toulouse.1"
+  },
+  {
+   "a": "lourdes.toulouse.1",
+   "b": "lourdes.toulouse.2"
+  },
+  {
+   "a": "lourdes.toulouse.2",
+   "b": "toulouse"
+  },
+  {
+   "a": "luxembourg",
+   "b": "metz"
+  },
+  {
+   "a": "luxembourg",
+   "b": "luxembourg.namur.1"
+  },
+  {
+   "a": "luxembourg.namur.1",
+   "b": "namur"
+  },
+  {
+   "a": "manchester",
+   "b": "sheffield"
+  },
+  {
+   "a": "marseille",
+   "b": "toulon"
+  },
+  {
+   "a": "metz",
+   "b": "nancy"
+  },
+  {
+   "a": "metz",
+   "b": "metz.reims.1"
+  },
+  {
+   "a": "metz.reims.1",
+   "b": "reims"
+  },
+  {
+   "a": "metz",
+   "b": "metz.strasbourg.1"
+  },
+  {
+   "a": "metz.strasbourg.1",
+   "b": "strasbourg"
+  },
+  {
+   "a": "monaco",
+   "b": "nice"
+  },
+  {
+   "a": "montpellier",
+   "b": "nimes"
+  },
+  {
+   "a": "nantes",
+   "b": "nantes.rennes.1"
+  },
+  {
+   "a": "nantes.rennes.1",
+   "b": "nantes.rennes.2"
+  },
+  {
+   "a": "nantes.rennes.2",
+   "b": "rennes"
+  },
+  {
+   "a": "newcastle",
+   "b": "york"
+  },
+  {
+   "a": "nice",
+   "b": "nice.toulon.1"
+  },
+  {
+   "a": "nice.toulon.1",
+   "b": "toulon"
+  },
+  {
+   "a": "nottingham",
+   "b": "nottingham.sheffield.1"
+  },
+  {
+   "a": "nottingham.sheffield.1",
+   "b": "sheffield"
+  },
+  {
+   "a": "orleans",
+   "b": "orleans.paris.1"
+  },
+  {
+   "a": "orleans.paris.1",
+   "b": "orleans.paris.2"
+  },
+  {
+   "a": "orleans.paris.2",
+   "b": "paris"
+  },
+  {
+   "a": "orleans",
+   "b": "orleans.tours.1"
+  },
+  {
+   "a": "orleans.tours.1",
+   "b": "tours"
+  },
+  {
+   "a": "paris",
+   "b": "reims"
+  },
+  {
+   "a": "paris",
+   "b": "paris.rouen.1"
+  },
+  {
+   "a": "paris.rouen.1",
+   "b": "rouen"
+  },
+  {
+   "a": "rotterdam",
+   "b": "the-hague"
+  },
+  {
+   "a": "the-hague",
+   "b": "utrecht"
+  },
+  {
+   "a": "cork.limerick.1",
+   "b": "cork.limerick.1.waterford.1"
+  },
+  {
+   "a": "cork.limerick.1.waterford.1",
+   "b": "waterford"
+  },
+  {
+   "a": "dublin.limerick.1",
+   "b": "dublin.limerick.1.waterford.1"
+  },
+  {
+   "a": "dublin.limerick.1.waterford.1",
+   "b": "waterford"
+  },
+  {
+   "a": "bristol.plymouth.2",
+   "b": "bristol.plymouth.2.penzance.1"
+  },
+  {
+   "a": "bristol.plymouth.2.penzance.1",
+   "b": "penzance"
+  },
+  {
+   "a": "bristol.cardiff.1",
+   "b": "bristol.cardiff.1.birmingham.1"
+  },
+  {
+   "a": "bristol.cardiff.1.birmingham.1",
+   "b": "birmingham"
+  },
+  {
+   "a": "bordeaux.toulouse.1",
+   "b": "bordeaux.toulouse.1.bayonne.1"
+  },
+  {
+   "a": "bordeaux.toulouse.1.bayonne.1",
+   "b": "bordeaux.toulouse.1.bayonne.2"
+  },
+  {
+   "a": "bordeaux.toulouse.1.bayonne.2",
+   "b": "bordeaux.toulouse.1.bayonne.3"
+  },
+  {
+   "a": "bordeaux.toulouse.1.bayonne.3",
+   "b": "bayonne"
+  },
+  {
+   "a": "bristol.oxford.1",
+   "b": "southampton"
+  },
+  {
+   "a": "aberdeen.inverness.1",
+   "b": "aberdeen.inverness.1.edinburgh.1"
+  },
+  {
+   "a": "aberdeen.inverness.1.edinburgh.1",
+   "b": "aberdeen.inverness.1.edinburgh.2"
+  },
+  {
+   "a": "aberdeen.inverness.1.edinburgh.2",
+   "b": "edinburgh"
+  },
+  {
+   "a": "caen.le-mans.2",
+   "b": "caen.le-mans.2.rouen.1"
+  },
+  {
+   "a": "caen.le-mans.2.rouen.1",
+   "b": "rouen"
+  },
+  {
+   "a": "le-mans.nantes.1",
+   "b": "tours"
+  },
+  {
+   "a": "cambridge.nottingham.1",
+   "b": "cambridge.nottingham.1.york.1"
+  },
+  {
+   "a": "cambridge.nottingham.1.york.1",
+   "b": "york"
+  },
+  {
+   "a": "limoges.toulouse.4",
+   "b": "limoges.toulouse.4.clermont-ferrand.1"
+  },
+  {
+   "a": "limoges.toulouse.4.clermont-ferrand.1",
+   "b": "limoges.toulouse.4.clermont-ferrand.2"
+  },
+  {
+   "a": "limoges.toulouse.4.clermont-ferrand.2",
+   "b": "limoges.toulouse.4.clermont-ferrand.3"
+  },
+  {
+   "a": "limoges.toulouse.4.clermont-ferrand.3",
+   "b": "clermont-ferrand"
+  },
+  {
+   "a": "clermont-ferrand.limoges.2",
+   "b": "clermont-ferrand.limoges.2.orleans.1"
+  },
+  {
+   "a": "clermont-ferrand.limoges.2.orleans.1",
+   "b": "clermont-ferrand.limoges.2.orleans.2"
+  },
+  {
+   "a": "clermont-ferrand.limoges.2.orleans.2",
+   "b": "orleans"
+  },
+  {
+   "a": "orleans.paris.1",
+   "b": "orleans.paris.1.le-mans.1"
+  },
+  {
+   "a": "orleans.paris.1.le-mans.1",
+   "b": "orleans.paris.1.le-mans.2"
+  },
+  {
+   "a": "orleans.paris.1.le-mans.2",
+   "b": "orleans.paris.1.le-mans.3"
+  },
+  {
+   "a": "orleans.paris.1.le-mans.3",
+   "b": "le-mans"
+  },
+  {
+   "a": "paris.rouen.1",
+   "b": "amiens"
+  },
+  {
+   "a": "dijon.lyon.1",
+   "b": "dijon.lyon.1.paris.1"
+  },
+  {
+   "a": "dijon.lyon.1.paris.1",
+   "b": "dijon.lyon.1.paris.2"
+  },
+  {
+   "a": "dijon.lyon.1.paris.2",
+   "b": "dijon.lyon.1.paris.3"
+  },
+  {
+   "a": "dijon.lyon.1.paris.3",
+   "b": "dijon.lyon.1.paris.4"
+  },
+  {
+   "a": "dijon.lyon.1.paris.4",
+   "b": "paris"
+  },
+  {
+   "a": "grenoble.lyon.2",
+   "b": "grenoble.lyon.2.avignon.1"
+  },
+  {
+   "a": "grenoble.lyon.2.avignon.1",
+   "b": "grenoble.lyon.2.avignon.2"
+  },
+  {
+   "a": "grenoble.lyon.2.avignon.2",
+   "b": "grenoble.lyon.2.avignon.3"
+  },
+  {
+   "a": "grenoble.lyon.2.avignon.3",
+   "b": "avignon"
+  },
+  {
+   "a": "antwerp.eindhoven.1",
+   "b": "rotterdam"
+  },
+  {
+   "a": "arnhem.eindhoven.2",
+   "b": "utrecht"
+  },
+  {
+   "a": "grenoble.lyon.2.avignon.3",
+   "b": "nimes"
+  }
+ ]
+}

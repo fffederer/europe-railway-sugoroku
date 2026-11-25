@@ -152,11 +152,11 @@ function landIndexes(path: GridPoint[], isLand: (point: GridPoint) => boolean): 
 }
 
 /**
- * 接続1本が MAX_GAP 格子以内になり、曲がる所をすべて含む、最も少ないマスの置き方(経路の番号)。
+ * 接続1本が MAX_GAP 格子以内になり、曲がる所と required(分岐のマスを置く所)をすべて含む、最も少ないマスの置き方(経路の番号)。
  * 前から順に、次の曲がる所を越えない範囲で、いちばん遠い陸の格子点を選ぶ。置けなければ undefined。
  */
-function fewestSquares(path: GridPoint[], isLand: (point: GridPoint) => boolean): number[] | undefined {
-  const bends = bendIndexes(path);
+function fewestSquares(path: GridPoint[], isLand: (point: GridPoint) => boolean, required: number[] = []): number[] | undefined {
+  const bends = new Set([...bendIndexes(path), ...required]);
   const lands = landIndexes(path, isLand);
   const end = path.length - 1;
   const chosen: number[] = [];
@@ -177,21 +177,33 @@ function fewestSquares(path: GridPoint[], isLand: (point: GridPoint) => boolean)
   return chosen;
 }
 
-/** 経路に置けるマスの数の範囲。最少は接続1本を MAX_GAP 格子以内にし曲がる所に置く数、最多は途中の陸の格子点の数。 */
-export function squareRange(path: GridPoint[], isLand: (point: GridPoint) => boolean): { min: number; max: number } {
-  const fewest = fewestSquares(path, isLand);
+/**
+ * 経路に置けるマスの数の範囲。最少は接続1本を MAX_GAP 格子以内にし曲がる所と required(経路の番号)に置く数、
+ * 最多は途中の陸の格子点の数。
+ */
+export function squareRange(
+  path: GridPoint[],
+  isLand: (point: GridPoint) => boolean,
+  required: number[] = [],
+): { min: number; max: number } {
+  const fewest = fewestSquares(path, isLand, required);
   if (!fewest) throw new Error('経路の上に、接続の長さの上限を守ってマスを置けません');
   return { min: fewest.length, max: landIndexes(path, isLand).length };
 }
 
 /**
- * 経路の上に count 個のマスを置く格子点(駅から順に)。曲がる所には必ず置き、残りは、
+ * 経路の上に count 個のマスを置く格子点(駅から順に)。曲がる所と required(経路の番号)には必ず置き、残りは、
  * いちばん長い接続の真ん中に近い陸の格子点に1つずつ足して、接続の長さをなるべくそろえる。
  */
-export function chooseSquares(path: GridPoint[], isLand: (point: GridPoint) => boolean, count: number): GridPoint[] {
-  const { min, max } = squareRange(path, isLand);
+export function chooseSquares(
+  path: GridPoint[],
+  isLand: (point: GridPoint) => boolean,
+  count: number,
+  required: number[] = [],
+): GridPoint[] {
+  const { min, max } = squareRange(path, isLand, required);
   if (count < min || count > max) throw new Error(`経路に置けるマスは ${min}〜${max} 個です(${count} 個は置けません)`);
-  const chosen = new Set(fewestSquares(path, isLand)!);
+  const chosen = new Set(fewestSquares(path, isLand, required)!);
   const lands = landIndexes(path, isLand);
   while (chosen.size < count) {
     const stops = [0, ...[...chosen].sort((a, b) => a - b), path.length - 1];

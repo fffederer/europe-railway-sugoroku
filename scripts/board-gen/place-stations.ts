@@ -1,14 +1,15 @@
-import { gridPointKey as keyOf, gridPositionOf, MAX_STATION_SHIFT, type GridPoint } from '../../src/board/grid';
+import { gridPointKey as keyOf, gridPositionOf, isNearLand, MAX_STATION_SHIFT, type GridPoint } from '../../src/board/grid';
 
 /** 駅を置くのに要る、駅の情報。 */
 export type PlacedStationInput = { id: string; lat: number; lon: number; island?: true };
 
 /**
- * 実際の位置から1格子以内に置けなかった駅(仕様の「利用者に判断を仰ぐ項目」4)。
- * noLand は1格子以内に陸の格子点がない駅、overlap は1格子以内の陸の格子点がほかの駅で埋まっている駅。
- * point は、代わりに置いた格子点(近くの空いた陸)。
+ * 陸に置けなかった駅や、実際の位置から1格子以内に置けなかった駅(仕様の「利用者に判断を仰ぐ項目」4。1つずつ判断する)。
+ * coast は1格子以内に陸の格子点がなく、陸と海の境界付近の海の格子点に置いた駅。
+ * noLand は1格子以内に陸の格子点も境界付近の格子点もない駅、overlap は1格子以内の陸の格子点がほかの駅で埋まっている駅。
+ * point は、置いた格子点(coast 以外は、代わりに置いた近くの空いた陸)。
  */
-export type StationIssue = { id: string; reason: 'noLand' | 'overlap'; point: GridPoint };
+export type StationIssue = { id: string; reason: 'coast' | 'noLand' | 'overlap'; point: GridPoint };
 
 export type StationPlacement = { points: Map<string, GridPoint>; issues: StationIssue[] };
 
@@ -42,12 +43,13 @@ export function placeStations(
     return (r.col - p.col) ** 2 + (r.row - p.row) ** 2;
   };
   const free = stations.filter((s) => !points.has(s.id));
-  const candidates = new Map(
-    free.map((s) => [
-      s.id,
-      pointsWithin(real.get(s.id)!).filter((p) => !taken.has(keyOf(p)) && (s.island || isLand(p))),
-    ]),
-  );
+  // 1格子以内に陸の格子点がない駅だけ、陸と海の境界付近の海の格子点にも置く(設計ルール9章)。
+  const placeable = (s: PlacedStationInput): GridPoint[] => {
+    const within = pointsWithin(real.get(s.id)!);
+    const land = within.filter((p) => s.island || isLand(p));
+    return land.length > 0 ? land : within.filter((p) => isNearLand(p, isLand));
+  };
+  const candidates = new Map(free.map((s) => [s.id, placeable(s).filter((p) => !taken.has(keyOf(p)))]));
 
   for (const cluster of clustersOf(free.map((s) => s.id), candidates)) {
     for (const [id, point] of assign(cluster, candidates, cost)) {
@@ -58,7 +60,9 @@ export function placeStations(
 
   const issues: StationIssue[] = [];
   for (const station of free) {
-    if (points.has(station.id)) continue;
+    const placed = points.get(station.id);
+    if (placed && !station.island && !isLand(placed)) issues.push({ id: station.id, reason: 'coast', point: placed });
+    if (placed) continue;
     const point = nearestFree(real.get(station.id)!, (p) => !taken.has(keyOf(p)) && (station.island || isLand(p)));
     points.set(station.id, point);
     taken.add(keyOf(point));

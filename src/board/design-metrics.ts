@@ -708,7 +708,9 @@ function landingSet(adjacency: number[][], start: number, steps: number): Set<nu
       continue;
     }
     const onward = adjacency[current]!.filter((i) => i !== previous);
-    for (const next of onward.length > 0 ? onward : [previous]) stack.push([next, current, k + 1]);
+    // 行き止まりでは引き返す。どこにもつながらないマス(作業中の盤面の島の駅など)からは動けない。
+    const moves = onward.length > 0 ? onward : previous >= 0 ? [previous] : [];
+    for (const next of moves) stack.push([next, current, k + 1]);
   }
   return out;
 }

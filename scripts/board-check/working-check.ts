@@ -4,7 +4,7 @@ import { checkDesign, formatDesignReport } from '../../src/board/design-check';
 import { measureDesign, metricGraphOf, type MetricGraph } from '../../src/board/design-metrics';
 import { validateGridBoard, type GridPoint } from '../../src/board/grid';
 import { landTestOf, type LandAtlas } from '../../src/board/land';
-import { loadWorkingBoard, type WorkingBoardData } from '../../src/board/working';
+import { loadRegionalWorkingBoard, type WorkingBoardData } from '../../src/board/working';
 
 /** 地図の表示と同じ海岸線・国境のデータ(world-atlas の countries-50m.json)を読む。 */
 export function readMapAtlas<T = LandAtlas>(): T {
@@ -20,17 +20,24 @@ export function loadLandTest(): (point: GridPoint) => boolean {
 /** 盤面の検査の結果: 整合性・格子の検証で見つかった問題と、設計ルールの数値を計算する盤面。 */
 export type BoardCheck = { problems: string[]; graph: MetricGraph };
 
-/** 作業用の盤面を、整合性と格子の検証にかける。整合性に問題があれば、数値は計算しない(graph が空)。 */
+/**
+ * 作業用の盤面を、整合性と格子の検証にかける。整合性の問題が、地域ごとの盤面で航路を足すまで避けられないもの
+ * (行けないマス・航路のない港の駅)だけなら、それを報告したうえで数値を計算する。
+ * ほかの整合性の問題があれば、数値は計算しない(graph が空)。
+ */
 export function checkWorkingBoard(data: WorkingBoardData, isLand: (point: GridPoint) => boolean): BoardCheck {
-  let board;
+  let loaded;
   try {
-    board = loadWorkingBoard(data);
+    loaded = loadRegionalWorkingBoard(data);
   } catch (error) {
     // 整合性の問題は、読み込みの例外として報告する。
     return { graph: { squares: [], links: [] }, problems: [(error as Error).message] };
   }
-  const problems = validateGridBoard(board, isLand).map((p) => `${p.code}: ${p.subject}`);
-  return { problems, graph: metricGraphOf(board) };
+  const { board, problems } = loaded;
+  return {
+    problems: [...problems, ...validateGridBoard(board, isLand)].map((p) => `${p.code}: ${p.subject}`),
+    graph: metricGraphOf(board),
+  };
 }
 
 /** 検査の結果を、Markdown の節(検証で見つかった問題と、設計ルールの数値の表)にする。 */
