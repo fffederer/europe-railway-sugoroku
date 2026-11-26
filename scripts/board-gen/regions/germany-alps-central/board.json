@@ -1,0 +1,3129 @@
+{
+ "startStationId": "berlin",
+ "stations": [
+  {
+   "id": "berlin",
+   "nameKana": "ベルリン",
+   "nameEn": "Berlin",
+   "country": "DE",
+   "lat": 52.52,
+   "lon": 13.405,
+   "col": 50,
+   "row": 54
+  },
+  {
+   "id": "hamburg",
+   "nameKana": "ハンブルク",
+   "nameEn": "Hamburg",
+   "country": "DE",
+   "lat": 53.5511,
+   "lon": 9.9937,
+   "col": 44,
+   "row": 51
+  },
+  {
+   "id": "cologne",
+   "nameKana": "ケルン",
+   "nameEn": "Cologne",
+   "country": "DE",
+   "lat": 50.9375,
+   "lon": 6.9603,
+   "col": 39,
+   "row": 58
+  },
+  {
+   "id": "stuttgart",
+   "nameKana": "シュトゥットガルト",
+   "nameEn": "Stuttgart",
+   "country": "DE",
+   "lat": 48.7758,
+   "lon": 9.1829,
+   "col": 43,
+   "row": 64
+  },
+  {
+   "id": "dresden",
+   "nameKana": "ドレスデン",
+   "nameEn": "Dresden",
+   "country": "DE",
+   "lat": 51.0504,
+   "lon": 13.7373,
+   "col": 50,
+   "row": 58
+  },
+  {
+   "id": "frankfurt",
+   "nameKana": "フランクフルト",
+   "nameEn": "Frankfurt",
+   "country": "DE",
+   "lat": 50.1109,
+   "lon": 8.6821,
+   "col": 42,
+   "row": 61
+  },
+  {
+   "id": "munich",
+   "nameKana": "ミュンヘン",
+   "nameEn": "Munich",
+   "country": "DE",
+   "lat": 48.1351,
+   "lon": 11.582,
+   "col": 47,
+   "row": 66
+  },
+  {
+   "id": "bremen",
+   "nameKana": "ブレーメン",
+   "nameEn": "Bremen",
+   "country": "DE",
+   "lat": 53.0793,
+   "lon": 8.8017,
+   "col": 42,
+   "row": 53
+  },
+  {
+   "id": "hanover",
+   "nameKana": "ハノーファー",
+   "nameEn": "Hanover",
+   "country": "DE",
+   "lat": 52.3759,
+   "lon": 9.732,
+   "col": 44,
+   "row": 54
+  },
+  {
+   "id": "dusseldorf",
+   "nameKana": "デュッセルドルフ",
+   "nameEn": "Düsseldorf",
+   "country": "DE",
+   "lat": 51.2277,
+   "lon": 6.7735,
+   "col": 38,
+   "row": 57
+  },
+  {
+   "id": "dortmund",
+   "nameKana": "ドルトムント",
+   "nameEn": "Dortmund",
+   "country": "DE",
+   "lat": 51.5136,
+   "lon": 7.4653,
+   "col": 40,
+   "row": 57
+  },
+  {
+   "id": "bonn",
+   "nameKana": "ボン",
+   "nameEn": "Bonn",
+   "country": "DE",
+   "lat": 50.7374,
+   "lon": 7.0982,
+   "col": 39,
+   "row": 59
+  },
+  {
+   "id": "aachen",
+   "nameKana": "アーヘン",
+   "nameEn": "Aachen",
+   "country": "DE",
+   "lat": 50.7753,
+   "lon": 6.0839,
+   "col": 37,
+   "row": 59
+  },
+  {
+   "id": "munster",
+   "nameKana": "ミュンスター",
+   "nameEn": "Münster",
+   "country": "DE",
+   "lat": 51.9607,
+   "lon": 7.6261,
+   "col": 40,
+   "row": 56
+  },
+  {
+   "id": "bielefeld",
+   "nameKana": "ビーレフェルト",
+   "nameEn": "Bielefeld",
+   "country": "DE",
+   "lat": 52.0302,
+   "lon": 8.5325,
+   "col": 42,
+   "row": 55
+  },
+  {
+   "id": "leipzig",
+   "nameKana": "ライプツィヒ",
+   "nameEn": "Leipzig",
+   "country": "DE",
+   "lat": 51.3397,
+   "lon": 12.3731,
+   "col": 48,
+   "row": 57
+  },
+  {
+   "id": "nuremberg",
+   "nameKana": "ニュルンベルク",
+   "nameEn": "Nuremberg",
+   "country": "DE",
+   "lat": 49.4521,
+   "lon": 11.0767,
+   "col": 46,
+   "row": 62
+  },
+  {
+   "id": "kiel",
+   "nameKana": "キール",
+   "nameEn": "Kiel",
+   "country": "DE",
+   "lat": 54.3233,
+   "lon": 10.1228,
+   "col": 44,
+   "row": 49
+  },
+  {
+   "id": "lubeck",
+   "nameKana": "リューベック",
+   "nameEn": "Lübeck",
+   "country": "DE",
+   "lat": 53.8655,
+   "lon": 10.6866,
+   "col": 45,
+   "row": 50
+  },
+  {
+   "id": "rostock",
+   "nameKana": "ロストック",
+   "nameEn": "Rostock",
+   "country": "DE",
+   "lat": 54.0924,
+   "lon": 12.0991,
+   "col": 47,
+   "row": 50
+  },
+  {
+   "id": "magdeburg",
+   "nameKana": "マクデブルク",
+   "nameEn": "Magdeburg",
+   "country": "DE",
+   "lat": 52.1205,
+   "lon": 11.6276,
+   "col": 47,
+   "row": 55
+  },
+  {
+   "id": "lubbenau",
+   "nameKana": "リュッベナウ",
+   "nameEn": "Lübbenau",
+   "country": "DE",
+   "lat": 51.8667,
+   "lon": 13.9667,
+   "col": 51,
+   "row": 56
+  },
+  {
+   "id": "weimar",
+   "nameKana": "ヴァイマル",
+   "nameEn": "Weimar",
+   "country": "DE",
+   "lat": 50.9795,
+   "lon": 11.3235,
+   "col": 46,
+   "row": 58
+  },
+  {
+   "id": "heidelberg",
+   "nameKana": "ハイデルベルク",
+   "nameEn": "Heidelberg",
+   "country": "DE",
+   "lat": 49.3988,
+   "lon": 8.6724,
+   "col": 42,
+   "row": 63
+  },
+  {
+   "id": "karlsruhe",
+   "nameKana": "カールスルーエ",
+   "nameEn": "Karlsruhe",
+   "country": "DE",
+   "lat": 49.0069,
+   "lon": 8.4037,
+   "col": 41,
+   "row": 64
+  },
+  {
+   "id": "freiburg",
+   "nameKana": "フライブルク",
+   "nameEn": "Freiburg",
+   "country": "DE",
+   "lat": 47.999,
+   "lon": 7.8421,
+   "col": 40,
+   "row": 66
+  },
+  {
+   "id": "friedrichshafen",
+   "nameKana": "フリードリヒスハーフェン",
+   "nameEn": "Friedrichshafen",
+   "country": "DE",
+   "lat": 47.65,
+   "lon": 9.4797,
+   "col": 43,
+   "row": 67
+  },
+  {
+   "id": "ulm",
+   "nameKana": "ウルム",
+   "nameEn": "Ulm",
+   "country": "DE",
+   "lat": 48.4011,
+   "lon": 9.9876,
+   "col": 44,
+   "row": 65
+  },
+  {
+   "id": "augsburg",
+   "nameKana": "アウクスブルク",
+   "nameEn": "Augsburg",
+   "country": "DE",
+   "lat": 48.3705,
+   "lon": 10.8978,
+   "col": 46,
+   "row": 65
+  },
+  {
+   "id": "regensburg",
+   "nameKana": "レーゲンスブルク",
+   "nameEn": "Regensburg",
+   "country": "DE",
+   "lat": 49.0134,
+   "lon": 12.1016,
+   "col": 48,
+   "row": 64
+  },
+  {
+   "id": "mainz",
+   "nameKana": "マインツ",
+   "nameEn": "Mainz",
+   "country": "DE",
+   "lat": 49.9929,
+   "lon": 8.2473,
+   "col": 41,
+   "row": 61
+  },
+  {
+   "id": "wurzburg",
+   "nameKana": "ヴュルツブルク",
+   "nameEn": "Würzburg",
+   "country": "DE",
+   "lat": 49.7913,
+   "lon": 9.9534,
+   "col": 44,
+   "row": 62
+  },
+  {
+   "id": "fussen",
+   "nameKana": "フュッセン",
+   "nameEn": "Füssen",
+   "country": "DE",
+   "lat": 47.5696,
+   "lon": 10.7004,
+   "col": 45,
+   "row": 68
+  },
+  {
+   "id": "ingolstadt",
+   "nameKana": "インゴルシュタット",
+   "nameEn": "Ingolstadt",
+   "country": "DE",
+   "lat": 48.7665,
+   "lon": 11.4258,
+   "col": 47,
+   "row": 64
+  },
+  {
+   "id": "bamberg",
+   "nameKana": "バンベルク",
+   "nameEn": "Bamberg",
+   "country": "DE",
+   "lat": 49.8988,
+   "lon": 10.9028,
+   "col": 46,
+   "row": 61
+  },
+  {
+   "id": "kassel",
+   "nameKana": "カッセル",
+   "nameEn": "Kassel",
+   "country": "DE",
+   "lat": 51.3127,
+   "lon": 9.4797,
+   "col": 43,
+   "row": 57
+  },
+  {
+   "id": "wolfsburg",
+   "nameKana": "ヴォルフスブルク",
+   "nameEn": "Wolfsburg",
+   "country": "DE",
+   "lat": 52.4227,
+   "lon": 10.7865,
+   "col": 45,
+   "row": 54
+  },
+  {
+   "id": "saarbrucken",
+   "nameKana": "ザールブリュッケン",
+   "nameEn": "Saarbrücken",
+   "country": "DE",
+   "lat": 49.2402,
+   "lon": 6.9969,
+   "col": 39,
+   "row": 63
+  },
+  {
+   "id": "trier",
+   "nameKana": "トリーア",
+   "nameEn": "Trier",
+   "country": "DE",
+   "lat": 49.7499,
+   "lon": 6.6371,
+   "col": 38,
+   "row": 62
+  },
+  {
+   "id": "koblenz",
+   "nameKana": "コブレンツ",
+   "nameEn": "Koblenz",
+   "country": "DE",
+   "lat": 50.3569,
+   "lon": 7.589,
+   "col": 40,
+   "row": 60
+  },
+  {
+   "id": "zurich",
+   "nameKana": "チューリッヒ",
+   "nameEn": "Zurich",
+   "country": "CH",
+   "lat": 47.3769,
+   "lon": 8.5417,
+   "col": 41,
+   "row": 68
+  },
+  {
+   "id": "bern",
+   "nameKana": "ベルン",
+   "nameEn": "Bern",
+   "country": "CH",
+   "lat": 46.948,
+   "lon": 7.4474,
+   "col": 39,
+   "row": 69
+  },
+  {
+   "id": "geneva",
+   "nameKana": "ジュネーヴ",
+   "nameEn": "Geneva",
+   "country": "CH",
+   "lat": 46.2044,
+   "lon": 6.1432,
+   "col": 37,
+   "row": 71
+  },
+  {
+   "id": "basel",
+   "nameKana": "バーゼル",
+   "nameEn": "Basel",
+   "country": "CH",
+   "lat": 47.5596,
+   "lon": 7.5886,
+   "col": 40,
+   "row": 68
+  },
+  {
+   "id": "lausanne",
+   "nameKana": "ローザンヌ",
+   "nameEn": "Lausanne",
+   "country": "CH",
+   "lat": 46.5197,
+   "lon": 6.6323,
+   "col": 38,
+   "row": 70
+  },
+  {
+   "id": "lucerne",
+   "nameKana": "ルツェルン",
+   "nameEn": "Lucerne",
+   "country": "CH",
+   "lat": 47.0502,
+   "lon": 8.3093,
+   "col": 41,
+   "row": 69
+  },
+  {
+   "id": "la-chaux-de-fonds",
+   "nameKana": "ラ・ショー=ド=フォン",
+   "nameEn": "La Chaux-de-Fonds",
+   "country": "CH",
+   "lat": 47.1035,
+   "lon": 6.8328,
+   "col": 38,
+   "row": 69
+  },
+  {
+   "id": "zermatt",
+   "nameKana": "ツェルマット",
+   "nameEn": "Zermatt",
+   "country": "CH",
+   "lat": 46.0207,
+   "lon": 7.7491,
+   "col": 40,
+   "row": 72
+  },
+  {
+   "id": "lugano",
+   "nameKana": "ルガーノ",
+   "nameEn": "Lugano",
+   "country": "CH",
+   "lat": 46.0037,
+   "lon": 8.9511,
+   "col": 42,
+   "row": 72
+  },
+  {
+   "id": "st-moritz",
+   "nameKana": "サンモリッツ",
+   "nameEn": "St. Moritz",
+   "country": "CH",
+   "lat": 46.4908,
+   "lon": 9.8355,
+   "col": 44,
+   "row": 71
+  },
+  {
+   "id": "vaduz",
+   "nameKana": "ファドゥーツ",
+   "nameEn": "Vaduz",
+   "country": "LI",
+   "lat": 47.141,
+   "lon": 9.5209,
+   "col": 43,
+   "row": 69
+  },
+  {
+   "id": "vienna",
+   "nameKana": "ウィーン",
+   "nameEn": "Vienna",
+   "country": "AT",
+   "lat": 48.2082,
+   "lon": 16.3738,
+   "col": 56,
+   "row": 65
+  },
+  {
+   "id": "salzburg",
+   "nameKana": "ザルツブルク",
+   "nameEn": "Salzburg",
+   "country": "AT",
+   "lat": 47.8095,
+   "lon": 13.055,
+   "col": 50,
+   "row": 67
+  },
+  {
+   "id": "innsbruck",
+   "nameKana": "インスブルック",
+   "nameEn": "Innsbruck",
+   "country": "AT",
+   "lat": 47.2692,
+   "lon": 11.4041,
+   "col": 47,
+   "row": 68
+  },
+  {
+   "id": "graz",
+   "nameKana": "グラーツ",
+   "nameEn": "Graz",
+   "country": "AT",
+   "lat": 47.0707,
+   "lon": 15.4395,
+   "col": 54,
+   "row": 69
+  },
+  {
+   "id": "linz",
+   "nameKana": "リンツ",
+   "nameEn": "Linz",
+   "country": "AT",
+   "lat": 48.3069,
+   "lon": 14.2858,
+   "col": 52,
+   "row": 65
+  },
+  {
+   "id": "klagenfurt",
+   "nameKana": "クラーゲンフルト",
+   "nameEn": "Klagenfurt",
+   "country": "AT",
+   "lat": 46.6249,
+   "lon": 14.3051,
+   "col": 52,
+   "row": 70
+  },
+  {
+   "id": "hallstatt",
+   "nameKana": "ハルシュタット",
+   "nameEn": "Hallstatt",
+   "country": "AT",
+   "lat": 47.5622,
+   "lon": 13.6493,
+   "col": 51,
+   "row": 68
+  },
+  {
+   "id": "bregenz",
+   "nameKana": "ブレゲンツ",
+   "nameEn": "Bregenz",
+   "country": "AT",
+   "lat": 47.5031,
+   "lon": 9.7471,
+   "col": 44,
+   "row": 68
+  },
+  {
+   "id": "krems",
+   "nameKana": "クレムス",
+   "nameEn": "Krems an der Donau",
+   "country": "AT",
+   "lat": 48.4102,
+   "lon": 15.6036,
+   "col": 54,
+   "row": 65
+  },
+  {
+   "id": "prague",
+   "nameKana": "プラハ",
+   "nameEn": "Prague",
+   "country": "CZ",
+   "lat": 50.0755,
+   "lon": 14.4378,
+   "col": 52,
+   "row": 61
+  },
+  {
+   "id": "brno",
+   "nameKana": "ブルノ",
+   "nameEn": "Brno",
+   "country": "CZ",
+   "lat": 49.1951,
+   "lon": 16.6068,
+   "col": 56,
+   "row": 63
+  },
+  {
+   "id": "plzen",
+   "nameKana": "プルゼニ",
+   "nameEn": "Plzeň",
+   "country": "CZ",
+   "lat": 49.7384,
+   "lon": 13.3736,
+   "col": 50,
+   "row": 62
+  },
+  {
+   "id": "karlovy-vary",
+   "nameKana": "カルロヴィ・ヴァリ",
+   "nameEn": "Karlovy Vary",
+   "country": "CZ",
+   "lat": 50.2319,
+   "lon": 12.872,
+   "col": 49,
+   "row": 60
+  },
+  {
+   "id": "ceske-budejovice",
+   "nameKana": "チェスケー・ブジェヨヴィツェ",
+   "nameEn": "České Budějovice",
+   "country": "CZ",
+   "lat": 48.9745,
+   "lon": 14.4743,
+   "col": 52,
+   "row": 64
+  },
+  {
+   "id": "ostrava",
+   "nameKana": "オストラヴァ",
+   "nameEn": "Ostrava",
+   "country": "CZ",
+   "lat": 49.8209,
+   "lon": 18.2625,
+   "col": 59,
+   "row": 61
+  },
+  {
+   "id": "olomouc",
+   "nameKana": "オロモウツ",
+   "nameEn": "Olomouc",
+   "country": "CZ",
+   "lat": 49.5938,
+   "lon": 17.2509,
+   "col": 57,
+   "row": 61
+  },
+  {
+   "id": "mlada-boleslav",
+   "nameKana": "ムラダー・ボレスラフ",
+   "nameEn": "Mladá Boleslav",
+   "country": "CZ",
+   "lat": 50.4113,
+   "lon": 14.9032,
+   "col": 53,
+   "row": 60
+  },
+  {
+   "id": "liberec",
+   "nameKana": "リベレツ",
+   "nameEn": "Liberec",
+   "country": "CZ",
+   "lat": 50.7663,
+   "lon": 15.0543,
+   "col": 53,
+   "row": 59
+  },
+  {
+   "id": "bratislava",
+   "nameKana": "ブラチスラバ",
+   "nameEn": "Bratislava",
+   "country": "SK",
+   "lat": 48.1486,
+   "lon": 17.1077,
+   "col": 57,
+   "row": 65
+  },
+  {
+   "id": "kosice",
+   "nameKana": "コシツェ",
+   "nameEn": "Košice",
+   "country": "SK",
+   "lat": 48.7164,
+   "lon": 21.2611,
+   "col": 64,
+   "row": 63
+  },
+  {
+   "id": "zilina",
+   "nameKana": "ジリナ",
+   "nameEn": "Žilina",
+   "country": "SK",
+   "lat": 49.2231,
+   "lon": 18.7394,
+   "col": 60,
+   "row": 62
+  },
+  {
+   "id": "poprad",
+   "nameKana": "ポプラト",
+   "nameEn": "Poprad",
+   "country": "SK",
+   "lat": 49.0614,
+   "lon": 20.2981,
+   "col": 63,
+   "row": 62
+  },
+  {
+   "id": "warsaw",
+   "nameKana": "ワルシャワ",
+   "nameEn": "Warsaw",
+   "country": "PL",
+   "lat": 52.2297,
+   "lon": 21.0122,
+   "col": 62,
+   "row": 53
+  },
+  {
+   "id": "krakow",
+   "nameKana": "クラクフ",
+   "nameEn": "Kraków",
+   "country": "PL",
+   "lat": 50.0647,
+   "lon": 19.945,
+   "col": 61,
+   "row": 60
+  },
+  {
+   "id": "gdansk",
+   "nameKana": "グダニスク",
+   "nameEn": "Gdańsk",
+   "country": "PL",
+   "lat": 54.352,
+   "lon": 18.6466,
+   "col": 58,
+   "row": 49
+  },
+  {
+   "id": "wroclaw",
+   "nameKana": "ヴロツワフ",
+   "nameEn": "Wrocław",
+   "country": "PL",
+   "lat": 51.1079,
+   "lon": 17.0385,
+   "col": 56,
+   "row": 57
+  },
+  {
+   "id": "poznan",
+   "nameKana": "ポズナン",
+   "nameEn": "Poznań",
+   "country": "PL",
+   "lat": 52.4064,
+   "lon": 16.9252,
+   "col": 56,
+   "row": 54
+  },
+  {
+   "id": "lodz",
+   "nameKana": "ウッチ",
+   "nameEn": "Łódź",
+   "country": "PL",
+   "lat": 51.7592,
+   "lon": 19.456,
+   "col": 60,
+   "row": 55
+  },
+  {
+   "id": "szczecin",
+   "nameKana": "シュチェチン",
+   "nameEn": "Szczecin",
+   "country": "PL",
+   "lat": 53.4285,
+   "lon": 14.5528,
+   "col": 51,
+   "row": 51
+  },
+  {
+   "id": "katowice",
+   "nameKana": "カトヴィツェ",
+   "nameEn": "Katowice",
+   "country": "PL",
+   "lat": 50.2649,
+   "lon": 19.0238,
+   "col": 60,
+   "row": 59
+  },
+  {
+   "id": "lublin",
+   "nameKana": "ルブリン",
+   "nameEn": "Lublin",
+   "country": "PL",
+   "lat": 51.2465,
+   "lon": 22.5684,
+   "col": 65,
+   "row": 56
+  },
+  {
+   "id": "torun",
+   "nameKana": "トルン",
+   "nameEn": "Toruń",
+   "country": "PL",
+   "lat": 53.0138,
+   "lon": 18.5984,
+   "col": 58,
+   "row": 52
+  },
+  {
+   "id": "bialystok",
+   "nameKana": "ビャウィストク",
+   "nameEn": "Białystok",
+   "country": "PL",
+   "lat": 53.1325,
+   "lon": 23.1688,
+   "col": 66,
+   "row": 50
+  },
+  {
+   "id": "zakopane",
+   "nameKana": "ザコパネ",
+   "nameEn": "Zakopane",
+   "country": "PL",
+   "lat": 49.2992,
+   "lon": 19.9496,
+   "col": 62,
+   "row": 62
+  },
+  {
+   "id": "bielsko-biala",
+   "nameKana": "ビェルスコ=ビャワ",
+   "nameEn": "Bielsko-Biała",
+   "country": "PL",
+   "lat": 49.8224,
+   "lon": 19.0584,
+   "col": 60,
+   "row": 60
+  },
+  {
+   "id": "rzeszow",
+   "nameKana": "ジェシュフ",
+   "nameEn": "Rzeszów",
+   "country": "PL",
+   "lat": 50.0412,
+   "lon": 21.999,
+   "col": 65,
+   "row": 59
+  },
+  {
+   "id": "olsztyn",
+   "nameKana": "オルシュティン",
+   "nameEn": "Olsztyn",
+   "country": "PL",
+   "lat": 53.7784,
+   "lon": 20.4801,
+   "col": 61,
+   "row": 49
+  },
+  {
+   "id": "budapest",
+   "nameKana": "ブダペスト",
+   "nameEn": "Budapest",
+   "country": "HU",
+   "lat": 47.4979,
+   "lon": 19.0402,
+   "col": 61,
+   "row": 67
+  },
+  {
+   "id": "debrecen",
+   "nameKana": "デブレツェン",
+   "nameEn": "Debrecen",
+   "country": "HU",
+   "lat": 47.5316,
+   "lon": 21.6273,
+   "col": 66,
+   "row": 66
+  },
+  {
+   "id": "szeged",
+   "nameKana": "セゲド",
+   "nameEn": "Szeged",
+   "country": "HU",
+   "lat": 46.253,
+   "lon": 20.1414,
+   "col": 63,
+   "row": 70
+  },
+  {
+   "id": "pecs",
+   "nameKana": "ペーチ",
+   "nameEn": "Pécs",
+   "country": "HU",
+   "lat": 46.0727,
+   "lon": 18.2323,
+   "col": 60,
+   "row": 71
+  },
+  {
+   "id": "gyor",
+   "nameKana": "ジェール",
+   "nameEn": "Győr",
+   "country": "HU",
+   "lat": 47.6875,
+   "lon": 17.6504,
+   "col": 58,
+   "row": 67
+  },
+  {
+   "id": "kecskemet",
+   "nameKana": "ケチケメート",
+   "nameEn": "Kecskemét",
+   "country": "HU",
+   "lat": 46.8964,
+   "lon": 19.6897,
+   "col": 62,
+   "row": 68
+  },
+  {
+   "id": "tokaj",
+   "nameKana": "トカイ",
+   "nameEn": "Tokaj",
+   "country": "HU",
+   "lat": 48.118,
+   "lon": 21.4091,
+   "col": 65,
+   "row": 64
+  },
+  {
+   "id": "siofok",
+   "nameKana": "シオーフォク",
+   "nameEn": "Siófok",
+   "country": "HU",
+   "lat": 46.9041,
+   "lon": 18.058,
+   "col": 59,
+   "row": 69
+  },
+  {
+   "id": "ljubljana",
+   "nameKana": "リュブリャナ",
+   "nameEn": "Ljubljana",
+   "country": "SI",
+   "lat": 46.0569,
+   "lon": 14.5058,
+   "col": 53,
+   "row": 72
+  },
+  {
+   "id": "maribor",
+   "nameKana": "マリボル",
+   "nameEn": "Maribor",
+   "country": "SI",
+   "lat": 46.5547,
+   "lon": 15.6459,
+   "col": 55,
+   "row": 70
+  },
+  {
+   "id": "bled",
+   "nameKana": "ブレッド",
+   "nameEn": "Bled",
+   "country": "SI",
+   "lat": 46.3683,
+   "lon": 14.1146,
+   "col": 52,
+   "row": 71
+  }
+ ],
+ "squares": [
+  {
+   "id": "aachen.cologne.1",
+   "kind": "minus",
+   "col": 37,
+   "row": 58
+  },
+  {
+   "id": "augsburg.ingolstadt.1",
+   "kind": "minus",
+   "col": 46,
+   "row": 64
+  },
+  {
+   "id": "augsburg.munich.1",
+   "kind": "card",
+   "col": 46,
+   "row": 66
+  },
+  {
+   "id": "bamberg.karlovy-vary.1",
+   "kind": "minus",
+   "col": 47,
+   "row": 61
+  },
+  {
+   "id": "bamberg.karlovy-vary.2",
+   "kind": "minus",
+   "col": 47,
+   "row": 60
+  },
+  {
+   "id": "basel.bern.1",
+   "kind": "minus",
+   "col": 39,
+   "row": 68
+  },
+  {
+   "id": "berlin.dresden.1",
+   "kind": "minus",
+   "col": 50,
+   "row": 56
+  },
+  {
+   "id": "berlin.lubbenau.1",
+   "kind": "plus",
+   "col": 51,
+   "row": 54
+  },
+  {
+   "id": "berlin.szczecin.1",
+   "kind": "card",
+   "col": 50,
+   "row": 53
+  },
+  {
+   "id": "berlin.szczecin.2",
+   "kind": "plus",
+   "col": 50,
+   "row": 51
+  },
+  {
+   "id": "bern.zermatt.1",
+   "kind": "minus",
+   "col": 39,
+   "row": 72
+  },
+  {
+   "id": "bialystok.olsztyn.1",
+   "kind": "plus",
+   "col": 66,
+   "row": 48
+  },
+  {
+   "id": "bialystok.olsztyn.2",
+   "kind": "plus",
+   "col": 63,
+   "row": 48
+  },
+  {
+   "id": "bialystok.olsztyn.3",
+   "kind": "card",
+   "col": 61,
+   "row": 48
+  },
+  {
+   "id": "bialystok.warsaw.1",
+   "kind": "minus",
+   "col": 66,
+   "row": 53
+  },
+  {
+   "id": "bialystok.warsaw.2",
+   "kind": "minus",
+   "col": 63,
+   "row": 53
+  },
+  {
+   "id": "bielefeld.hanover.1",
+   "kind": "plus",
+   "col": 42,
+   "row": 54
+  },
+  {
+   "id": "bielefeld.hanover.2",
+   "kind": "plus",
+   "col": 43,
+   "row": 54
+  },
+  {
+   "id": "bielefeld.kassel.1",
+   "kind": "plus",
+   "col": 42,
+   "row": 56
+  },
+  {
+   "id": "bielefeld.kassel.2",
+   "kind": "plus",
+   "col": 42,
+   "row": 57
+  },
+  {
+   "id": "bielefeld.munster.1",
+   "kind": "minus",
+   "col": 40,
+   "row": 55
+  },
+  {
+   "id": "bled.ljubljana.1",
+   "kind": "plus",
+   "col": 53,
+   "row": 71
+  },
+  {
+   "id": "bonn.koblenz.1",
+   "kind": "card",
+   "col": 39,
+   "row": 60
+  },
+  {
+   "id": "bratislava.gyor.1",
+   "kind": "minus",
+   "col": 58,
+   "row": 65
+  },
+  {
+   "id": "bratislava.olomouc.1",
+   "kind": "minus",
+   "col": 57,
+   "row": 64
+  },
+  {
+   "id": "bregenz.friedrichshafen.1",
+   "kind": "card",
+   "col": 44,
+   "row": 67
+  },
+  {
+   "id": "bregenz.vaduz.1",
+   "kind": "minus",
+   "col": 44,
+   "row": 69
+  },
+  {
+   "id": "bremen.hamburg.1",
+   "kind": "card",
+   "col": 42,
+   "row": 51
+  },
+  {
+   "id": "brno.olomouc.1",
+   "kind": "minus",
+   "col": 56,
+   "row": 61
+  },
+  {
+   "id": "budapest.debrecen.1",
+   "kind": "minus",
+   "col": 64,
+   "row": 67
+  },
+  {
+   "id": "budapest.debrecen.2",
+   "kind": "minus",
+   "col": 66,
+   "row": 67
+  },
+  {
+   "id": "budapest.gyor.1",
+   "kind": "minus",
+   "col": 60,
+   "row": 67
+  },
+  {
+   "id": "budapest.kecskemet.1",
+   "kind": "card",
+   "col": 61,
+   "row": 68
+  },
+  {
+   "id": "budapest.tokaj.1",
+   "kind": "minus",
+   "col": 61,
+   "row": 65
+  },
+  {
+   "id": "budapest.tokaj.2",
+   "kind": "minus",
+   "col": 64,
+   "row": 65
+  },
+  {
+   "id": "budapest.tokaj.3",
+   "kind": "card",
+   "col": 65,
+   "row": 65
+  },
+  {
+   "id": "krems.ceske-budejovice.1",
+   "kind": "card",
+   "col": 54,
+   "row": 64
+  },
+  {
+   "id": "cologne.dusseldorf.1",
+   "kind": "minus",
+   "col": 39,
+   "row": 57
+  },
+  {
+   "id": "debrecen.tokaj.1",
+   "kind": "plus",
+   "col": 66,
+   "row": 64
+  },
+  {
+   "id": "dresden.leipzig.1",
+   "kind": "minus",
+   "col": 49,
+   "row": 58
+  },
+  {
+   "id": "dresden.leipzig.2",
+   "kind": "minus",
+   "col": 48,
+   "row": 58
+  },
+  {
+   "id": "dresden.liberec.1",
+   "kind": "card",
+   "col": 50,
+   "row": 59
+  },
+  {
+   "id": "dresden.lubbenau.1",
+   "kind": "minus",
+   "col": 51,
+   "row": 58
+  },
+  {
+   "id": "munster.dusseldorf.1",
+   "kind": "card",
+   "col": 38,
+   "row": 56
+  },
+  {
+   "id": "freiburg.karlsruhe.1",
+   "kind": "card",
+   "col": 41,
+   "row": 66
+  },
+  {
+   "id": "friedrichshafen.zurich.1",
+   "kind": "plus",
+   "col": 41,
+   "row": 67
+  },
+  {
+   "id": "fussen.munich.1",
+   "kind": "minus",
+   "col": 45,
+   "row": 67
+  },
+  {
+   "id": "fussen.munich.2",
+   "kind": "minus",
+   "col": 47,
+   "row": 67
+  },
+  {
+   "id": "geneva.lausanne.1",
+   "kind": "card",
+   "col": 37,
+   "row": 70
+  },
+  {
+   "id": "graz.klagenfurt.1",
+   "kind": "minus",
+   "col": 54,
+   "row": 70
+  },
+  {
+   "id": "graz.maribor.1",
+   "kind": "plus",
+   "col": 55,
+   "row": 69
+  },
+  {
+   "id": "hallstatt.klagenfurt.1",
+   "kind": "plus",
+   "col": 51,
+   "row": 70
+  },
+  {
+   "id": "hallstatt.linz.1",
+   "kind": "card",
+   "col": 52,
+   "row": 68
+  },
+  {
+   "id": "hallstatt.salzburg.1",
+   "kind": "plus",
+   "col": 51,
+   "row": 67
+  },
+  {
+   "id": "hamburg.lubeck.1",
+   "kind": "plus",
+   "col": 44,
+   "row": 50
+  },
+  {
+   "id": "hanover.kassel.1",
+   "kind": "card",
+   "col": 44,
+   "row": 57
+  },
+  {
+   "id": "heidelberg.karlsruhe.1",
+   "kind": "card",
+   "col": 41,
+   "row": 63
+  },
+  {
+   "id": "heidelberg.stuttgart.1",
+   "kind": "plus",
+   "col": 43,
+   "row": 63
+  },
+  {
+   "id": "ingolstadt.nuremberg.1",
+   "kind": "plus",
+   "col": 47,
+   "row": 62
+  },
+  {
+   "id": "innsbruck.munich.1",
+   "kind": "card",
+   "col": 48,
+   "row": 68
+  },
+  {
+   "id": "innsbruck.munich.2",
+   "kind": "plus",
+   "col": 48,
+   "row": 66
+  },
+  {
+   "id": "innsbruck.salzburg.1",
+   "kind": "card",
+   "col": 47,
+   "row": 69
+  },
+  {
+   "id": "innsbruck.salzburg.2",
+   "kind": "card",
+   "col": 50,
+   "row": 69
+  },
+  {
+   "id": "innsbruck.vaduz.1",
+   "kind": "minus",
+   "col": 46,
+   "row": 68
+  },
+  {
+   "id": "innsbruck.vaduz.2",
+   "kind": "minus",
+   "col": 46,
+   "row": 70
+  },
+  {
+   "id": "innsbruck.vaduz.3",
+   "kind": "minus",
+   "col": 43,
+   "row": 70
+  },
+  {
+   "id": "karlovy-vary.plzen.1",
+   "kind": "card",
+   "col": 49,
+   "row": 62
+  },
+  {
+   "id": "kassel.weimar.1",
+   "kind": "card",
+   "col": 43,
+   "row": 58
+  },
+  {
+   "id": "katowice.lodz.1",
+   "kind": "minus",
+   "col": 60,
+   "row": 56
+  },
+  {
+   "id": "katowice.ostrava.1",
+   "kind": "card",
+   "col": 59,
+   "row": 59
+  },
+  {
+   "id": "katowice.ostrava.2",
+   "kind": "card",
+   "col": 59,
+   "row": 60
+  },
+  {
+   "id": "kecskemet.szeged.1",
+   "kind": "card",
+   "col": 62,
+   "row": 70
+  },
+  {
+   "id": "koblenz.mainz.1",
+   "kind": "minus",
+   "col": 40,
+   "row": 61
+  },
+  {
+   "id": "kosice.poprad.1",
+   "kind": "card",
+   "col": 63,
+   "row": 63
+  },
+  {
+   "id": "kosice.tokaj.1",
+   "kind": "plus",
+   "col": 64,
+   "row": 64
+  },
+  {
+   "id": "krakow.rzeszow.1",
+   "kind": "card",
+   "col": 64,
+   "row": 60
+  },
+  {
+   "id": "krakow.rzeszow.2",
+   "kind": "plus",
+   "col": 65,
+   "row": 60
+  },
+  {
+   "id": "lausanne.zermatt.1",
+   "kind": "card",
+   "col": 38,
+   "row": 73
+  },
+  {
+   "id": "lausanne.zermatt.2",
+   "kind": "card",
+   "col": 40,
+   "row": 73
+  },
+  {
+   "id": "leipzig.magdeburg.1",
+   "kind": "card",
+   "col": 48,
+   "row": 55
+  },
+  {
+   "id": "leipzig.weimar.1",
+   "kind": "card",
+   "col": 46,
+   "row": 57
+  },
+  {
+   "id": "liberec.wroclaw.1",
+   "kind": "card",
+   "col": 53,
+   "row": 57
+  },
+  {
+   "id": "liberec.wroclaw.2",
+   "kind": "card",
+   "col": 55,
+   "row": 57
+  },
+  {
+   "id": "linz.salzburg.1",
+   "kind": "card",
+   "col": 50,
+   "row": 65
+  },
+  {
+   "id": "linz.vienna.1",
+   "kind": "plus",
+   "col": 53,
+   "row": 65
+  },
+  {
+   "id": "linz.vienna.2",
+   "kind": "plus",
+   "col": 53,
+   "row": 66
+  },
+  {
+   "id": "linz.vienna.3",
+   "kind": "plus",
+   "col": 56,
+   "row": 66
+  },
+  {
+   "id": "ljubljana.maribor.1",
+   "kind": "card",
+   "col": 55,
+   "row": 72
+  },
+  {
+   "id": "lodz.warsaw.1",
+   "kind": "plus",
+   "col": 62,
+   "row": 55
+  },
+  {
+   "id": "lodz.warsaw.2",
+   "kind": "minus",
+   "col": 62,
+   "row": 54
+  },
+  {
+   "id": "lucerne.lugano.1",
+   "kind": "card",
+   "col": 42,
+   "row": 69
+  },
+  {
+   "id": "lucerne.lugano.2",
+   "kind": "card",
+   "col": 42,
+   "row": 71
+  },
+  {
+   "id": "magdeburg.wolfsburg.1",
+   "kind": "plus",
+   "col": 47,
+   "row": 54
+  },
+  {
+   "id": "mlada-boleslav.olomouc.1",
+   "kind": "minus",
+   "col": 56,
+   "row": 60
+  },
+  {
+   "id": "mlada-boleslav.olomouc.2",
+   "kind": "card",
+   "col": 57,
+   "row": 60
+  },
+  {
+   "id": "mlada-boleslav.prague.1",
+   "kind": "card",
+   "col": 53,
+   "row": 61
+  },
+  {
+   "id": "olsztyn.warsaw.1",
+   "kind": "card",
+   "col": 62,
+   "row": 49
+  },
+  {
+   "id": "olsztyn.warsaw.2",
+   "kind": "plus",
+   "col": 62,
+   "row": 52
+  },
+  {
+   "id": "ostrava.zilina.1",
+   "kind": "minus",
+   "col": 59,
+   "row": 62
+  },
+  {
+   "id": "plzen.prague.1",
+   "kind": "card",
+   "col": 52,
+   "row": 62
+  },
+  {
+   "id": "plzen.regensburg.1",
+   "kind": "card",
+   "col": 50,
+   "row": 64
+  },
+  {
+   "id": "poprad.zilina.1",
+   "kind": "minus",
+   "col": 63,
+   "row": 61
+  },
+  {
+   "id": "poprad.zilina.2",
+   "kind": "minus",
+   "col": 62,
+   "row": 61
+  },
+  {
+   "id": "poprad.zilina.3",
+   "kind": "minus",
+   "col": 60,
+   "row": 61
+  },
+  {
+   "id": "poznan.torun.1",
+   "kind": "minus",
+   "col": 56,
+   "row": 52
+  },
+  {
+   "id": "rostock.szczecin.1",
+   "kind": "minus",
+   "col": 50,
+   "row": 50
+  },
+  {
+   "id": "rostock.szczecin.2",
+   "kind": "minus",
+   "col": 52,
+   "row": 50
+  },
+  {
+   "id": "rostock.szczecin.3",
+   "kind": "minus",
+   "col": 52,
+   "row": 51
+  },
+  {
+   "id": "saarbrucken.trier.1",
+   "kind": "card",
+   "col": 38,
+   "row": 63
+  },
+  {
+   "id": "st-moritz.zermatt.1",
+   "kind": "card",
+   "col": 44,
+   "row": 73
+  },
+  {
+   "id": "st-moritz.zermatt.2",
+   "kind": "minus",
+   "col": 41,
+   "row": 73
+  },
+  {
+   "id": "st-moritz.zermatt.3",
+   "kind": "minus",
+   "col": 41,
+   "row": 72
+  },
+  {
+   "id": "stuttgart.ulm.1",
+   "kind": "card",
+   "col": 43,
+   "row": 65
+  },
+  {
+   "id": "torun.warsaw.1",
+   "kind": "minus",
+   "col": 58,
+   "row": 53
+  },
+  {
+   "id": "torun.warsaw.2",
+   "kind": "minus",
+   "col": 61,
+   "row": 53
+  },
+  {
+   "id": "vaduz.zurich.1",
+   "kind": "plus",
+   "col": 43,
+   "row": 68
+  },
+  {
+   "id": "bonn.koblenz.1.trier.1",
+   "kind": "card",
+   "col": 38,
+   "row": 60
+  },
+  {
+   "id": "bielefeld.kassel.2.frankfurt.1",
+   "kind": "card",
+   "col": 42,
+   "row": 60
+  },
+  {
+   "id": "bielefeld.hanover.2.bremen.1",
+   "kind": "card",
+   "col": 43,
+   "row": 53
+  },
+  {
+   "id": "kassel.weimar.1.wurzburg.1",
+   "kind": "plus",
+   "col": 43,
+   "row": 61
+  },
+  {
+   "id": "kassel.weimar.1.wurzburg.2",
+   "kind": "plus",
+   "col": 43,
+   "row": 62
+  },
+  {
+   "id": "heidelberg.stuttgart.1.wurzburg.1",
+   "kind": "card",
+   "col": 44,
+   "row": 63
+  },
+  {
+   "id": "fussen.munich.1.ulm.1",
+   "kind": "card",
+   "col": 45,
+   "row": 66
+  },
+  {
+   "id": "fussen.munich.1.ulm.2",
+   "kind": "plus",
+   "col": 44,
+   "row": 66
+  },
+  {
+   "id": "magdeburg.wolfsburg.1.berlin.1",
+   "kind": "card",
+   "col": 49,
+   "row": 54
+  },
+  {
+   "id": "innsbruck.munich.2.salzburg.1",
+   "kind": "minus",
+   "col": 49,
+   "row": 66
+  },
+  {
+   "id": "innsbruck.munich.2.salzburg.2",
+   "kind": "plus",
+   "col": 49,
+   "row": 67
+  },
+  {
+   "id": "magdeburg.wolfsburg.1.berlin.1.leipzig.1",
+   "kind": "minus",
+   "col": 49,
+   "row": 57
+  },
+  {
+   "id": "berlin.szczecin.1.rostock.1",
+   "kind": "card",
+   "col": 47,
+   "row": 53
+  },
+  {
+   "id": "dresden.liberec.1.prague.1",
+   "kind": "minus",
+   "col": 50,
+   "row": 61
+  },
+  {
+   "id": "berlin.lubbenau.1.poznan.1",
+   "kind": "plus",
+   "col": 54,
+   "row": 54
+  },
+  {
+   "id": "berlin.lubbenau.1.poznan.2",
+   "kind": "plus",
+   "col": 55,
+   "row": 54
+  },
+  {
+   "id": "mlada-boleslav.prague.1.brno.1",
+   "kind": "card",
+   "col": 53,
+   "row": 63
+  },
+  {
+   "id": "berlin.lubbenau.1.poznan.2.szczecin.1",
+   "kind": "plus",
+   "col": 55,
+   "row": 52
+  },
+  {
+   "id": "berlin.lubbenau.1.poznan.2.szczecin.2",
+   "kind": "plus",
+   "col": 52,
+   "row": 52
+  },
+  {
+   "id": "berlin.lubbenau.1.poznan.2.szczecin.3",
+   "kind": "plus",
+   "col": 51,
+   "row": 52
+  },
+  {
+   "id": "liberec.wroclaw.2.lubbenau.1",
+   "kind": "minus",
+   "col": 55,
+   "row": 56
+  },
+  {
+   "id": "liberec.wroclaw.2.lubbenau.2",
+   "kind": "minus",
+   "col": 52,
+   "row": 56
+  },
+  {
+   "id": "linz.vienna.3.graz.1",
+   "kind": "card",
+   "col": 56,
+   "row": 68
+  },
+  {
+   "id": "linz.vienna.3.graz.2",
+   "kind": "minus",
+   "col": 54,
+   "row": 68
+  },
+  {
+   "id": "bratislava.olomouc.1.zilina.1",
+   "kind": "card",
+   "col": 60,
+   "row": 64
+  },
+  {
+   "id": "torun.warsaw.1.lodz.1",
+   "kind": "card",
+   "col": 58,
+   "row": 54
+  },
+  {
+   "id": "torun.warsaw.1.lodz.2",
+   "kind": "minus",
+   "col": 58,
+   "row": 55
+  },
+  {
+   "id": "torun.warsaw.1.lodz.3",
+   "kind": "minus",
+   "col": 59,
+   "row": 55
+  },
+  {
+   "id": "torun.warsaw.1.lodz.3.wroclaw.1",
+   "kind": "plus",
+   "col": 59,
+   "row": 57
+  },
+  {
+   "id": "katowice.ostrava.1.wroclaw.1",
+   "kind": "card",
+   "col": 56,
+   "row": 59
+  },
+  {
+   "id": "budapest.gyor.1.siofok.1",
+   "kind": "card",
+   "col": 60,
+   "row": 69
+  },
+  {
+   "id": "budapest.kecskemet.1.pecs.1",
+   "kind": "card",
+   "col": 61,
+   "row": 71
+  },
+  {
+   "id": "lodz.warsaw.2.lublin.1",
+   "kind": "card",
+   "col": 65,
+   "row": 54
+  },
+  {
+   "id": "lodz.warsaw.1.krakow.1",
+   "kind": "plus",
+   "col": 62,
+   "row": 57
+  },
+  {
+   "id": "lodz.warsaw.1.krakow.2",
+   "kind": "card",
+   "col": 61,
+   "row": 57
+  }
+ ],
+ "links": [
+  {
+   "a": "aachen",
+   "b": "aachen.cologne.1"
+  },
+  {
+   "a": "aachen.cologne.1",
+   "b": "cologne"
+  },
+  {
+   "a": "augsburg",
+   "b": "augsburg.ingolstadt.1"
+  },
+  {
+   "a": "augsburg.ingolstadt.1",
+   "b": "ingolstadt"
+  },
+  {
+   "a": "augsburg",
+   "b": "augsburg.munich.1"
+  },
+  {
+   "a": "augsburg.munich.1",
+   "b": "munich"
+  },
+  {
+   "a": "augsburg",
+   "b": "ulm"
+  },
+  {
+   "a": "bamberg",
+   "b": "bamberg.karlovy-vary.1"
+  },
+  {
+   "a": "bamberg.karlovy-vary.1",
+   "b": "bamberg.karlovy-vary.2"
+  },
+  {
+   "a": "bamberg.karlovy-vary.2",
+   "b": "karlovy-vary"
+  },
+  {
+   "a": "bamberg",
+   "b": "nuremberg"
+  },
+  {
+   "a": "bamberg",
+   "b": "weimar"
+  },
+  {
+   "a": "basel",
+   "b": "basel.bern.1"
+  },
+  {
+   "a": "basel.bern.1",
+   "b": "bern"
+  },
+  {
+   "a": "basel",
+   "b": "freiburg"
+  },
+  {
+   "a": "basel",
+   "b": "zurich"
+  },
+  {
+   "a": "berlin",
+   "b": "berlin.dresden.1"
+  },
+  {
+   "a": "berlin.dresden.1",
+   "b": "dresden"
+  },
+  {
+   "a": "berlin",
+   "b": "berlin.lubbenau.1"
+  },
+  {
+   "a": "berlin.lubbenau.1",
+   "b": "lubbenau"
+  },
+  {
+   "a": "berlin",
+   "b": "berlin.szczecin.1"
+  },
+  {
+   "a": "berlin.szczecin.1",
+   "b": "berlin.szczecin.2"
+  },
+  {
+   "a": "berlin.szczecin.2",
+   "b": "szczecin"
+  },
+  {
+   "a": "bern",
+   "b": "la-chaux-de-fonds"
+  },
+  {
+   "a": "bern",
+   "b": "lucerne"
+  },
+  {
+   "a": "bern",
+   "b": "bern.zermatt.1"
+  },
+  {
+   "a": "bern.zermatt.1",
+   "b": "zermatt"
+  },
+  {
+   "a": "bialystok",
+   "b": "bialystok.olsztyn.1"
+  },
+  {
+   "a": "bialystok.olsztyn.1",
+   "b": "bialystok.olsztyn.2"
+  },
+  {
+   "a": "bialystok.olsztyn.2",
+   "b": "bialystok.olsztyn.3"
+  },
+  {
+   "a": "bialystok.olsztyn.3",
+   "b": "olsztyn"
+  },
+  {
+   "a": "bialystok",
+   "b": "bialystok.warsaw.1"
+  },
+  {
+   "a": "bialystok.warsaw.1",
+   "b": "bialystok.warsaw.2"
+  },
+  {
+   "a": "bialystok.warsaw.2",
+   "b": "warsaw"
+  },
+  {
+   "a": "bielefeld",
+   "b": "bielefeld.hanover.1"
+  },
+  {
+   "a": "bielefeld.hanover.1",
+   "b": "bielefeld.hanover.2"
+  },
+  {
+   "a": "bielefeld.hanover.2",
+   "b": "hanover"
+  },
+  {
+   "a": "bielefeld",
+   "b": "bielefeld.kassel.1"
+  },
+  {
+   "a": "bielefeld.kassel.1",
+   "b": "bielefeld.kassel.2"
+  },
+  {
+   "a": "bielefeld.kassel.2",
+   "b": "kassel"
+  },
+  {
+   "a": "bielefeld",
+   "b": "bielefeld.munster.1"
+  },
+  {
+   "a": "bielefeld.munster.1",
+   "b": "munster"
+  },
+  {
+   "a": "bielsko-biala",
+   "b": "katowice"
+  },
+  {
+   "a": "bielsko-biala",
+   "b": "krakow"
+  },
+  {
+   "a": "bled",
+   "b": "klagenfurt"
+  },
+  {
+   "a": "bled",
+   "b": "bled.ljubljana.1"
+  },
+  {
+   "a": "bled.ljubljana.1",
+   "b": "ljubljana"
+  },
+  {
+   "a": "bonn",
+   "b": "cologne"
+  },
+  {
+   "a": "bonn",
+   "b": "bonn.koblenz.1"
+  },
+  {
+   "a": "bonn.koblenz.1",
+   "b": "koblenz"
+  },
+  {
+   "a": "bratislava",
+   "b": "bratislava.gyor.1"
+  },
+  {
+   "a": "bratislava.gyor.1",
+   "b": "gyor"
+  },
+  {
+   "a": "bratislava",
+   "b": "bratislava.olomouc.1"
+  },
+  {
+   "a": "bratislava.olomouc.1",
+   "b": "olomouc"
+  },
+  {
+   "a": "bratislava",
+   "b": "vienna"
+  },
+  {
+   "a": "bregenz",
+   "b": "bregenz.friedrichshafen.1"
+  },
+  {
+   "a": "bregenz.friedrichshafen.1",
+   "b": "friedrichshafen"
+  },
+  {
+   "a": "bregenz",
+   "b": "fussen"
+  },
+  {
+   "a": "bregenz",
+   "b": "bregenz.vaduz.1"
+  },
+  {
+   "a": "bregenz.vaduz.1",
+   "b": "vaduz"
+  },
+  {
+   "a": "bremen",
+   "b": "bremen.hamburg.1"
+  },
+  {
+   "a": "bremen.hamburg.1",
+   "b": "hamburg"
+  },
+  {
+   "a": "brno",
+   "b": "brno.olomouc.1"
+  },
+  {
+   "a": "brno.olomouc.1",
+   "b": "olomouc"
+  },
+  {
+   "a": "brno",
+   "b": "vienna"
+  },
+  {
+   "a": "budapest",
+   "b": "budapest.debrecen.1"
+  },
+  {
+   "a": "budapest.debrecen.1",
+   "b": "budapest.debrecen.2"
+  },
+  {
+   "a": "budapest.debrecen.2",
+   "b": "debrecen"
+  },
+  {
+   "a": "budapest",
+   "b": "budapest.gyor.1"
+  },
+  {
+   "a": "budapest.gyor.1",
+   "b": "gyor"
+  },
+  {
+   "a": "budapest",
+   "b": "budapest.kecskemet.1"
+  },
+  {
+   "a": "budapest.kecskemet.1",
+   "b": "kecskemet"
+  },
+  {
+   "a": "budapest",
+   "b": "budapest.tokaj.1"
+  },
+  {
+   "a": "budapest.tokaj.1",
+   "b": "budapest.tokaj.2"
+  },
+  {
+   "a": "budapest.tokaj.2",
+   "b": "budapest.tokaj.3"
+  },
+  {
+   "a": "budapest.tokaj.3",
+   "b": "tokaj"
+  },
+  {
+   "a": "krems",
+   "b": "krems.ceske-budejovice.1"
+  },
+  {
+   "a": "krems.ceske-budejovice.1",
+   "b": "ceske-budejovice"
+  },
+  {
+   "a": "ceske-budejovice",
+   "b": "linz"
+  },
+  {
+   "a": "cologne",
+   "b": "cologne.dusseldorf.1"
+  },
+  {
+   "a": "cologne.dusseldorf.1",
+   "b": "dusseldorf"
+  },
+  {
+   "a": "debrecen",
+   "b": "debrecen.tokaj.1"
+  },
+  {
+   "a": "debrecen.tokaj.1",
+   "b": "tokaj"
+  },
+  {
+   "a": "dortmund",
+   "b": "munster"
+  },
+  {
+   "a": "dresden",
+   "b": "dresden.leipzig.1"
+  },
+  {
+   "a": "dresden.leipzig.1",
+   "b": "dresden.leipzig.2"
+  },
+  {
+   "a": "dresden.leipzig.2",
+   "b": "leipzig"
+  },
+  {
+   "a": "dresden",
+   "b": "dresden.liberec.1"
+  },
+  {
+   "a": "dresden.liberec.1",
+   "b": "liberec"
+  },
+  {
+   "a": "dresden",
+   "b": "dresden.lubbenau.1"
+  },
+  {
+   "a": "dresden.lubbenau.1",
+   "b": "lubbenau"
+  },
+  {
+   "a": "munster",
+   "b": "munster.dusseldorf.1"
+  },
+  {
+   "a": "munster.dusseldorf.1",
+   "b": "dusseldorf"
+  },
+  {
+   "a": "frankfurt",
+   "b": "heidelberg"
+  },
+  {
+   "a": "frankfurt",
+   "b": "mainz"
+  },
+  {
+   "a": "freiburg",
+   "b": "freiburg.karlsruhe.1"
+  },
+  {
+   "a": "freiburg.karlsruhe.1",
+   "b": "karlsruhe"
+  },
+  {
+   "a": "friedrichshafen",
+   "b": "friedrichshafen.zurich.1"
+  },
+  {
+   "a": "friedrichshafen.zurich.1",
+   "b": "zurich"
+  },
+  {
+   "a": "fussen",
+   "b": "fussen.munich.1"
+  },
+  {
+   "a": "fussen.munich.1",
+   "b": "fussen.munich.2"
+  },
+  {
+   "a": "fussen.munich.2",
+   "b": "munich"
+  },
+  {
+   "a": "gdansk",
+   "b": "olsztyn"
+  },
+  {
+   "a": "gdansk",
+   "b": "torun"
+  },
+  {
+   "a": "geneva",
+   "b": "geneva.lausanne.1"
+  },
+  {
+   "a": "geneva.lausanne.1",
+   "b": "lausanne"
+  },
+  {
+   "a": "graz",
+   "b": "graz.klagenfurt.1"
+  },
+  {
+   "a": "graz.klagenfurt.1",
+   "b": "klagenfurt"
+  },
+  {
+   "a": "graz",
+   "b": "graz.maribor.1"
+  },
+  {
+   "a": "graz.maribor.1",
+   "b": "maribor"
+  },
+  {
+   "a": "hallstatt",
+   "b": "hallstatt.klagenfurt.1"
+  },
+  {
+   "a": "hallstatt.klagenfurt.1",
+   "b": "klagenfurt"
+  },
+  {
+   "a": "hallstatt",
+   "b": "hallstatt.linz.1"
+  },
+  {
+   "a": "hallstatt.linz.1",
+   "b": "linz"
+  },
+  {
+   "a": "hallstatt",
+   "b": "hallstatt.salzburg.1"
+  },
+  {
+   "a": "hallstatt.salzburg.1",
+   "b": "salzburg"
+  },
+  {
+   "a": "hamburg",
+   "b": "hanover"
+  },
+  {
+   "a": "hamburg",
+   "b": "hamburg.lubeck.1"
+  },
+  {
+   "a": "hamburg.lubeck.1",
+   "b": "lubeck"
+  },
+  {
+   "a": "hanover",
+   "b": "hanover.kassel.1"
+  },
+  {
+   "a": "hanover.kassel.1",
+   "b": "kassel"
+  },
+  {
+   "a": "hanover",
+   "b": "wolfsburg"
+  },
+  {
+   "a": "heidelberg",
+   "b": "heidelberg.karlsruhe.1"
+  },
+  {
+   "a": "heidelberg.karlsruhe.1",
+   "b": "karlsruhe"
+  },
+  {
+   "a": "heidelberg",
+   "b": "heidelberg.stuttgart.1"
+  },
+  {
+   "a": "heidelberg.stuttgart.1",
+   "b": "stuttgart"
+  },
+  {
+   "a": "ingolstadt",
+   "b": "munich"
+  },
+  {
+   "a": "ingolstadt",
+   "b": "ingolstadt.nuremberg.1"
+  },
+  {
+   "a": "ingolstadt.nuremberg.1",
+   "b": "nuremberg"
+  },
+  {
+   "a": "ingolstadt",
+   "b": "regensburg"
+  },
+  {
+   "a": "innsbruck",
+   "b": "innsbruck.munich.1"
+  },
+  {
+   "a": "innsbruck.munich.1",
+   "b": "innsbruck.munich.2"
+  },
+  {
+   "a": "innsbruck.munich.2",
+   "b": "munich"
+  },
+  {
+   "a": "innsbruck",
+   "b": "innsbruck.salzburg.1"
+  },
+  {
+   "a": "innsbruck.salzburg.1",
+   "b": "innsbruck.salzburg.2"
+  },
+  {
+   "a": "innsbruck.salzburg.2",
+   "b": "salzburg"
+  },
+  {
+   "a": "innsbruck",
+   "b": "innsbruck.vaduz.1"
+  },
+  {
+   "a": "innsbruck.vaduz.1",
+   "b": "innsbruck.vaduz.2"
+  },
+  {
+   "a": "innsbruck.vaduz.2",
+   "b": "innsbruck.vaduz.3"
+  },
+  {
+   "a": "innsbruck.vaduz.3",
+   "b": "vaduz"
+  },
+  {
+   "a": "karlovy-vary",
+   "b": "karlovy-vary.plzen.1"
+  },
+  {
+   "a": "karlovy-vary.plzen.1",
+   "b": "plzen"
+  },
+  {
+   "a": "karlsruhe",
+   "b": "stuttgart"
+  },
+  {
+   "a": "kassel",
+   "b": "kassel.weimar.1"
+  },
+  {
+   "a": "kassel.weimar.1",
+   "b": "weimar"
+  },
+  {
+   "a": "katowice",
+   "b": "katowice.lodz.1"
+  },
+  {
+   "a": "katowice.lodz.1",
+   "b": "lodz"
+  },
+  {
+   "a": "katowice",
+   "b": "katowice.ostrava.1"
+  },
+  {
+   "a": "katowice.ostrava.1",
+   "b": "katowice.ostrava.2"
+  },
+  {
+   "a": "katowice.ostrava.2",
+   "b": "ostrava"
+  },
+  {
+   "a": "kecskemet",
+   "b": "kecskemet.szeged.1"
+  },
+  {
+   "a": "kecskemet.szeged.1",
+   "b": "szeged"
+  },
+  {
+   "a": "koblenz",
+   "b": "koblenz.mainz.1"
+  },
+  {
+   "a": "koblenz.mainz.1",
+   "b": "mainz"
+  },
+  {
+   "a": "kosice",
+   "b": "kosice.poprad.1"
+  },
+  {
+   "a": "kosice.poprad.1",
+   "b": "poprad"
+  },
+  {
+   "a": "kosice",
+   "b": "kosice.tokaj.1"
+  },
+  {
+   "a": "kosice.tokaj.1",
+   "b": "tokaj"
+  },
+  {
+   "a": "krakow",
+   "b": "krakow.rzeszow.1"
+  },
+  {
+   "a": "krakow.rzeszow.1",
+   "b": "krakow.rzeszow.2"
+  },
+  {
+   "a": "krakow.rzeszow.2",
+   "b": "rzeszow"
+  },
+  {
+   "a": "krems",
+   "b": "vienna"
+  },
+  {
+   "a": "la-chaux-de-fonds",
+   "b": "lausanne"
+  },
+  {
+   "a": "lausanne",
+   "b": "lausanne.zermatt.1"
+  },
+  {
+   "a": "lausanne.zermatt.1",
+   "b": "lausanne.zermatt.2"
+  },
+  {
+   "a": "lausanne.zermatt.2",
+   "b": "zermatt"
+  },
+  {
+   "a": "leipzig",
+   "b": "leipzig.magdeburg.1"
+  },
+  {
+   "a": "leipzig.magdeburg.1",
+   "b": "magdeburg"
+  },
+  {
+   "a": "leipzig",
+   "b": "leipzig.weimar.1"
+  },
+  {
+   "a": "leipzig.weimar.1",
+   "b": "weimar"
+  },
+  {
+   "a": "liberec",
+   "b": "mlada-boleslav"
+  },
+  {
+   "a": "liberec",
+   "b": "liberec.wroclaw.1"
+  },
+  {
+   "a": "liberec.wroclaw.1",
+   "b": "liberec.wroclaw.2"
+  },
+  {
+   "a": "liberec.wroclaw.2",
+   "b": "wroclaw"
+  },
+  {
+   "a": "linz",
+   "b": "linz.salzburg.1"
+  },
+  {
+   "a": "linz.salzburg.1",
+   "b": "salzburg"
+  },
+  {
+   "a": "linz",
+   "b": "linz.vienna.1"
+  },
+  {
+   "a": "linz.vienna.1",
+   "b": "linz.vienna.2"
+  },
+  {
+   "a": "linz.vienna.2",
+   "b": "linz.vienna.3"
+  },
+  {
+   "a": "linz.vienna.3",
+   "b": "vienna"
+  },
+  {
+   "a": "ljubljana",
+   "b": "ljubljana.maribor.1"
+  },
+  {
+   "a": "ljubljana.maribor.1",
+   "b": "maribor"
+  },
+  {
+   "a": "lodz",
+   "b": "lodz.warsaw.1"
+  },
+  {
+   "a": "lodz.warsaw.1",
+   "b": "lodz.warsaw.2"
+  },
+  {
+   "a": "lodz.warsaw.2",
+   "b": "warsaw"
+  },
+  {
+   "a": "lubeck",
+   "b": "rostock"
+  },
+  {
+   "a": "lublin",
+   "b": "rzeszow"
+  },
+  {
+   "a": "lucerne",
+   "b": "lucerne.lugano.1"
+  },
+  {
+   "a": "lucerne.lugano.1",
+   "b": "lucerne.lugano.2"
+  },
+  {
+   "a": "lucerne.lugano.2",
+   "b": "lugano"
+  },
+  {
+   "a": "lucerne",
+   "b": "zurich"
+  },
+  {
+   "a": "magdeburg",
+   "b": "magdeburg.wolfsburg.1"
+  },
+  {
+   "a": "magdeburg.wolfsburg.1",
+   "b": "wolfsburg"
+  },
+  {
+   "a": "mlada-boleslav",
+   "b": "mlada-boleslav.olomouc.1"
+  },
+  {
+   "a": "mlada-boleslav.olomouc.1",
+   "b": "mlada-boleslav.olomouc.2"
+  },
+  {
+   "a": "mlada-boleslav.olomouc.2",
+   "b": "olomouc"
+  },
+  {
+   "a": "mlada-boleslav",
+   "b": "mlada-boleslav.prague.1"
+  },
+  {
+   "a": "mlada-boleslav.prague.1",
+   "b": "prague"
+  },
+  {
+   "a": "nuremberg",
+   "b": "wurzburg"
+  },
+  {
+   "a": "olomouc",
+   "b": "ostrava"
+  },
+  {
+   "a": "olsztyn",
+   "b": "olsztyn.warsaw.1"
+  },
+  {
+   "a": "olsztyn.warsaw.1",
+   "b": "olsztyn.warsaw.2"
+  },
+  {
+   "a": "olsztyn.warsaw.2",
+   "b": "warsaw"
+  },
+  {
+   "a": "ostrava",
+   "b": "ostrava.zilina.1"
+  },
+  {
+   "a": "ostrava.zilina.1",
+   "b": "zilina"
+  },
+  {
+   "a": "plzen",
+   "b": "plzen.prague.1"
+  },
+  {
+   "a": "plzen.prague.1",
+   "b": "prague"
+  },
+  {
+   "a": "plzen",
+   "b": "plzen.regensburg.1"
+  },
+  {
+   "a": "plzen.regensburg.1",
+   "b": "regensburg"
+  },
+  {
+   "a": "poprad",
+   "b": "poprad.zilina.1"
+  },
+  {
+   "a": "poprad.zilina.1",
+   "b": "poprad.zilina.2"
+  },
+  {
+   "a": "poprad.zilina.2",
+   "b": "poprad.zilina.3"
+  },
+  {
+   "a": "poprad.zilina.3",
+   "b": "zilina"
+  },
+  {
+   "a": "poznan",
+   "b": "poznan.torun.1"
+  },
+  {
+   "a": "poznan.torun.1",
+   "b": "torun"
+  },
+  {
+   "a": "poznan",
+   "b": "wroclaw"
+  },
+  {
+   "a": "rostock",
+   "b": "rostock.szczecin.1"
+  },
+  {
+   "a": "rostock.szczecin.1",
+   "b": "rostock.szczecin.2"
+  },
+  {
+   "a": "rostock.szczecin.2",
+   "b": "rostock.szczecin.3"
+  },
+  {
+   "a": "rostock.szczecin.3",
+   "b": "szczecin"
+  },
+  {
+   "a": "saarbrucken",
+   "b": "saarbrucken.trier.1"
+  },
+  {
+   "a": "saarbrucken.trier.1",
+   "b": "trier"
+  },
+  {
+   "a": "st-moritz",
+   "b": "st-moritz.zermatt.1"
+  },
+  {
+   "a": "st-moritz.zermatt.1",
+   "b": "st-moritz.zermatt.2"
+  },
+  {
+   "a": "st-moritz.zermatt.2",
+   "b": "st-moritz.zermatt.3"
+  },
+  {
+   "a": "st-moritz.zermatt.3",
+   "b": "zermatt"
+  },
+  {
+   "a": "stuttgart",
+   "b": "stuttgart.ulm.1"
+  },
+  {
+   "a": "stuttgart.ulm.1",
+   "b": "ulm"
+  },
+  {
+   "a": "torun",
+   "b": "torun.warsaw.1"
+  },
+  {
+   "a": "torun.warsaw.1",
+   "b": "torun.warsaw.2"
+  },
+  {
+   "a": "torun.warsaw.2",
+   "b": "warsaw"
+  },
+  {
+   "a": "vaduz",
+   "b": "vaduz.zurich.1"
+  },
+  {
+   "a": "vaduz.zurich.1",
+   "b": "zurich"
+  },
+  {
+   "a": "zilina",
+   "b": "zakopane"
+  },
+  {
+   "a": "bonn.koblenz.1",
+   "b": "bonn.koblenz.1.trier.1"
+  },
+  {
+   "a": "bonn.koblenz.1.trier.1",
+   "b": "trier"
+  },
+  {
+   "a": "heidelberg.karlsruhe.1",
+   "b": "saarbrucken"
+  },
+  {
+   "a": "bielefeld.kassel.1",
+   "b": "munster"
+  },
+  {
+   "a": "bielefeld.kassel.2",
+   "b": "bielefeld.kassel.2.frankfurt.1"
+  },
+  {
+   "a": "bielefeld.kassel.2.frankfurt.1",
+   "b": "frankfurt"
+  },
+  {
+   "a": "lucerne.lugano.2",
+   "b": "st-moritz"
+  },
+  {
+   "a": "bielefeld.hanover.2",
+   "b": "bielefeld.hanover.2.bremen.1"
+  },
+  {
+   "a": "bielefeld.hanover.2.bremen.1",
+   "b": "bremen"
+  },
+  {
+   "a": "kassel.weimar.1",
+   "b": "kassel.weimar.1.wurzburg.1"
+  },
+  {
+   "a": "kassel.weimar.1.wurzburg.1",
+   "b": "kassel.weimar.1.wurzburg.2"
+  },
+  {
+   "a": "kassel.weimar.1.wurzburg.2",
+   "b": "wurzburg"
+  },
+  {
+   "a": "heidelberg.stuttgart.1",
+   "b": "heidelberg.stuttgart.1.wurzburg.1"
+  },
+  {
+   "a": "heidelberg.stuttgart.1.wurzburg.1",
+   "b": "wurzburg"
+  },
+  {
+   "a": "stuttgart.ulm.1",
+   "b": "friedrichshafen"
+  },
+  {
+   "a": "vaduz.zurich.1",
+   "b": "friedrichshafen"
+  },
+  {
+   "a": "hamburg.lubeck.1",
+   "b": "kiel"
+  },
+  {
+   "a": "fussen.munich.1",
+   "b": "fussen.munich.1.ulm.1"
+  },
+  {
+   "a": "fussen.munich.1.ulm.1",
+   "b": "fussen.munich.1.ulm.2"
+  },
+  {
+   "a": "fussen.munich.1.ulm.2",
+   "b": "ulm"
+  },
+  {
+   "a": "magdeburg.wolfsburg.1",
+   "b": "magdeburg.wolfsburg.1.berlin.1"
+  },
+  {
+   "a": "magdeburg.wolfsburg.1.berlin.1",
+   "b": "berlin"
+  },
+  {
+   "a": "innsbruck.munich.2",
+   "b": "innsbruck.munich.2.salzburg.1"
+  },
+  {
+   "a": "innsbruck.munich.2.salzburg.1",
+   "b": "innsbruck.munich.2.salzburg.2"
+  },
+  {
+   "a": "innsbruck.munich.2.salzburg.2",
+   "b": "salzburg"
+  },
+  {
+   "a": "magdeburg.wolfsburg.1.berlin.1",
+   "b": "magdeburg.wolfsburg.1.berlin.1.leipzig.1"
+  },
+  {
+   "a": "magdeburg.wolfsburg.1.berlin.1.leipzig.1",
+   "b": "leipzig"
+  },
+  {
+   "a": "dresden.leipzig.1",
+   "b": "karlovy-vary"
+  },
+  {
+   "a": "berlin.szczecin.1",
+   "b": "berlin.szczecin.1.rostock.1"
+  },
+  {
+   "a": "berlin.szczecin.1.rostock.1",
+   "b": "rostock"
+  },
+  {
+   "a": "berlin.dresden.1",
+   "b": "lubbenau"
+  },
+  {
+   "a": "dresden.liberec.1",
+   "b": "dresden.liberec.1.prague.1"
+  },
+  {
+   "a": "dresden.liberec.1.prague.1",
+   "b": "prague"
+  },
+  {
+   "a": "berlin.lubbenau.1",
+   "b": "berlin.lubbenau.1.poznan.1"
+  },
+  {
+   "a": "berlin.lubbenau.1.poznan.1",
+   "b": "berlin.lubbenau.1.poznan.2"
+  },
+  {
+   "a": "berlin.lubbenau.1.poznan.2",
+   "b": "poznan"
+  },
+  {
+   "a": "plzen.prague.1",
+   "b": "ceske-budejovice"
+  },
+  {
+   "a": "mlada-boleslav.prague.1",
+   "b": "mlada-boleslav.prague.1.brno.1"
+  },
+  {
+   "a": "mlada-boleslav.prague.1.brno.1",
+   "b": "brno"
+  },
+  {
+   "a": "berlin.lubbenau.1.poznan.2",
+   "b": "berlin.lubbenau.1.poznan.2.szczecin.1"
+  },
+  {
+   "a": "berlin.lubbenau.1.poznan.2.szczecin.1",
+   "b": "berlin.lubbenau.1.poznan.2.szczecin.2"
+  },
+  {
+   "a": "berlin.lubbenau.1.poznan.2.szczecin.2",
+   "b": "berlin.lubbenau.1.poznan.2.szczecin.3"
+  },
+  {
+   "a": "berlin.lubbenau.1.poznan.2.szczecin.3",
+   "b": "szczecin"
+  },
+  {
+   "a": "liberec.wroclaw.2",
+   "b": "liberec.wroclaw.2.lubbenau.1"
+  },
+  {
+   "a": "liberec.wroclaw.2.lubbenau.1",
+   "b": "liberec.wroclaw.2.lubbenau.2"
+  },
+  {
+   "a": "liberec.wroclaw.2.lubbenau.2",
+   "b": "lubbenau"
+  },
+  {
+   "a": "linz.vienna.3",
+   "b": "linz.vienna.3.graz.1"
+  },
+  {
+   "a": "linz.vienna.3.graz.1",
+   "b": "linz.vienna.3.graz.2"
+  },
+  {
+   "a": "linz.vienna.3.graz.2",
+   "b": "graz"
+  },
+  {
+   "a": "bratislava.olomouc.1",
+   "b": "bratislava.olomouc.1.zilina.1"
+  },
+  {
+   "a": "bratislava.olomouc.1.zilina.1",
+   "b": "zilina"
+  },
+  {
+   "a": "torun.warsaw.1",
+   "b": "torun.warsaw.1.lodz.1"
+  },
+  {
+   "a": "torun.warsaw.1.lodz.1",
+   "b": "torun.warsaw.1.lodz.2"
+  },
+  {
+   "a": "torun.warsaw.1.lodz.2",
+   "b": "torun.warsaw.1.lodz.3"
+  },
+  {
+   "a": "torun.warsaw.1.lodz.3",
+   "b": "lodz"
+  },
+  {
+   "a": "torun.warsaw.1.lodz.1",
+   "b": "poznan"
+  },
+  {
+   "a": "torun.warsaw.1.lodz.3",
+   "b": "torun.warsaw.1.lodz.3.wroclaw.1"
+  },
+  {
+   "a": "torun.warsaw.1.lodz.3.wroclaw.1",
+   "b": "wroclaw"
+  },
+  {
+   "a": "katowice.ostrava.1",
+   "b": "katowice.ostrava.1.wroclaw.1"
+  },
+  {
+   "a": "katowice.ostrava.1.wroclaw.1",
+   "b": "wroclaw"
+  },
+  {
+   "a": "katowice.ostrava.2",
+   "b": "bielsko-biala"
+  },
+  {
+   "a": "poprad.zilina.3",
+   "b": "bielsko-biala"
+  },
+  {
+   "a": "budapest.gyor.1",
+   "b": "budapest.gyor.1.siofok.1"
+  },
+  {
+   "a": "budapest.gyor.1.siofok.1",
+   "b": "siofok"
+  },
+  {
+   "a": "budapest.kecskemet.1",
+   "b": "budapest.kecskemet.1.pecs.1"
+  },
+  {
+   "a": "budapest.kecskemet.1.pecs.1",
+   "b": "pecs"
+  },
+  {
+   "a": "lodz.warsaw.2",
+   "b": "lodz.warsaw.2.lublin.1"
+  },
+  {
+   "a": "lodz.warsaw.2.lublin.1",
+   "b": "lublin"
+  },
+  {
+   "a": "lodz.warsaw.1",
+   "b": "lodz.warsaw.1.krakow.1"
+  },
+  {
+   "a": "lodz.warsaw.1.krakow.1",
+   "b": "lodz.warsaw.1.krakow.2"
+  },
+  {
+   "a": "lodz.warsaw.1.krakow.2",
+   "b": "krakow"
+  },
+  {
+   "a": "poprad.zilina.2",
+   "b": "zakopane"
+  }
+ ]
+}
