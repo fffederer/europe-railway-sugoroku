@@ -1,8 +1,8 @@
 # 駅のつながり(OpenStreetMap から自動で求めた結果)
 
-取得: タイル79枚、396.9MB、問い合わせ5279秒、線路249451本、点2216751個、計算406.1秒
+取得: タイル78枚、396.9MB、問い合わせ37秒、線路249444本、点2216487個、計算822.4秒
 
-直接つながる駅の組(191組):
+直接つながる駅の組(196組):
 
 | 駅の組 | 線路の長さ | 遠回り | 主な線路(OSM の name) | 微妙な点 |
 |---|---:|---:|---|---|
@@ -31,6 +31,7 @@
 | カーディフ–ブリストル | 54km | 1.00 | South Wales Main Line / Bristol and South Wales Union Line / Welsh Marches Line |  |
 | アムステルダム–ハーグ | 54km | 1.00 | Schiphollijn / Oude Lijn / Westelijke Ringspoorbaan |  |
 | ハーグ–ユトレヒト | 54km | 1.00 | Goudse lijn / Spoor 6 |  |
+| ストーク・オン・トレント–マンチェスター | 55km | 1.00 | Stafford to Manchester Line / Manchester-Crewe Line / Crewe and Manchester Piccadilly Line |  |
 | シェフィールド–リーズ | 56km | 1.00 | Doncaster and Leeds Line / Swinton and Milford Junction Line / Midland Main Line |  |
 | メス–ルクセンブルク | 56km | 1.00 | Ligne de Metz-Ville à Zoufftgen / 6 / Ligne Luxembourg - Oetrange |  |
 | シャルルロワ–ルーヴェン | 58km | 1.00 | L140 / L139 |  |
@@ -39,6 +40,7 @@
 | マンチェスター–リーズ | 63km | 1.00 | Huddersfield Line / Manchester Victoria and Huddersfield Line / Manchester Diggle and Leeds Line |  |
 | リエージュ–ルーヴェン | 64km | 1.00 | L36 |  |
 | アムステルダム–ロッテルダム | 64km | 1.00 | HSL-Zuid / Schiphollijn / Westelijke Ringspoorbaan | ハーグ経由でも 1.21倍 |
+| ストーク・オン・トレント–バーミンガム | 65km | 1.00 | Rugby-Birmingham-Stafford Line / Stafford to Manchester Line / West Coast Main Line |  |
 | ヘント–リール | 66km | 1.00 | L75 / Ligne de Fives à Mouscron / 278000 |  |
 | シェフィールド–ノッティンガム | 66km | 1.00 | Robin Hood Line / Manchester and Cleethorpes Line / Sheffield to Lincoln Line |  |
 | エディンバラ–グラスゴー | 66km | 1.00 | Edinburgh to Glasgow via Bathgate / North Clyde Line / Edinburgh and Glasgow Main Line |  |
@@ -46,6 +48,7 @@
 | アイントホーフェン–ユトレヒト | 74km | 1.00 | 117 / 046 / 054a |  |
 | ブルッヘ–リール | 76km | 1.00 | L66 / L75 / Ligne de Fives à Mouscron |  |
 | シェフィールド–ヨーク | 77km | 1.00 | East Coast Main Line / Penistone and Doncaster Line / Midland Main Line | リーズ経由でも 1.25倍 |
+| ストーク・オン・トレント–ノッティンガム | 77km | 1.00 | Crewe to Derby Line / Midland Main Line / Derby to Birmingham (Proof House Junction) Line |  |
 | ル・アーヴル–ルーアン | 82km | 1.00 | Ligne de Paris-Saint-Lazare au Havre |  |
 | ノッティンガム–バーミンガム | 83km | 1.00 | Derby to Birmingham (Proof House Junction) Line / Cross-City Line / Midland Main Line |  |
 | カルカソンヌ–トゥールーズ | 84km | 1.00 | Ligne de Bordeaux-Saint-Jean à Sète-Ville / 640000 |  |
@@ -55,13 +58,14 @@
 | アヴィニョン–マルセイユ | 89km | 1.00 | Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Paris-Lyon à Marseille-Saint-Charles |  |
 | トゥール–ル・マン | 90km | 1.00 | Ligne de Tours au Mans / 561000 |  |
 | ケンブリッジ–ロンドン | 90km | 1.00 | East Coast Main Line / Cambridge Line / Hitchin-Cambridge Line |  |
-| キラーニー–コーク | 90km | 1.00 | South Kerry Line / IÉ Dublin – Cork / Banteer Loop |  |
 | カーライル–ニューカッスル | 91km | 1.00 | Newcastle and Carlisle Railway / Tyne Valley Railway / Whitchester Tunnel |  |
 | アイントホーフェン–マーストリヒト | 93km | 1.00 | IJzeren Rijn / 057 / 062 |  |
+| コニャック–ラ・ロシェル | 94km | 1.00 | Ligne de Nantes-Orléans à Saintes / Ligne de Beillant à Angoulême / Ligne de Chartres à Bordeaux-Saint-Jean |  |
 | カレー–リール | 95km | 1.00 | Ligne de Lille aux Fontinettes |  |
 | アイントホーフェン–ロッテルダム | 97km | 1.00 | HSL-Zuid / 123 / 125 |  |
 | オックスフォード–ロンドン | 99km | 1.00 | Great Western Main Line / Great Western main line / Didcot and Chester Line |  |
 | ブリュッセル–リール | 102km | 1.00 | L94 / L1 / L96N | ヘント経由でも 1.16倍 |
+| シェフィールド–ストーク・オン・トレント | 102km | 1.00 | Stafford to Manchester Line / Hope Valley Line / MAS | マンチェスター経由でも 1.20倍 |
 | ケンブリッジ–ノリッジ | 104km | 1.00 | Breckland Line / Fen Line / Ely to Peterborough Line |  |
 | シャルルロワ–リール | 107km | 1.00 | Dorsale Wallonne / L112 / L118 |  |
 | オルレアン–トゥール | 107km | 1.00 | Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean |  |
@@ -80,9 +84,9 @@
 | プリマス–ペンザンス | 121km | 1.00 | Cornish Main Line |  |
 | ニューカッスル–ヨーク | 122km | 1.00 | East Coast Main Line / ECM5 |  |
 | コーク–リムリック | 123km | 1.00 | IÉ Dublin – Cork / Waterford and Limerick Railway / Mallow Viaduct |  |
+| コニャック–ボルドー | 124km | 1.00 | Ligne de Chartres à Bordeaux-Saint-Jean / Ligne de Beillant à Angoulême | 半径2kmでは出ない |
 | グルノーブル–リヨン | 125km | 1.00 | Ligne de Lyon-Perrache à Marseille-Saint-Charles (via Grenoble) / Ligne de Paris-Lyon à Marseille-Saint-Charles |  |
 | オックスフォード–バーミンガム | 125km | 1.00 | Cotswold Line / Cross Country Route / Birmingham and Gloucester Line |  |
-| バーミンガム–マンチェスター | 127km | 1.00 | Stafford to Manchester Line / Rugby-Birmingham-Stafford Line / West Coast Main Line |  |
 | アミアン–パリ | 127km | 1.00 | Ligne de Paris-Nord à Lille / Ligne de Longueau à Boulogne-Ville / 272000 |  |
 | ノッティンガム–ヨーク | 132km | 1.00 | East Coast Main Line / Nottingham to Lincoln Line / Nottingham and Barnetby Line | シェフィールド経由でも 1.12倍 |
 | パリ–ルーアン | 134km | 1.00 | Ligne de Paris-Saint-Lazare au Havre / 340000 / Ligne de Magenta à Bezons (EOLE) |  |
@@ -101,7 +105,6 @@
 | ケンブリッジ–ノッティンガム | 153km | 1.00 | East Coast Main Line / Ely to Peterborough Line / Nottingham to Grantham Line | 150km超 |
 | カーン–ルーアン | 154km | 1.00 | Ligne de Mantes-la-Jolie à Cherbourg / Ligne de Serquigny - Oissel / Ligne de Paris-Saint-Lazare au Havre | 150km超 |
 | アントウェルペン–アーネム | 155km | 1.00 | 047 / HSL 4 / 123 | 150km超 |
-| キラーニー–リムリック | 155km | 1.00 | IÉ Dublin – Cork / South Kerry Line / Waterford and Limerick Railway | 150km超 |
 | ホーリーヘッド–リバプール | 155km | 1.00 | North Wales Coast Line / Merseyrail Wirral Line (Down Birkenhead) / Merseyrail Wirral Line (Up Chester) | 150km超 |
 | ペルピニャン–モンペリエ | 156km | 1.00 | Ligne de Bordeaux-Saint-Jean à Sète-Ville / Ligne de Narbonne à Port-Bou / Ligne de Tarascon à Sète | 150km超 |
 | ル・マン–レンヌ | 156km | 1.00 | Ligne de Paris-Montparnasse à Brest / pont-rail de Belle-Fontaine | 150km超 |
@@ -126,7 +129,7 @@
 | ディジョン–リヨン | 186km | 1.00 | Ligne de Paris-Lyon à Marseille-Saint-Charles / Ligne de Combs-la-Ville à Saint-Louis (LGV) / Raccordement de Lyon-Saint-Clair | 150km超 |
 | トゥール–ナント | 187km | 1.00 | Ligne de Tours à Saint-Nazaire / 515000 | 150km超 |
 | カーライル–マンチェスター | 188km | 1.00 | West Coast Main Line / Manchester to Preston Line / Clamourclough Tunnel | 150km超 |
-| ボルドー–ラ・ロシェル | 189km | 1.00 | Ligne de Chartres à Bordeaux-Saint-Jean / Ligne de Nantes-Orléans à Saintes | 150km超、半径2kmでは出ない |
+| ボルドー–ラ・ロシェル | 189km | 1.00 | Ligne de Chartres à Bordeaux-Saint-Jean / Ligne de Nantes-Orléans à Saintes | コニャック経由でも 1.19倍、150km超、半径2kmでは出ない |
 | バイヨンヌ–ボルドー | 190km | 1.00 | Ligne de Bordeaux à Irun / Ligne de Bordeaux-Saint-Jean à Irun | 150km超、半径2kmでは出ない |
 | ナンシー–ランス | 193km | 1.00 | Ligne de Paris à Strasbourg (LGV) / Ligne de Frouard à Novéant / Ligne de Noisy-le-sec à Strasbourg-Ville | メス経由でも 1.21倍、150km超 |
 | エディンバラ–ニューカッスル | 194km | 1.00 | East Coast Main Line | 150km超 |
@@ -143,9 +146,9 @@
 | アバディーン–エディンバラ | 203km | 1.00 | Dundee to Aberdeen Line / Edinburgh to Aberdeen Line / Fife Circle Line | 150km超 |
 | ゴールウェイ–ダブリン | 204km | 1.00 | Midland Great Western Railway Main Line / Athlone Branch / IÉ Dublin – Cork | 150km超 |
 | ブザンソン–リヨン | 209km | 1.00 | Ligne de Mouchard à Bourg-en-Bresse / Ligne de Lyon-Saint-Clair à Bourg-en-Bresse / Ligne de Franois à Arc-et-Senans | 150km超 |
-| ウォーターフォード–キラーニー | 209km | 1.00 | Waterford and Limerick Railway / IÉ Dublin – Cork / South Kerry Line | 150km超 |
 | ノッティンガム–ノリッジ | 211km | 1.00 | Breckland Line / East Coast Main Line / Ely to Peterborough Line | ケンブリッジ経由でも 1.24倍、150km超 |
 | アーネム–フローニンゲン | 212km | 1.00 | Veluwelijn / 012 / 013 | ユトレヒト経由でも 1.14倍、150km超 |
+| ストーク・オン・トレント–ホーリーヘッド | 212km | 1.00 | North Wales Coast Line / West Coast Main Line / Stafford to Manchester Line | マンチェスター経由でも 1.19倍、150km超 |
 | ランス–リール | 213km | 1.00 | Ligne de Reims à Laon / Ligne de Creil à Jeumont / Ligne d'Amiens à Laon | 150km超 |
 | クレルモン=フェラン–リヨン | 213km | 1.00 | Ligne de Moret-Veneux-les-Sablons à Lyon-Perrache / Ligne du Coteau à Saint-Germain-au-Mont-d'Or / Ligne de Vichy à Riom | 150km超 |
 | ディジョン–ナンシー | 214km | 1.00 | Ligne de Culmont - Chalindrey à Toul / Ligne d'Is-sur-Tille à Culmont-Chalindrey / Ligne de Noisy-le-sec à Strasbourg-Ville | 150km超 |
@@ -158,33 +161,35 @@
 | ストラスブール–ブザンソン | 241km | 1.00 | Ligne de Strasbourg-Ville à Saint-Louis / LGV Rhin-Rhône / Ligne de Paris-Est à Mulhouse-Ville | 150km超 |
 | アバディーン–グラスゴー | 241km | 1.00 | Dundee to Aberdeen Line / Scottish Central Main Line / Tay Coast Line | エディンバラ経由でも 1.13倍、150km超 |
 | ブレスト–レンヌ | 242km | 1.00 | Ligne de Paris-Montparnasse à Brest / 420000 / Viaduc de Morlaix | 150km超 |
-| バーミンガム–ホーリーヘッド | 248km | 1.00 | North Wales Coast Line / Rugby-Birmingham-Stafford Line / West Coast Main Line | リバプール経由でも 1.20倍、150km超 |
+| バーミンガム–ホーリーヘッド | 248km | 1.00 | North Wales Coast Line / Rugby-Birmingham-Stafford Line / West Coast Main Line | ストーク・オン・トレント経由でも 1.14倍、150km超 |
 | ケンブリッジ–ヨーク | 250km | 1.00 | East Coast Main Line / Ely to Peterborough Line / Fen Line | リーズ経由でも 1.14倍、150km超 |
 | トゥールーズ–ボルドー | 253km | 1.00 | Ligne de Bordeaux-Saint-Jean à Sète-Ville / Ligne des Aubrais - Orléans à Montauban-Ville-Bourbon | 150km超、半径2kmでは出ない |
+| コニャック–トゥール | 255km | 1.00 | Ligne SEA-Atlantique (LGV) / Ligne de Beillant à Angoulême / Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean | 150km超 |
 | サウサンプトン–プリマス | 259km | 1.00 | West of England Line / South Devon Main Line / Wessex Main Line | ブリストル経由でも 1.24倍、150km超 |
 | コーク–ダブリン | 262km | 1.00 | IÉ Dublin – Cork / Down Fast / Down Main | リムリック経由でも 1.23倍、150km超 |
 | カーディフ–リバプール | 263km | 1.00 | Welsh Marches Line / Shrewsbury to Chester Line / Wrexham Central and Bidston Line | バーミンガム経由でも 1.17倍、150km超 |
 | ボルドー–ルルド | 264km | 1.00 | Ligne de Bordeaux à Irun / Ligne de Toulouse à Bayonne / Ligne de Bordeaux-Saint-Jean à Irun | 150km超、半径2kmでは出ない |
 | シャルルロワ–パリ | 265km | 1.00 | Ligne de Creil à Jeumont / Ligne de Paris-Nord à Lille / L130A | アミアン経由でも 1.24倍、150km超 |
-| カーディフ–マンチェスター | 267km | 1.00 | Welsh Marches Line / Shrewsbury and Crewe Line / Crewe to Manchester Line | バーミンガム経由でも 1.12倍、150km超 |
+| カーディフ–マンチェスター | 267km | 1.00 | Welsh Marches Line / Shrewsbury and Crewe Line / Crewe to Manchester Line | ストーク・オン・トレント経由でも 1.12倍、150km超 |
 | ル・マン–ルーアン | 271km | 1.00 | Ligne du Mans à Mézidon / Ligne de Mantes-la-Jolie à Cherbourg / Ligne de Serquigny - Oissel | カーン経由でも 1.17倍、150km超 |
 | ナンシー–ブザンソン | 272km | 1.00 | Ligne de Blainville - Damelevières à Lure / Ligne de Dole à Belfort / Ligne de Paris-Est à Mulhouse-Ville | ディジョン経由でも 1.12倍、150km超 |
 | オルレアン–リモージュ | 273km | 1.00 | Ligne des Aubrais - Orléans à Montauban-Ville-Bourbon / Ligne de Vierzon à Saincaize | 150km超 |
 | インヴァネス–エディンバラ | 275km | 1.00 | Highland Main Line / Fife Circle Line / Edinburgh to Perth via Newburgh | 150km超 |
+| スウォンジー–ストーク・オン・トレント | 278km | 1.00 | Heart of Wales Line / Wolverhampton to Shrewsbury Line / Welsh Marches Line | カーディフ経由でも 1.12倍、支線 51%、150km超 |
 | ディジョン–パリ | 280km | 1.00 | Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Paris-Lyon à Marseille-Saint-Charles / Raccordement de Pasilly à Aisy | 150km超 |
 | スウォンジー–リバプール | 281km | 1.00 | Heart of Wales Line / Shrewsbury to Chester Line / Welsh Marches Line | カーディフ経由でも 1.19倍、支線 67%、150km超 |
 | インヴァネス–グラスゴー | 284km | 1.00 | Highland Main Line / Scottish Central Main Line / Edinburgh and Glasgow Main Line | エディンバラ経由でも 1.21倍、150km超 |
 | スウォンジー–マンチェスター | 286km | 1.00 | Heart of Wales Line / Shrewsbury and Crewe Line / Welsh Marches Line | リバプール経由でも 1.16倍、150km超 |
 | カーン–レンヌ | 289km | 1.00 | Ligne d'Argentan à Granville / Ligne de Lison à Lamballe / Ligne de Rennes à Saint-Malo - Saint-Servan | ル・マン経由でも 1.11倍、150km超 |
-| キラーニー–ダブリン | 294km | 1.00 | IÉ Dublin – Cork / South Kerry Line / Down Fast | リムリック経由でも 1.21倍、150km超 |
 | クレルモン=フェラン–ニーム | 294km | 1.00 | Ligne de Saint-Germain-des-Fossés à Nîmes-Courbessac / 790000 | 支線 52%、150km超 |
 | クレルモン=フェラン–ディジョン | 298km | 1.00 | Ligne de Moulins-sur-Allier à Mâcon / Ligne du Coteau à Montchanin / Ligne de Paris-Lyon à Marseille-Saint-Charles | 150km超 |
 | ヨーク–ロンドン | 300km | 1.00 | East Coast Main Line / East Coast Relief Line / ECM1 | リーズ経由でも 1.12倍、150km超 |
 | ディジョン–ランス | 301km | 1.00 | Ligne de Blesme-Haussignémont à Chaumont / Ligne de Châlons-en-Champagne à Reims / Ligne de Paris-Est à Mulhouse-Ville | 150km超 |
+| コニャック–リモージュ | 303km | 1.00 | Ligne de Limoges-Bénédictins à Périgueux / Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean / Ligne de Coutras à Tulle | ボルドー経由でも 1.15倍、150km超 |
 | トゥール–リモージュ | 305km | 1.00 | Ligne des Aubrais - Orléans à Montauban-Ville-Bourbon / Ligne de Vierzon à Saint-Pierre-des-Corps / 570000 | 150km超 |
 | トゥールーズ–リモージュ | 307km | 1.00 | Ligne des Aubrais - Orléans à Montauban-Ville-Bourbon / Ligne de Bordeaux-Saint-Jean à Sète-Ville | 150km超 |
 | ノリッジ–ヨーク | 308km | 1.00 | East Coast Main Line / Breckland Line / Ely to Peterborough Line | リーズ経由でも 1.12倍、150km超 |
-| トゥール–ボルドー | 314km | 1.00 | Ligne SEA-Atlantique (LGV) / Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean / Raccordement de Monts-Sud | 150km超、半径2kmでは出ない |
+| トゥール–ボルドー | 314km | 1.00 | Ligne SEA-Atlantique (LGV) / Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean / Raccordement de Monts-Sud | コニャック経由でも 1.22倍、150km超、半径2kmでは出ない |
 | オルレアン–クレルモン=フェラン | 319km | 1.00 | Ligne de Moret-Veneux-les-Sablons à Lyon-Perrache / Ligne de Vierzon à Saincaize / Ligne des Aubrais - Orléans à Montauban-Ville-Bourbon | 150km超 |
 | ナント–ブレスト | 351km | 1.00 | Ligne de Savenay à Landerneau / Ligne de Tours à Saint-Nazaire / Ligne de Paris-Montparnasse à Brest | レンヌ経由でも 1.11倍、150km超 |
 | クレルモン=フェラン–トゥール | 351km | 1.00 | Ligne de Vierzon à Saint-Pierre-des-Corps / Ligne de Moret-Veneux-les-Sablons à Lyon-Perrache / Ligne de Vierzon à Saincaize | オルレアン経由でも 1.23倍、150km超 |
@@ -206,14 +211,16 @@
 | ナミュール–ルーヴェン | 78km | ブリュッセル | 1.03 | Ligne du Luxembourg / L36 / L161 |
 | アヴィニョン–モンペリエ | 83km | ニーム | 1.03 | Ligne des Angles à Lattes (LGV) / Raccordement branche grand-sud du triangle des Angles (LGV) / Contournement de Nîmes et Montpellier |
 | アントウェルペン–ナミュール | 96km | ブリュッセル | 1.01 | L27 / Ligne du Luxembourg / L161 |
+| ストーク・オン・トレント–リバプール | 101km | マンチェスター | 1.06 | West Coast Main Line / Stafford to Manchester Line / Down Fast |
 | マンチェスター–ヨーク | 103km | リーズ | 1.01 | Huddersfield Line / Normanton and Colton Junction Line / Hallam Line |
+| ストーク・オン・トレント–リーズ | 114km | マンチェスター | 1.08 | Huddersfield Line / Stafford to Manchester Line / Stockport to Stalybridge Line |
 | ニーム–マルセイユ | 121km | アヴィニョン | 1.08 | Ligne de Paris-Lyon à Marseille-Saint-Charles / Ligne de Tarascon à Sète / Tunnel de la Nerthe |
 | ノッティンガム–リーズ | 127km | シェフィールド | 1.00 | East Coast Main Line / Doncaster and Leeds Line / Nottingham to Lincoln Line |
 | ノッティンガム–マンチェスター | 133km | シェフィールド | 1.01 | Midland Main Line / Hope Valley Line / MAS |
 | ドーヴァー–リール | 139km | カレー | 1.03 | Ligne de Fretin à Fréthun (LGV) / Tunnel sous la Manche / Channel Tunnel ‒ Tunnel Ferroviaire Nord / Running Tunnel North |
+| ストーク・オン・トレント–ヨーク | 154km | リーズ | 1.01 | Stafford to Manchester Line / Huddersfield Line / Normanton and Colton Junction Line |
 | マルセイユ–モンペリエ | 167km | ニーム | 1.02 | Ligne de Paris-Lyon à Marseille-Saint-Charles / Ligne des Angles à Lattes (LGV) / Ligne de Tarascon à Sète |
 | ノリッジ–ロンドン | 182km | ケンブリッジ | 1.09 | Great Eastern Main Line / Elizabeth Line / LTN1 |
-| ノッティンガム–リバプール | 182km | マンチェスター | 1.01 | West Coast Main Line / Crewe to Derby Line / Stafford to Manchester Line |
 | ホーリーヘッド–マンチェスター | 193km | リバプール | 1.07 | North Wales Coast Line / Chester to Manchester Line / Liverpool to Manchester Lines |
 | オックスフォード–カーディフ | 194km | ブリストル | 1.08 | South Wales Main Line / Golden Valley Line / Great Western Main Line |
 | アミアン–ドーヴァー | 194km | カレー | 1.05 | Ligne de Longueau à Boulogne-Ville / Tunnel sous la Manche / Channel Tunnel ‒ Tunnel Ferroviaire Nord / Running Tunnel North / Ligne de Boulogne-Ville à Calais-Maritime |
@@ -225,6 +232,7 @@
 | トゥール–パリ | 220km | オルレアン | 1.05 | Ligne de Paris-Montparnasse à Monts (LGV) / Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean / Raccordement de Saint-Pierre-des-Corps (LGV) |
 | パリ–リール | 222km | アミアン | 1.10 | Ligne de Gonesse à Lille-Frontière (LGV) / Ligne de Paris-Nord à Lille / Ligne de Fretin à Fréthun (LGV) |
 | サウサンプトン–ドーヴァー | 222km | ロンドン | 1.09 | South Eastern Main Line / Portsmouth Direct Line / West Coastway Line |
+| ストーク・オン・トレント–ロンドン | 231km | バーミンガム | 1.07 | West Coast Main Line / Trent Valley Line / Stone to Colwich Line |
 | ブリュッセル–ランス | 240km | シャルルロワ | 1.06 | L96 / Ligne de La Plaine à Hirson et Anor (frontière) / Ligne de Reims à Laon |
 | オルレアン–ルーアン | 243km | パリ | 1.06 | Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean / Ligne de Paris-Saint-Lazare au Havre / Ligne de la Grande Ceinture de Paris |
 | グルノーブル–ニーム | 244km | アヴィニョン | 1.05 | Ligne de Valence à Moirans / Ligne de Paris-Lyon à Marseille-Saint-Charles / Ligne de Combs-la-Ville à Saint-Louis (LGV) |
@@ -236,9 +244,7 @@
 | シェフィールド–ノリッジ | 265km | ノッティンガム | 1.06 | East Coast Main Line / Breckland Line / Ely to Peterborough Line |
 | ドーヴァー–ノリッジ | 279km | ロンドン | 1.09 | Great Eastern Main Line / High Speed 1 / Tunnel sous la Manche / Channel Tunnel ‒ Tunnel Ferroviaire Nord / Running Tunnel North |
 | グルノーブル–モンペリエ | 291km | ニーム | 1.01 | Ligne des Angles à Lattes (LGV) / Ligne de Valence à Moirans / Ligne de Paris-Lyon à Marseille-Saint-Charles |
-| マンチェスター–ロンドン | 292km | バーミンガム | 1.06 | West Coast Main Line / Trent Valley Line / Stafford to Manchester Line |
 | グルノーブル–マルセイユ | 292km | アヴィニョン | 1.06 | Ligne de Lyon-Perrache à Marseille-Saint-Charles (via Grenoble) |
-| ノッティンガム–ホーリーヘッド | 294km | シェフィールド | 1.09 | North Wales Coast Line / Crewe to Derby Line / West Coast Main Line |
 | リーズ–ロンドン | 295km | シェフィールド | 1.08 | East Coast Main Line / Doncaster and Leeds Line / ECM1 |
 | モンペリエ–リヨン | 300km | ニーム | 1.01 | Ligne de Paris-Lyon à Marseille-Saint-Charles / Ligne des Angles à Lattes (LGV) / Ligne de Combs-la-Ville à Saint-Louis (LGV) |
 | ノリッジ–リーズ | 303km | シェフィールド | 1.08 | East Coast Main Line / Breckland Line / Doncaster and Leeds Line |
@@ -266,10 +272,11 @@
 | プリマス–ロンドン | 354km | サウサンプトン | 1.09 | West of England Line / South Devon Main Line / South West Main Line |
 | パリ–レンヌ | 359km | ル・マン | 1.00 | Ligne de Paris-Montparnasse à Monts (LGV) / Ligne de Connerré à Rennes (LGV) / Ligne de Paris-Montparnasse à Brest |
 | カーディフ–ヨーク | 367km | リーズ | 1.00 | Welsh Marches Line / Shrewsbury and Crewe Line / Huddersfield Line |
+| オルレアン–コニャック | 368km | トゥール | 1.00 | Ligne SEA-Atlantique (LGV) / Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean / Ligne de Beillant à Angoulême |
 | シェフィールド–ドーヴァー | 373km | ロンドン | 1.01 | East Coast Main Line / High Speed 1 / Sheffield to Lincoln Line |
 | ナンシー–リール | 374km | メス | 1.05 | Ligne de Fives à Hirson / Ligne de Mohon à Thionville / Ligne de Longuyon à Onville et Pagny-sur-Moselle |
 | オルレアン–ディジョン | 375km | パリ | 1.07 | Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean / Ligne de Paris-Lyon à Marseille-Saint-Charles |
-| ラ・ロシェル–リモージュ | 385km | ボルドー | 1.07 | Ligne de Chartres à Bordeaux-Saint-Jean / Ligne de Limoges-Bénédictins à Périgueux / Ligne de Coutras à Tulle |
+| ラ・ロシェル–リモージュ | 385km | コニャック | 1.05 | Ligne de Chartres à Bordeaux-Saint-Jean / Ligne de Limoges-Bénédictins à Périgueux / Ligne de Coutras à Tulle |
 | スウォンジー–ヨーク | 385km | リーズ | 1.00 | Heart of Wales Line / Shrewsbury and Crewe Line / Huddersfield Line |
 | カーディフ–ホーリーヘッド | 386km | バーミンガム | 1.09 | North Wales Coast Line / Welsh Marches Line / Shrewsbury and Crewe Line |
 | アーネム–ルクセンブルク | 389km | アイントホーフェン | 1.01 | Eifelstrecke / Maaslijn / 3 |
@@ -289,6 +296,7 @@
 | カーライル–スウォンジー | 462km | マンチェスター | 1.04 | West Coast Main Line / Heart of Wales Line / Shrewsbury and Crewe Line |
 | ドーヴァー–プリマス | 462km | ロンドン | 1.03 | West of England Line / South Devon Main Line / South Eastern Main Line |
 | ディジョン–ル・マン | 472km | パリ | 1.02 | Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Paris-Montparnasse à Monts (LGV) / Ligne de Paris-Lyon à Marseille-Saint-Charles |
+| コニャック–パリ | 476km | トゥール | 1.01 | Ligne de Paris-Montparnasse à Monts (LGV) / Ligne SEA-Atlantique (LGV) / Ligne de Beillant à Angoulême |
 | カーライル–ロンドン | 477km | マンチェスター | 1.02 | West Coast Main Line / Trent Valley Line / London Euston to Crewe Line |
 | ディジョン–リール | 496km | パリ | 1.02 | Ligne de Gonesse à Lille-Frontière (LGV) / Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Paris-Lyon à Marseille-Saint-Charles |
 | グルノーブル–モナコ | 507km | トゥーロン | 1.04 | Ferrovia Torino-Savona / Ferrovia Torino - Modane / Ligne de la Maurienne |
@@ -298,6 +306,7 @@
 | グルノーブル–ストラスブール | 552km | ブザンソン | 1.05 | Ligne de Strasbourg-Ville à Saint-Louis / 210 / 150 |
 | クレルモン=フェラン–ランス | 561km | パリ | 1.00 | Ligne de Moret-Veneux-les-Sablons à Lyon-Perrache / Ligne de Paris à Strasbourg (LGV) / Ligne de Vichy à Riom |
 | ラ・ロシェル–ルーアン | 582km | トゥール | 1.01 | Ligne de Paris-Montparnasse à Monts (LGV) / Ligne de Saint-Benoît à La Rochelle-Ville / Ligne SEA-Atlantique (LGV) |
+| コニャック–ルーアン | 603km | トゥール | 1.01 | Ligne de Paris-Montparnasse à Monts (LGV) / Ligne SEA-Atlantique (LGV) / Ligne de Paris-Saint-Lazare au Havre |
 | ディジョン–レンヌ | 633km | ル・マン | 1.00 | Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Paris-Montparnasse à Monts (LGV) / Ligne de Connerré à Rennes (LGV) |
 | リヨン–リール | 639km | パリ | 1.02 | Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Gonesse à Lille-Frontière (LGV) / Raccordement d'interconnexion nord-sud (LGV) |
 | アヴィニョン–パリ | 653km | リヨン | 1.00 | Ligne de Combs-la-Ville à Saint-Louis (LGV) / Ligne de Paris-Lyon à Marseille-Saint-Charles / LGV Sud-Est (LN1) |
@@ -313,6 +322,6 @@
 | アーネム–モナコ | 1290km | ストラスブール | 1.02 | Linke Rheinstrecke / Rheintalbahn / 600 |
 | フローニンゲン–モナコ | 1491km | アーネム | 1.01 | 2931 / Linke Rheinstrecke / Rheintalbahn |
 
-半径3kmでは出ず、ほかの半径でだけ出る組: グルノーブル–マルセイユ(半径2kmだけ)、ニーム–マルセイユ(半径2kmだけ)、トゥールーズ–ラ・ロシェル(半径2kmだけ)、カレー–ロンドン(半径2kmだけ)、ラ・ロシェル–リモージュ(半径2kmだけ)、バイヨンヌ–リモージュ(半径2kmだけ)、トゥール–バイヨンヌ(半径2kmだけ)、トゥール–ルルド(半径2kmだけ)、バイヨンヌ–ラ・ロシェル(半径2kmだけ)、ラ・ロシェル–ルルド(半径2kmだけ)、ノリッジ–ロンドン(半径2kmだけ)
+半径3kmでは出ず、ほかの半径でだけ出る組: グルノーブル–マルセイユ(半径2kmだけ)、ニーム–マルセイユ(半径2kmだけ)、コニャック–トゥールーズ(半径2kmだけ)、カレー–ロンドン(半径2kmだけ)、バイヨンヌ–リモージュ(半径2kmだけ)、トゥール–バイヨンヌ(半径2kmだけ)、トゥール–ルルド(半径2kmだけ)、コニャック–バイヨンヌ(半径2kmだけ)、コニャック–ルルド(半径2kmだけ)、ノリッジ–ロンドン(半径2kmだけ)
 
 どの駅ともつながらなかった駅: アジャクシオ、バスティア、シャモニー、レイキャビク、セイジスフィヨルズル

@@ -255,6 +255,17 @@
   "suspect": []
  },
  {
+  "a": "manchester",
+  "b": "stoke",
+  "km": 55,
+  "lines": [
+   "Stafford to Manchester Line",
+   "Manchester-Crewe Line",
+   "Crewe and Manchester Piccadilly Line"
+  ],
+  "suspect": []
+ },
+ {
   "a": "leeds",
   "b": "sheffield",
   "km": 56,
@@ -341,6 +352,17 @@
   ]
  },
  {
+  "a": "birmingham",
+  "b": "stoke",
+  "km": 65,
+  "lines": [
+   "Rugby-Birmingham-Stafford Line",
+   "Stafford to Manchester Line",
+   "West Coast Main Line"
+  ],
+  "suspect": []
+ },
+ {
   "a": "lille",
   "b": "ghent",
   "km": 66,
@@ -416,6 +438,17 @@
   "suspect": [
    "リーズ経由でも 1.25倍"
   ]
+ },
+ {
+  "a": "nottingham",
+  "b": "stoke",
+  "km": 77,
+  "lines": [
+   "Crewe to Derby Line",
+   "Midland Main Line",
+   "Derby to Birmingham (Proof House Junction) Line"
+  ],
+  "suspect": []
  },
  {
   "a": "le-havre",
@@ -512,17 +545,6 @@
   "suspect": []
  },
  {
-  "a": "cork",
-  "b": "killarney",
-  "km": 90,
-  "lines": [
-   "South Kerry Line",
-   "IÉ Dublin – Cork",
-   "Banteer Loop"
-  ],
-  "suspect": []
- },
- {
   "a": "newcastle",
   "b": "carlisle",
   "km": 91,
@@ -541,6 +563,17 @@
    "IJzeren Rijn",
    "057",
    "062"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "la-rochelle",
+  "b": "cognac",
+  "km": 94,
+  "lines": [
+   "Ligne de Nantes-Orléans à Saintes",
+   "Ligne de Beillant à Angoulême",
+   "Ligne de Chartres à Bordeaux-Saint-Jean"
   ],
   "suspect": []
  },
@@ -586,6 +619,19 @@
   ],
   "suspect": [
    "ヘント経由でも 1.16倍"
+  ]
+ },
+ {
+  "a": "sheffield",
+  "b": "stoke",
+  "km": 102,
+  "lines": [
+   "Stafford to Manchester Line",
+   "Hope Valley Line",
+   "MAS"
+  ],
+  "suspect": [
+   "マンチェスター経由でも 1.20倍"
   ]
  },
  {
@@ -782,6 +828,18 @@
   "suspect": []
  },
  {
+  "a": "bordeaux",
+  "b": "cognac",
+  "km": 124,
+  "lines": [
+   "Ligne de Chartres à Bordeaux-Saint-Jean",
+   "Ligne de Beillant à Angoulême"
+  ],
+  "suspect": [
+   "半径2kmでは出ない"
+  ]
+ },
+ {
   "a": "lyon",
   "b": "grenoble",
   "km": 125,
@@ -799,17 +857,6 @@
    "Cotswold Line",
    "Cross Country Route",
    "Birmingham and Gloucester Line"
-  ],
-  "suspect": []
- },
- {
-  "a": "manchester",
-  "b": "birmingham",
-  "km": 127,
-  "lines": [
-   "Stafford to Manchester Line",
-   "Rugby-Birmingham-Stafford Line",
-   "West Coast Main Line"
   ],
   "suspect": []
  },
@@ -1019,19 +1066,6 @@
    "047",
    "HSL 4",
    "123"
-  ],
-  "suspect": [
-   "150km超"
-  ]
- },
- {
-  "a": "limerick",
-  "b": "killarney",
-  "km": 155,
-  "lines": [
-   "IÉ Dublin – Cork",
-   "South Kerry Line",
-   "Waterford and Limerick Railway"
   ],
   "suspect": [
    "150km超"
@@ -1354,6 +1388,7 @@
    "Ligne de Nantes-Orléans à Saintes"
   ],
   "suspect": [
+   "コニャック経由でも 1.19倍",
    "150km超",
    "半径2kmでは出ない"
   ]
@@ -1571,19 +1606,6 @@
   ]
  },
  {
-  "a": "waterford",
-  "b": "killarney",
-  "km": 209,
-  "lines": [
-   "Waterford and Limerick Railway",
-   "IÉ Dublin – Cork",
-   "South Kerry Line"
-  ],
-  "suspect": [
-   "150km超"
-  ]
- },
- {
   "a": "nottingham",
   "b": "norwich",
   "km": 211,
@@ -1608,6 +1630,20 @@
   ],
   "suspect": [
    "ユトレヒト経由でも 1.14倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "holyhead",
+  "b": "stoke",
+  "km": 212,
+  "lines": [
+   "North Wales Coast Line",
+   "West Coast Main Line",
+   "Stafford to Manchester Line"
+  ],
+  "suspect": [
+   "マンチェスター経由でも 1.19倍",
    "150km超"
   ]
  },
@@ -1782,7 +1818,7 @@
    "West Coast Main Line"
   ],
   "suspect": [
-   "リバプール経由でも 1.20倍",
+   "ストーク・オン・トレント経由でも 1.14倍",
    "150km超"
   ]
  },
@@ -1811,6 +1847,19 @@
   "suspect": [
    "150km超",
    "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "tours",
+  "b": "cognac",
+  "km": 255,
+  "lines": [
+   "Ligne SEA-Atlantique (LGV)",
+   "Ligne de Beillant à Angoulême",
+   "Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean"
+  ],
+  "suspect": [
+   "150km超"
   ]
  },
  {
@@ -1893,7 +1942,7 @@
    "Crewe to Manchester Line"
   ],
   "suspect": [
-   "バーミンガム経由でも 1.12倍",
+   "ストーク・オン・トレント経由でも 1.12倍",
    "150km超"
   ]
  },
@@ -1947,6 +1996,21 @@
    "Edinburgh to Perth via Newburgh"
   ],
   "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "swansea",
+  "b": "stoke",
+  "km": 278,
+  "lines": [
+   "Heart of Wales Line",
+   "Wolverhampton to Shrewsbury Line",
+   "Welsh Marches Line"
+  ],
+  "suspect": [
+   "カーディフ経由でも 1.12倍",
+   "支線 51%",
    "150km超"
   ]
  },
@@ -2021,20 +2085,6 @@
   ]
  },
  {
-  "a": "dublin",
-  "b": "killarney",
-  "km": 294,
-  "lines": [
-   "IÉ Dublin – Cork",
-   "South Kerry Line",
-   "Down Fast"
-  ],
-  "suspect": [
-   "リムリック経由でも 1.21倍",
-   "150km超"
-  ]
- },
- {
   "a": "clermont-ferrand",
   "b": "nimes",
   "km": 294,
@@ -2089,6 +2139,20 @@
  },
  {
   "a": "limoges",
+  "b": "cognac",
+  "km": 303,
+  "lines": [
+   "Ligne de Limoges-Bénédictins à Périgueux",
+   "Ligne de Paris-Austerlitz à Bordeaux-Saint-Jean",
+   "Ligne de Coutras à Tulle"
+  ],
+  "suspect": [
+   "ボルドー経由でも 1.15倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "limoges",
   "b": "tours",
   "km": 305,
   "lines": [
@@ -2136,6 +2200,7 @@
    "Raccordement de Monts-Sud"
   ],
   "suspect": [
+   "コニャック経由でも 1.22倍",
    "150km超",
    "半径2kmでは出ない"
   ]
