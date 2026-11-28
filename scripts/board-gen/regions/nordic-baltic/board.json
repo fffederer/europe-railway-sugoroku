@@ -1,0 +1,1701 @@
+{
+ "startStationId": "stockholm",
+ "stations": [
+  {
+   "id": "copenhagen",
+   "nameKana": "コペンハーゲン",
+   "nameEn": "Copenhagen",
+   "country": "DK",
+   "lat": 55.6761,
+   "lon": 12.5683,
+   "port": true,
+   "col": 47,
+   "row": 45
+  },
+  {
+   "id": "aarhus",
+   "nameKana": "オーフス",
+   "nameEn": "Aarhus",
+   "country": "DK",
+   "lat": 56.1629,
+   "lon": 10.2039,
+   "col": 44,
+   "row": 44
+  },
+  {
+   "id": "odense",
+   "nameKana": "オーデンセ",
+   "nameEn": "Odense",
+   "country": "DK",
+   "lat": 55.4038,
+   "lon": 10.4024,
+   "col": 45,
+   "row": 46
+  },
+  {
+   "id": "aalborg",
+   "nameKana": "オールボー",
+   "nameEn": "Aalborg",
+   "country": "DK",
+   "lat": 57.0488,
+   "lon": 9.9217,
+   "col": 44,
+   "row": 42
+  },
+  {
+   "id": "esbjerg",
+   "nameKana": "エスビャウ",
+   "nameEn": "Esbjerg",
+   "country": "DK",
+   "lat": 55.4765,
+   "lon": 8.4594,
+   "col": 42,
+   "row": 46
+  },
+  {
+   "id": "kalundborg",
+   "nameKana": "カロンボー",
+   "nameEn": "Kalundborg",
+   "country": "DK",
+   "lat": 55.6796,
+   "lon": 11.0886,
+   "col": 46,
+   "row": 46
+  },
+  {
+   "id": "vejle",
+   "nameKana": "ヴァイレ",
+   "nameEn": "Vejle",
+   "country": "DK",
+   "lat": 55.7093,
+   "lon": 9.5357,
+   "col": 43,
+   "row": 45
+  },
+  {
+   "id": "oslo",
+   "nameKana": "オスロ",
+   "nameEn": "Oslo",
+   "country": "NO",
+   "lat": 59.9139,
+   "lon": 10.7522,
+   "port": true,
+   "col": 45,
+   "row": 34
+  },
+  {
+   "id": "bergen",
+   "nameKana": "ベルゲン",
+   "nameEn": "Bergen",
+   "country": "NO",
+   "lat": 60.3913,
+   "lon": 5.3221,
+   "col": 38,
+   "row": 32
+  },
+  {
+   "id": "trondheim",
+   "nameKana": "トロンハイム",
+   "nameEn": "Trondheim",
+   "country": "NO",
+   "lat": 63.4305,
+   "lon": 10.3951,
+   "col": 45,
+   "row": 24
+  },
+  {
+   "id": "stavanger",
+   "nameKana": "スタヴァンゲル",
+   "nameEn": "Stavanger",
+   "country": "NO",
+   "lat": 58.97,
+   "lon": 5.7331,
+   "col": 38,
+   "row": 37
+  },
+  {
+   "id": "alesund",
+   "nameKana": "オーレスン",
+   "nameEn": "Ålesund",
+   "country": "NO",
+   "lat": 62.4722,
+   "lon": 6.1495,
+   "col": 39,
+   "row": 27
+  },
+  {
+   "id": "lillehammer",
+   "nameKana": "リレハンメル",
+   "nameEn": "Lillehammer",
+   "country": "NO",
+   "lat": 61.1153,
+   "lon": 10.4662,
+   "col": 45,
+   "row": 30
+  },
+  {
+   "id": "roros",
+   "nameKana": "レーロス",
+   "nameEn": "Røros",
+   "country": "NO",
+   "lat": 62.5747,
+   "lon": 11.3842,
+   "col": 46,
+   "row": 26
+  },
+  {
+   "id": "bodo",
+   "nameKana": "ボードー",
+   "nameEn": "Bodø",
+   "country": "NO",
+   "lat": 67.2804,
+   "lon": 14.4049,
+   "col": 49,
+   "row": 13
+  },
+  {
+   "id": "narvik",
+   "nameKana": "ナルヴィク",
+   "nameEn": "Narvik",
+   "country": "NO",
+   "lat": 68.4385,
+   "lon": 17.4273,
+   "col": 52,
+   "row": 9
+  },
+  {
+   "id": "tromso",
+   "nameKana": "トロムソ",
+   "nameEn": "Tromsø",
+   "country": "NO",
+   "lat": 69.6492,
+   "lon": 18.9553,
+   "col": 53,
+   "row": 5
+  },
+  {
+   "id": "stockholm",
+   "nameKana": "ストックホルム",
+   "nameEn": "Stockholm",
+   "country": "SE",
+   "lat": 59.3293,
+   "lon": 18.0686,
+   "port": true,
+   "col": 55,
+   "row": 35
+  },
+  {
+   "id": "gothenburg",
+   "nameKana": "ヨーテボリ",
+   "nameEn": "Gothenburg",
+   "country": "SE",
+   "lat": 57.7089,
+   "lon": 11.9746,
+   "col": 47,
+   "row": 40
+  },
+  {
+   "id": "uppsala",
+   "nameKana": "ウプサラ",
+   "nameEn": "Uppsala",
+   "country": "SE",
+   "lat": 59.8586,
+   "lon": 17.6389,
+   "col": 55,
+   "row": 33
+  },
+  {
+   "id": "kiruna",
+   "nameKana": "キルナ",
+   "nameEn": "Kiruna",
+   "country": "SE",
+   "lat": 67.8558,
+   "lon": 20.2253,
+   "col": 55,
+   "row": 11
+  },
+  {
+   "id": "malmo",
+   "nameKana": "マルメ",
+   "nameEn": "Malmö",
+   "country": "SE",
+   "lat": 55.605,
+   "lon": 13.0038,
+   "col": 49,
+   "row": 46
+  },
+  {
+   "id": "linkoping",
+   "nameKana": "リンシェーピング",
+   "nameEn": "Linköping",
+   "country": "SE",
+   "lat": 58.4108,
+   "lon": 15.6214,
+   "col": 52,
+   "row": 38
+  },
+  {
+   "id": "jonkoping",
+   "nameKana": "ヨンシェーピング",
+   "nameEn": "Jönköping",
+   "country": "SE",
+   "lat": 57.7826,
+   "lon": 14.1618,
+   "col": 50,
+   "row": 39
+  },
+  {
+   "id": "almhult",
+   "nameKana": "エルムフルト",
+   "nameEn": "Älmhult",
+   "country": "SE",
+   "lat": 56.5513,
+   "lon": 14.1373,
+   "col": 50,
+   "row": 43
+  },
+  {
+   "id": "gavle",
+   "nameKana": "イェーヴレ",
+   "nameEn": "Gävle",
+   "country": "SE",
+   "lat": 60.6749,
+   "lon": 17.1413,
+   "col": 53,
+   "row": 31
+  },
+  {
+   "id": "mora",
+   "nameKana": "ムーラ",
+   "nameEn": "Mora",
+   "country": "SE",
+   "lat": 61.0047,
+   "lon": 14.5373,
+   "col": 50,
+   "row": 31
+  },
+  {
+   "id": "sundsvall",
+   "nameKana": "スンツヴァル",
+   "nameEn": "Sundsvall",
+   "country": "SE",
+   "lat": 62.3908,
+   "lon": 17.3069,
+   "col": 53,
+   "row": 26
+  },
+  {
+   "id": "ostersund",
+   "nameKana": "エステルスンド",
+   "nameEn": "Östersund",
+   "country": "SE",
+   "lat": 63.1792,
+   "lon": 14.6357,
+   "col": 50,
+   "row": 24
+  },
+  {
+   "id": "lulea",
+   "nameKana": "ルレオ",
+   "nameEn": "Luleå",
+   "country": "SE",
+   "lat": 65.5848,
+   "lon": 22.1547,
+   "col": 58,
+   "row": 16
+  },
+  {
+   "id": "helsinki",
+   "nameKana": "ヘルシンキ",
+   "nameEn": "Helsinki",
+   "country": "FI",
+   "lat": 60.1699,
+   "lon": 24.9384,
+   "port": true,
+   "col": 64,
+   "row": 31
+  },
+  {
+   "id": "turku",
+   "nameKana": "トゥルク",
+   "nameEn": "Turku",
+   "country": "FI",
+   "lat": 60.4518,
+   "lon": 22.2666,
+   "port": true,
+   "col": 61,
+   "row": 30
+  },
+  {
+   "id": "tampere",
+   "nameKana": "タンペレ",
+   "nameEn": "Tampere",
+   "country": "FI",
+   "lat": 61.4978,
+   "lon": 23.761,
+   "col": 62,
+   "row": 28
+  },
+  {
+   "id": "rovaniemi",
+   "nameKana": "ロヴァニエミ",
+   "nameEn": "Rovaniemi",
+   "country": "FI",
+   "lat": 66.5039,
+   "lon": 25.7294,
+   "col": 62,
+   "row": 13
+  },
+  {
+   "id": "oulu",
+   "nameKana": "オウル",
+   "nameEn": "Oulu",
+   "country": "FI",
+   "lat": 65.0121,
+   "lon": 25.4651,
+   "col": 62,
+   "row": 17
+  },
+  {
+   "id": "kuopio",
+   "nameKana": "クオピオ",
+   "nameEn": "Kuopio",
+   "country": "FI",
+   "lat": 62.8924,
+   "lon": 27.677,
+   "col": 66,
+   "row": 23
+  },
+  {
+   "id": "jyvaskyla",
+   "nameKana": "ユヴァスキュラ",
+   "nameEn": "Jyväskylä",
+   "country": "FI",
+   "lat": 62.2426,
+   "lon": 25.7473,
+   "col": 64,
+   "row": 25
+  },
+  {
+   "id": "vaasa",
+   "nameKana": "ヴァーサ",
+   "nameEn": "Vaasa",
+   "country": "FI",
+   "lat": 63.096,
+   "lon": 21.6158,
+   "col": 59,
+   "row": 24
+  },
+  {
+   "id": "joensuu",
+   "nameKana": "ヨエンスー",
+   "nameEn": "Joensuu",
+   "country": "FI",
+   "lat": 62.601,
+   "lon": 29.7636,
+   "col": 69,
+   "row": 23
+  },
+  {
+   "id": "tornio",
+   "nameKana": "トルニオ",
+   "nameEn": "Tornio",
+   "country": "FI",
+   "lat": 65.8481,
+   "lon": 24.1466,
+   "col": 60,
+   "row": 15
+  },
+  {
+   "id": "tallinn",
+   "nameKana": "タリン",
+   "nameEn": "Tallinn",
+   "country": "EE",
+   "lat": 59.437,
+   "lon": 24.7536,
+   "port": true,
+   "col": 65,
+   "row": 33
+  },
+  {
+   "id": "tartu",
+   "nameKana": "タルトゥ",
+   "nameEn": "Tartu",
+   "country": "EE",
+   "lat": 58.378,
+   "lon": 26.729,
+   "col": 68,
+   "row": 35
+  },
+  {
+   "id": "narva",
+   "nameKana": "ナルヴァ",
+   "nameEn": "Narva",
+   "country": "EE",
+   "lat": 59.3797,
+   "lon": 28.1791,
+   "col": 69,
+   "row": 32
+  },
+  {
+   "id": "riga",
+   "nameKana": "リガ",
+   "nameEn": "Riga",
+   "country": "LV",
+   "lat": 56.9496,
+   "lon": 24.1052,
+   "col": 65,
+   "row": 40
+  },
+  {
+   "id": "daugavpils",
+   "nameKana": "ダウガフピルス",
+   "nameEn": "Daugavpils",
+   "country": "LV",
+   "lat": 55.8747,
+   "lon": 26.5362,
+   "col": 69,
+   "row": 42
+  },
+  {
+   "id": "liepaja",
+   "nameKana": "リエパーヤ",
+   "nameEn": "Liepāja",
+   "country": "LV",
+   "lat": 56.5047,
+   "lon": 21.0108,
+   "col": 61,
+   "row": 42
+  },
+  {
+   "id": "vilnius",
+   "nameKana": "ビリニュス",
+   "nameEn": "Vilnius",
+   "country": "LT",
+   "lat": 54.6872,
+   "lon": 25.2797,
+   "col": 68,
+   "row": 46
+  },
+  {
+   "id": "kaunas",
+   "nameKana": "カウナス",
+   "nameEn": "Kaunas",
+   "country": "LT",
+   "lat": 54.8985,
+   "lon": 23.9036,
+   "col": 66,
+   "row": 45
+  },
+  {
+   "id": "klaipeda",
+   "nameKana": "クライペダ",
+   "nameEn": "Klaipėda",
+   "country": "LT",
+   "lat": 55.7033,
+   "lon": 21.1443,
+   "col": 62,
+   "row": 44
+  },
+  {
+   "id": "siauliai",
+   "nameKana": "シャウレイ",
+   "nameEn": "Šiauliai",
+   "country": "LT",
+   "lat": 55.9349,
+   "lon": 23.3137,
+   "col": 64,
+   "row": 43
+  }
+ ],
+ "squares": [
+  {
+   "id": "aarhus.vejle.1",
+   "kind": "card",
+   "col": 43,
+   "row": 44
+  },
+  {
+   "id": "alesund.lillehammer.1",
+   "kind": "card",
+   "col": 39,
+   "row": 30
+  },
+  {
+   "id": "alesund.lillehammer.2",
+   "kind": "card",
+   "col": 42,
+   "row": 30
+  },
+  {
+   "id": "almhult.jonkoping.1",
+   "kind": "minus",
+   "col": 50,
+   "row": 40
+  },
+  {
+   "id": "almhult.linkoping.1",
+   "kind": "card",
+   "col": 52,
+   "row": 43
+  },
+  {
+   "id": "almhult.linkoping.2",
+   "kind": "minus",
+   "col": 52,
+   "row": 40
+  },
+  {
+   "id": "almhult.malmo.1",
+   "kind": "card",
+   "col": 49,
+   "row": 43
+  },
+  {
+   "id": "almhult.malmo.2",
+   "kind": "minus",
+   "col": 49,
+   "row": 44
+  },
+  {
+   "id": "bodo.trondheim.1",
+   "kind": "plus",
+   "col": 49,
+   "row": 16
+  },
+  {
+   "id": "bodo.trondheim.2",
+   "kind": "plus",
+   "col": 49,
+   "row": 19
+  },
+  {
+   "id": "bodo.trondheim.3",
+   "kind": "plus",
+   "col": 49,
+   "row": 22
+  },
+  {
+   "id": "bodo.trondheim.4",
+   "kind": "card",
+   "col": 46,
+   "row": 22
+  },
+  {
+   "id": "bodo.trondheim.5",
+   "kind": "minus",
+   "col": 45,
+   "row": 22
+  },
+  {
+   "id": "copenhagen.kalundborg.1",
+   "kind": "card",
+   "col": 47,
+   "row": 46
+  },
+  {
+   "id": "daugavpils.riga.1",
+   "kind": "card",
+   "col": 69,
+   "row": 40
+  },
+  {
+   "id": "daugavpils.riga.2",
+   "kind": "card",
+   "col": 66,
+   "row": 40
+  },
+  {
+   "id": "daugavpils.siauliai.1",
+   "kind": "card",
+   "col": 66,
+   "row": 42
+  },
+  {
+   "id": "daugavpils.siauliai.2",
+   "kind": "plus",
+   "col": 64,
+   "row": 42
+  },
+  {
+   "id": "daugavpils.vilnius.1",
+   "kind": "plus",
+   "col": 69,
+   "row": 45
+  },
+  {
+   "id": "daugavpils.vilnius.2",
+   "kind": "plus",
+   "col": 69,
+   "row": 46
+  },
+  {
+   "id": "esbjerg.vejle.1",
+   "kind": "minus",
+   "col": 42,
+   "row": 45
+  },
+  {
+   "id": "gavle.sundsvall.1",
+   "kind": "card",
+   "col": 53,
+   "row": 28
+  },
+  {
+   "id": "gavle.uppsala.1",
+   "kind": "card",
+   "col": 53,
+   "row": 33
+  },
+  {
+   "id": "gothenburg.jonkoping.1",
+   "kind": "minus",
+   "col": 47,
+   "row": 39
+  },
+  {
+   "id": "helsinki.turku.1",
+   "kind": "plus",
+   "col": 64,
+   "row": 30
+  },
+  {
+   "id": "jyvaskyla.kuopio.1",
+   "kind": "plus",
+   "col": 66,
+   "row": 25
+  },
+  {
+   "id": "jyvaskyla.vaasa.1",
+   "kind": "card",
+   "col": 64,
+   "row": 24
+  },
+  {
+   "id": "jyvaskyla.vaasa.2",
+   "kind": "card",
+   "col": 61,
+   "row": 24
+  },
+  {
+   "id": "jyvaskyla.vaasa.3",
+   "kind": "card",
+   "col": 60,
+   "row": 24
+  },
+  {
+   "id": "kaunas.siauliai.1",
+   "kind": "plus",
+   "col": 64,
+   "row": 45
+  },
+  {
+   "id": "kaunas.vilnius.1",
+   "kind": "plus",
+   "col": 68,
+   "row": 45
+  },
+  {
+   "id": "kiruna.lulea.1",
+   "kind": "plus",
+   "col": 55,
+   "row": 14
+  },
+  {
+   "id": "kiruna.lulea.2",
+   "kind": "card",
+   "col": 55,
+   "row": 16
+  },
+  {
+   "id": "kiruna.lulea.3",
+   "kind": "card",
+   "col": 57,
+   "row": 16
+  },
+  {
+   "id": "kiruna.narvik.1",
+   "kind": "card",
+   "col": 52,
+   "row": 11
+  },
+  {
+   "id": "klaipeda.siauliai.1",
+   "kind": "card",
+   "col": 62,
+   "row": 43
+  },
+  {
+   "id": "liepaja.riga.1",
+   "kind": "card",
+   "col": 61,
+   "row": 40
+  },
+  {
+   "id": "liepaja.riga.2",
+   "kind": "card",
+   "col": 64,
+   "row": 40
+  },
+  {
+   "id": "lillehammer.oslo.1",
+   "kind": "minus",
+   "col": 45,
+   "row": 33
+  },
+  {
+   "id": "lillehammer.roros.1",
+   "kind": "minus",
+   "col": 46,
+   "row": 30
+  },
+  {
+   "id": "lillehammer.roros.2",
+   "kind": "minus",
+   "col": 46,
+   "row": 27
+  },
+  {
+   "id": "lulea.tornio.1",
+   "kind": "minus",
+   "col": 58,
+   "row": 15
+  },
+  {
+   "id": "narva.tartu.1",
+   "kind": "plus",
+   "col": 69,
+   "row": 33
+  },
+  {
+   "id": "narva.tartu.2",
+   "kind": "card",
+   "col": 69,
+   "row": 35
+  },
+  {
+   "id": "narvik.tromso.1",
+   "kind": "card",
+   "col": 53,
+   "row": 9
+  },
+  {
+   "id": "narvik.tromso.2",
+   "kind": "minus",
+   "col": 53,
+   "row": 7
+  },
+  {
+   "id": "odense.vejle.1",
+   "kind": "minus",
+   "col": 43,
+   "row": 46
+  },
+  {
+   "id": "oslo.stockholm.1",
+   "kind": "plus",
+   "col": 45,
+   "row": 35
+  },
+  {
+   "id": "oslo.stockholm.2",
+   "kind": "plus",
+   "col": 48,
+   "row": 35
+  },
+  {
+   "id": "oslo.stockholm.3",
+   "kind": "plus",
+   "col": 51,
+   "row": 35
+  },
+  {
+   "id": "oslo.stockholm.4",
+   "kind": "plus",
+   "col": 54,
+   "row": 35
+  },
+  {
+   "id": "ostersund.sundsvall.1",
+   "kind": "plus",
+   "col": 50,
+   "row": 26
+  },
+  {
+   "id": "ostersund.trondheim.1",
+   "kind": "minus",
+   "col": 47,
+   "row": 24
+  },
+  {
+   "id": "oulu.tornio.1",
+   "kind": "minus",
+   "col": 62,
+   "row": 15
+  },
+  {
+   "id": "riga.tartu.1",
+   "kind": "plus",
+   "col": 65,
+   "row": 37
+  },
+  {
+   "id": "riga.tartu.2",
+   "kind": "plus",
+   "col": 65,
+   "row": 35
+  },
+  {
+   "id": "roros.trondheim.1",
+   "kind": "card",
+   "col": 45,
+   "row": 26
+  },
+  {
+   "id": "rovaniemi.tornio.1",
+   "kind": "card",
+   "col": 60,
+   "row": 13
+  },
+  {
+   "id": "tallinn.tartu.1",
+   "kind": "plus",
+   "col": 65,
+   "row": 34
+  },
+  {
+   "id": "tallinn.tartu.2",
+   "kind": "plus",
+   "col": 68,
+   "row": 34
+  },
+  {
+   "id": "tampere.turku.1",
+   "kind": "minus",
+   "col": 61,
+   "row": 28
+  },
+  {
+   "id": "tampere.vaasa.1",
+   "kind": "minus",
+   "col": 62,
+   "row": 27
+  },
+  {
+   "id": "tampere.vaasa.2",
+   "kind": "minus",
+   "col": 62,
+   "row": 25
+  },
+  {
+   "id": "tampere.vaasa.3",
+   "kind": "card",
+   "col": 59,
+   "row": 25
+  },
+  {
+   "id": "roros.trondheim.1.lillehammer.1",
+   "kind": "minus",
+   "col": 45,
+   "row": 29
+  },
+  {
+   "id": "lillehammer.oslo.1.bergen.1",
+   "kind": "card",
+   "col": 43,
+   "row": 33
+  },
+  {
+   "id": "lillehammer.oslo.1.bergen.2",
+   "kind": "card",
+   "col": 43,
+   "row": 32
+  },
+  {
+   "id": "lillehammer.oslo.1.bergen.3",
+   "kind": "card",
+   "col": 40,
+   "row": 32
+  },
+  {
+   "id": "gothenburg.jonkoping.1.oslo.1",
+   "kind": "card",
+   "col": 47,
+   "row": 36
+  },
+  {
+   "id": "gothenburg.jonkoping.1.oslo.2",
+   "kind": "card",
+   "col": 44,
+   "row": 36
+  },
+  {
+   "id": "gothenburg.jonkoping.1.oslo.3",
+   "kind": "card",
+   "col": 44,
+   "row": 34
+  },
+  {
+   "id": "almhult.malmo.2.gothenburg.1",
+   "kind": "card",
+   "col": 48,
+   "row": 44
+  },
+  {
+   "id": "almhult.malmo.2.gothenburg.2",
+   "kind": "minus",
+   "col": 48,
+   "row": 41
+  },
+  {
+   "id": "almhult.malmo.2.gothenburg.3",
+   "kind": "minus",
+   "col": 48,
+   "row": 40
+  },
+  {
+   "id": "oslo.stockholm.4.linkoping.1",
+   "kind": "card",
+   "col": 54,
+   "row": 36
+  },
+  {
+   "id": "oslo.stockholm.4.linkoping.2",
+   "kind": "card",
+   "col": 52,
+   "row": 36
+  },
+  {
+   "id": "kiruna.lulea.3.sundsvall.1",
+   "kind": "minus",
+   "col": 57,
+   "row": 17
+  },
+  {
+   "id": "kiruna.lulea.3.sundsvall.2",
+   "kind": "minus",
+   "col": 54,
+   "row": 17
+  },
+  {
+   "id": "kiruna.lulea.3.sundsvall.3",
+   "kind": "minus",
+   "col": 53,
+   "row": 17
+  },
+  {
+   "id": "kiruna.lulea.3.sundsvall.4",
+   "kind": "minus",
+   "col": 53,
+   "row": 20
+  },
+  {
+   "id": "kiruna.lulea.3.sundsvall.5",
+   "kind": "minus",
+   "col": 53,
+   "row": 23
+  },
+  {
+   "id": "jyvaskyla.vaasa.3.oulu.1",
+   "kind": "minus",
+   "col": 60,
+   "row": 23
+  },
+  {
+   "id": "jyvaskyla.vaasa.3.oulu.2",
+   "kind": "minus",
+   "col": 62,
+   "row": 23
+  },
+  {
+   "id": "jyvaskyla.vaasa.3.oulu.3",
+   "kind": "card",
+   "col": 62,
+   "row": 20
+  },
+  {
+   "id": "tampere.vaasa.1.jyvaskyla.1",
+   "kind": "plus",
+   "col": 64,
+   "row": 27
+  },
+  {
+   "id": "jyvaskyla.vaasa.1.oulu.1",
+   "kind": "minus",
+   "col": 64,
+   "row": 23
+  },
+  {
+   "id": "jyvaskyla.vaasa.1.oulu.2",
+   "kind": "minus",
+   "col": 64,
+   "row": 20
+  },
+  {
+   "id": "jyvaskyla.vaasa.1.oulu.3",
+   "kind": "minus",
+   "col": 64,
+   "row": 17
+  },
+  {
+   "id": "helsinki.turku.1.tampere.1",
+   "kind": "minus",
+   "col": 64,
+   "row": 28
+  },
+  {
+   "id": "daugavpils.siauliai.2.riga.1",
+   "kind": "minus",
+   "col": 64,
+   "row": 41
+  },
+  {
+   "id": "daugavpils.siauliai.2.riga.2",
+   "kind": "minus",
+   "col": 65,
+   "row": 41
+  },
+  {
+   "id": "narva.tartu.1.tallinn.1",
+   "kind": "card",
+   "col": 66,
+   "row": 33
+  },
+  {
+   "id": "gothenburg.jonkoping.1.oslo.3.stavanger.1",
+   "kind": "plus",
+   "col": 41,
+   "row": 34
+  },
+  {
+   "id": "gothenburg.jonkoping.1.oslo.3.stavanger.2",
+   "kind": "plus",
+   "col": 40,
+   "row": 34
+  },
+  {
+   "id": "gothenburg.jonkoping.1.oslo.3.stavanger.3",
+   "kind": "card",
+   "col": 40,
+   "row": 37
+  }
+ ],
+ "links": [
+  {
+   "a": "aalborg",
+   "b": "aarhus"
+  },
+  {
+   "a": "aarhus",
+   "b": "aarhus.vejle.1"
+  },
+  {
+   "a": "aarhus.vejle.1",
+   "b": "vejle"
+  },
+  {
+   "a": "alesund",
+   "b": "alesund.lillehammer.1"
+  },
+  {
+   "a": "alesund.lillehammer.1",
+   "b": "alesund.lillehammer.2"
+  },
+  {
+   "a": "alesund.lillehammer.2",
+   "b": "lillehammer"
+  },
+  {
+   "a": "almhult",
+   "b": "almhult.jonkoping.1"
+  },
+  {
+   "a": "almhult.jonkoping.1",
+   "b": "jonkoping"
+  },
+  {
+   "a": "almhult",
+   "b": "almhult.linkoping.1"
+  },
+  {
+   "a": "almhult.linkoping.1",
+   "b": "almhult.linkoping.2"
+  },
+  {
+   "a": "almhult.linkoping.2",
+   "b": "linkoping"
+  },
+  {
+   "a": "almhult",
+   "b": "almhult.malmo.1"
+  },
+  {
+   "a": "almhult.malmo.1",
+   "b": "almhult.malmo.2"
+  },
+  {
+   "a": "almhult.malmo.2",
+   "b": "malmo"
+  },
+  {
+   "a": "bodo",
+   "b": "bodo.trondheim.1"
+  },
+  {
+   "a": "bodo.trondheim.1",
+   "b": "bodo.trondheim.2"
+  },
+  {
+   "a": "bodo.trondheim.2",
+   "b": "bodo.trondheim.3"
+  },
+  {
+   "a": "bodo.trondheim.3",
+   "b": "bodo.trondheim.4"
+  },
+  {
+   "a": "bodo.trondheim.4",
+   "b": "bodo.trondheim.5"
+  },
+  {
+   "a": "bodo.trondheim.5",
+   "b": "trondheim"
+  },
+  {
+   "a": "copenhagen",
+   "b": "copenhagen.kalundborg.1"
+  },
+  {
+   "a": "copenhagen.kalundborg.1",
+   "b": "kalundborg"
+  },
+  {
+   "a": "daugavpils",
+   "b": "daugavpils.riga.1"
+  },
+  {
+   "a": "daugavpils.riga.1",
+   "b": "daugavpils.riga.2"
+  },
+  {
+   "a": "daugavpils.riga.2",
+   "b": "riga"
+  },
+  {
+   "a": "daugavpils",
+   "b": "daugavpils.siauliai.1"
+  },
+  {
+   "a": "daugavpils.siauliai.1",
+   "b": "daugavpils.siauliai.2"
+  },
+  {
+   "a": "daugavpils.siauliai.2",
+   "b": "siauliai"
+  },
+  {
+   "a": "daugavpils",
+   "b": "daugavpils.vilnius.1"
+  },
+  {
+   "a": "daugavpils.vilnius.1",
+   "b": "daugavpils.vilnius.2"
+  },
+  {
+   "a": "daugavpils.vilnius.2",
+   "b": "vilnius"
+  },
+  {
+   "a": "esbjerg",
+   "b": "esbjerg.vejle.1"
+  },
+  {
+   "a": "esbjerg.vejle.1",
+   "b": "vejle"
+  },
+  {
+   "a": "gavle",
+   "b": "mora"
+  },
+  {
+   "a": "gavle",
+   "b": "gavle.sundsvall.1"
+  },
+  {
+   "a": "gavle.sundsvall.1",
+   "b": "sundsvall"
+  },
+  {
+   "a": "gavle",
+   "b": "gavle.uppsala.1"
+  },
+  {
+   "a": "gavle.uppsala.1",
+   "b": "uppsala"
+  },
+  {
+   "a": "gothenburg",
+   "b": "gothenburg.jonkoping.1"
+  },
+  {
+   "a": "gothenburg.jonkoping.1",
+   "b": "jonkoping"
+  },
+  {
+   "a": "helsinki",
+   "b": "helsinki.turku.1"
+  },
+  {
+   "a": "helsinki.turku.1",
+   "b": "turku"
+  },
+  {
+   "a": "joensuu",
+   "b": "kuopio"
+  },
+  {
+   "a": "jyvaskyla",
+   "b": "jyvaskyla.kuopio.1"
+  },
+  {
+   "a": "jyvaskyla.kuopio.1",
+   "b": "kuopio"
+  },
+  {
+   "a": "jyvaskyla",
+   "b": "jyvaskyla.vaasa.1"
+  },
+  {
+   "a": "jyvaskyla.vaasa.1",
+   "b": "jyvaskyla.vaasa.2"
+  },
+  {
+   "a": "jyvaskyla.vaasa.2",
+   "b": "jyvaskyla.vaasa.3"
+  },
+  {
+   "a": "jyvaskyla.vaasa.3",
+   "b": "vaasa"
+  },
+  {
+   "a": "kalundborg",
+   "b": "odense"
+  },
+  {
+   "a": "kaunas",
+   "b": "kaunas.siauliai.1"
+  },
+  {
+   "a": "kaunas.siauliai.1",
+   "b": "siauliai"
+  },
+  {
+   "a": "kaunas",
+   "b": "kaunas.vilnius.1"
+  },
+  {
+   "a": "kaunas.vilnius.1",
+   "b": "vilnius"
+  },
+  {
+   "a": "kiruna",
+   "b": "kiruna.lulea.1"
+  },
+  {
+   "a": "kiruna.lulea.1",
+   "b": "kiruna.lulea.2"
+  },
+  {
+   "a": "kiruna.lulea.2",
+   "b": "kiruna.lulea.3"
+  },
+  {
+   "a": "kiruna.lulea.3",
+   "b": "lulea"
+  },
+  {
+   "a": "kiruna",
+   "b": "kiruna.narvik.1"
+  },
+  {
+   "a": "kiruna.narvik.1",
+   "b": "narvik"
+  },
+  {
+   "a": "klaipeda",
+   "b": "klaipeda.siauliai.1"
+  },
+  {
+   "a": "klaipeda.siauliai.1",
+   "b": "siauliai"
+  },
+  {
+   "a": "liepaja",
+   "b": "liepaja.riga.1"
+  },
+  {
+   "a": "liepaja.riga.1",
+   "b": "liepaja.riga.2"
+  },
+  {
+   "a": "liepaja.riga.2",
+   "b": "riga"
+  },
+  {
+   "a": "lillehammer",
+   "b": "lillehammer.oslo.1"
+  },
+  {
+   "a": "lillehammer.oslo.1",
+   "b": "oslo"
+  },
+  {
+   "a": "lillehammer",
+   "b": "lillehammer.roros.1"
+  },
+  {
+   "a": "lillehammer.roros.1",
+   "b": "lillehammer.roros.2"
+  },
+  {
+   "a": "lillehammer.roros.2",
+   "b": "roros"
+  },
+  {
+   "a": "lulea",
+   "b": "lulea.tornio.1"
+  },
+  {
+   "a": "lulea.tornio.1",
+   "b": "tornio"
+  },
+  {
+   "a": "narva",
+   "b": "narva.tartu.1"
+  },
+  {
+   "a": "narva.tartu.1",
+   "b": "narva.tartu.2"
+  },
+  {
+   "a": "narva.tartu.2",
+   "b": "tartu"
+  },
+  {
+   "a": "narvik",
+   "b": "narvik.tromso.1"
+  },
+  {
+   "a": "narvik.tromso.1",
+   "b": "narvik.tromso.2"
+  },
+  {
+   "a": "narvik.tromso.2",
+   "b": "tromso"
+  },
+  {
+   "a": "odense",
+   "b": "odense.vejle.1"
+  },
+  {
+   "a": "odense.vejle.1",
+   "b": "vejle"
+  },
+  {
+   "a": "oslo",
+   "b": "oslo.stockholm.1"
+  },
+  {
+   "a": "oslo.stockholm.1",
+   "b": "oslo.stockholm.2"
+  },
+  {
+   "a": "oslo.stockholm.2",
+   "b": "oslo.stockholm.3"
+  },
+  {
+   "a": "oslo.stockholm.3",
+   "b": "oslo.stockholm.4"
+  },
+  {
+   "a": "oslo.stockholm.4",
+   "b": "stockholm"
+  },
+  {
+   "a": "ostersund",
+   "b": "ostersund.sundsvall.1"
+  },
+  {
+   "a": "ostersund.sundsvall.1",
+   "b": "sundsvall"
+  },
+  {
+   "a": "ostersund",
+   "b": "ostersund.trondheim.1"
+  },
+  {
+   "a": "ostersund.trondheim.1",
+   "b": "trondheim"
+  },
+  {
+   "a": "oulu",
+   "b": "oulu.tornio.1"
+  },
+  {
+   "a": "oulu.tornio.1",
+   "b": "tornio"
+  },
+  {
+   "a": "riga",
+   "b": "riga.tartu.1"
+  },
+  {
+   "a": "riga.tartu.1",
+   "b": "riga.tartu.2"
+  },
+  {
+   "a": "riga.tartu.2",
+   "b": "tartu"
+  },
+  {
+   "a": "roros",
+   "b": "roros.trondheim.1"
+  },
+  {
+   "a": "roros.trondheim.1",
+   "b": "trondheim"
+  },
+  {
+   "a": "rovaniemi",
+   "b": "rovaniemi.tornio.1"
+  },
+  {
+   "a": "rovaniemi.tornio.1",
+   "b": "tornio"
+  },
+  {
+   "a": "stockholm",
+   "b": "uppsala"
+  },
+  {
+   "a": "tallinn",
+   "b": "tallinn.tartu.1"
+  },
+  {
+   "a": "tallinn.tartu.1",
+   "b": "tallinn.tartu.2"
+  },
+  {
+   "a": "tallinn.tartu.2",
+   "b": "tartu"
+  },
+  {
+   "a": "tampere",
+   "b": "tampere.turku.1"
+  },
+  {
+   "a": "tampere.turku.1",
+   "b": "turku"
+  },
+  {
+   "a": "tampere",
+   "b": "tampere.vaasa.1"
+  },
+  {
+   "a": "tampere.vaasa.1",
+   "b": "tampere.vaasa.2"
+  },
+  {
+   "a": "tampere.vaasa.2",
+   "b": "tampere.vaasa.3"
+  },
+  {
+   "a": "tampere.vaasa.3",
+   "b": "vaasa"
+  },
+  {
+   "a": "roros.trondheim.1",
+   "b": "roros.trondheim.1.lillehammer.1"
+  },
+  {
+   "a": "roros.trondheim.1.lillehammer.1",
+   "b": "lillehammer"
+  },
+  {
+   "a": "lillehammer.oslo.1",
+   "b": "lillehammer.oslo.1.bergen.1"
+  },
+  {
+   "a": "lillehammer.oslo.1.bergen.1",
+   "b": "lillehammer.oslo.1.bergen.2"
+  },
+  {
+   "a": "lillehammer.oslo.1.bergen.2",
+   "b": "lillehammer.oslo.1.bergen.3"
+  },
+  {
+   "a": "lillehammer.oslo.1.bergen.3",
+   "b": "bergen"
+  },
+  {
+   "a": "gothenburg.jonkoping.1",
+   "b": "gothenburg.jonkoping.1.oslo.1"
+  },
+  {
+   "a": "gothenburg.jonkoping.1.oslo.1",
+   "b": "gothenburg.jonkoping.1.oslo.2"
+  },
+  {
+   "a": "gothenburg.jonkoping.1.oslo.2",
+   "b": "gothenburg.jonkoping.1.oslo.3"
+  },
+  {
+   "a": "gothenburg.jonkoping.1.oslo.3",
+   "b": "oslo"
+  },
+  {
+   "a": "copenhagen.kalundborg.1",
+   "b": "malmo"
+  },
+  {
+   "a": "almhult.malmo.2",
+   "b": "almhult.malmo.2.gothenburg.1"
+  },
+  {
+   "a": "almhult.malmo.2.gothenburg.1",
+   "b": "almhult.malmo.2.gothenburg.2"
+  },
+  {
+   "a": "almhult.malmo.2.gothenburg.2",
+   "b": "almhult.malmo.2.gothenburg.3"
+  },
+  {
+   "a": "almhult.malmo.2.gothenburg.3",
+   "b": "gothenburg"
+  },
+  {
+   "a": "oslo.stockholm.4",
+   "b": "oslo.stockholm.4.linkoping.1"
+  },
+  {
+   "a": "oslo.stockholm.4.linkoping.1",
+   "b": "oslo.stockholm.4.linkoping.2"
+  },
+  {
+   "a": "oslo.stockholm.4.linkoping.2",
+   "b": "linkoping"
+  },
+  {
+   "a": "kiruna.lulea.3",
+   "b": "kiruna.lulea.3.sundsvall.1"
+  },
+  {
+   "a": "kiruna.lulea.3.sundsvall.1",
+   "b": "kiruna.lulea.3.sundsvall.2"
+  },
+  {
+   "a": "kiruna.lulea.3.sundsvall.2",
+   "b": "kiruna.lulea.3.sundsvall.3"
+  },
+  {
+   "a": "kiruna.lulea.3.sundsvall.3",
+   "b": "kiruna.lulea.3.sundsvall.4"
+  },
+  {
+   "a": "kiruna.lulea.3.sundsvall.4",
+   "b": "kiruna.lulea.3.sundsvall.5"
+  },
+  {
+   "a": "kiruna.lulea.3.sundsvall.5",
+   "b": "sundsvall"
+  },
+  {
+   "a": "jyvaskyla.vaasa.3",
+   "b": "jyvaskyla.vaasa.3.oulu.1"
+  },
+  {
+   "a": "jyvaskyla.vaasa.3.oulu.1",
+   "b": "jyvaskyla.vaasa.3.oulu.2"
+  },
+  {
+   "a": "jyvaskyla.vaasa.3.oulu.2",
+   "b": "jyvaskyla.vaasa.3.oulu.3"
+  },
+  {
+   "a": "jyvaskyla.vaasa.3.oulu.3",
+   "b": "oulu"
+  },
+  {
+   "a": "tampere.vaasa.1",
+   "b": "tampere.vaasa.1.jyvaskyla.1"
+  },
+  {
+   "a": "tampere.vaasa.1.jyvaskyla.1",
+   "b": "jyvaskyla"
+  },
+  {
+   "a": "jyvaskyla.vaasa.1",
+   "b": "jyvaskyla.vaasa.1.oulu.1"
+  },
+  {
+   "a": "jyvaskyla.vaasa.1.oulu.1",
+   "b": "jyvaskyla.vaasa.1.oulu.2"
+  },
+  {
+   "a": "jyvaskyla.vaasa.1.oulu.2",
+   "b": "jyvaskyla.vaasa.1.oulu.3"
+  },
+  {
+   "a": "jyvaskyla.vaasa.1.oulu.3",
+   "b": "oulu"
+  },
+  {
+   "a": "helsinki.turku.1",
+   "b": "helsinki.turku.1.tampere.1"
+  },
+  {
+   "a": "helsinki.turku.1.tampere.1",
+   "b": "tampere"
+  },
+  {
+   "a": "daugavpils.siauliai.2",
+   "b": "daugavpils.siauliai.2.riga.1"
+  },
+  {
+   "a": "daugavpils.siauliai.2.riga.1",
+   "b": "daugavpils.siauliai.2.riga.2"
+  },
+  {
+   "a": "daugavpils.siauliai.2.riga.2",
+   "b": "riga"
+  },
+  {
+   "a": "narva.tartu.1",
+   "b": "narva.tartu.1.tallinn.1"
+  },
+  {
+   "a": "narva.tartu.1.tallinn.1",
+   "b": "tallinn"
+  },
+  {
+   "a": "gothenburg.jonkoping.1.oslo.3",
+   "b": "gothenburg.jonkoping.1.oslo.3.stavanger.1"
+  },
+  {
+   "a": "gothenburg.jonkoping.1.oslo.3.stavanger.1",
+   "b": "gothenburg.jonkoping.1.oslo.3.stavanger.2"
+  },
+  {
+   "a": "gothenburg.jonkoping.1.oslo.3.stavanger.2",
+   "b": "gothenburg.jonkoping.1.oslo.3.stavanger.3"
+  },
+  {
+   "a": "gothenburg.jonkoping.1.oslo.3.stavanger.3",
+   "b": "stavanger"
+  },
+  {
+   "a": "jyvaskyla.vaasa.1.oulu.1",
+   "b": "kuopio"
+  }
+ ]
+}

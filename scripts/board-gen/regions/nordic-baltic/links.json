@@ -1,0 +1,1045 @@
+[
+ {
+  "a": "copenhagen",
+  "b": "malmo",
+  "km": 34,
+  "lines": [
+   "Øresundsbanen",
+   "Öresundsbanan",
+   "Malmö närområde"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "stockholm",
+  "b": "uppsala",
+  "km": 60,
+  "lines": [
+   "Ostkustbanan",
+   "Citybanan"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "aarhus",
+  "b": "vejle",
+  "km": 77,
+  "lines": [
+   "Østjyske Længdebane",
+   "23"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "odense",
+  "b": "vejle",
+  "km": 80,
+  "lines": [
+   "Den fynske hovedbane",
+   "Østjyske Længdebane"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "vilnius",
+  "b": "kaunas",
+  "km": 100,
+  "lines": [
+   "1",
+   "Kauno geležinkelio tunelis",
+   "6"
+  ],
+  "suspect": [
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "copenhagen",
+  "b": "kalundborg",
+  "km": 105,
+  "lines": [
+   "Nordvestbanen",
+   "Vestbanen"
+  ],
+  "suspect": [
+   "支線 70%"
+  ]
+ },
+ {
+  "a": "uppsala",
+  "b": "gavle",
+  "km": 106,
+  "lines": [
+   "Ostkustbanan"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "esbjerg",
+  "b": "vejle",
+  "km": 107,
+  "lines": [
+   "Østjyske Længdebane",
+   "Lunderskov-Esbjerg-banen"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "rovaniemi",
+  "b": "tornio",
+  "km": 120,
+  "lines": [
+   "008",
+   "521",
+   "Raumonjoen rautatiesilta"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "oulu",
+  "b": "tornio",
+  "km": 124,
+  "lines": [
+   "008",
+   "521",
+   "Raumonjoen rautatiesilta"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "malmo",
+  "b": "almhult",
+  "km": 128,
+  "lines": [
+   "Södra stambanan"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "aarhus",
+  "b": "aalborg",
+  "km": 135,
+  "lines": [
+   "Østjyske Længdebane",
+   "24"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "odense",
+  "b": "esbjerg",
+  "km": 136,
+  "lines": [
+   "Den fynske hovedbane",
+   "Lunderskov-Esbjerg-banen",
+   "Østjyske Længdebane"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "copenhagen",
+  "b": "odense",
+  "km": 151,
+  "lines": [
+   "Vestbanen",
+   "København-Køge-Ringsted-banen",
+   "Den fynske hovedbane"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "kaunas",
+  "b": "siauliai",
+  "km": 154,
+  "lines": [
+   "1",
+   "12",
+   "Kauno geležinkelio tunelis"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "kuopio",
+  "b": "jyvaskyla",
+  "km": 157,
+  "lines": [
+   "Savon rata",
+   "023",
+   "Pönttövuoren tunneli"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "klaipeda",
+  "b": "siauliai",
+  "km": 158,
+  "lines": [
+   "1"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "jonkoping",
+  "b": "almhult",
+  "km": 160,
+  "lines": [
+   "Kust till kust-banan",
+   "Södra stambanan",
+   "Halmstad-Nässjö"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "narvik",
+  "b": "kiruna",
+  "km": 162,
+  "lines": [
+   "Malmbanan",
+   "Ofotbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "turku",
+  "b": "tampere",
+  "km": 163,
+  "lines": [
+   "Turku–Toijala-rata",
+   "Päärata"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "daugavpils",
+  "b": "vilnius",
+  "km": 166,
+  "lines": [
+   "4",
+   "Turmantas - Daugavpils",
+   "Pabradė"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "lillehammer",
+  "km": 174,
+  "lines": [
+   "Dovrebanen",
+   "Hovedbanen",
+   "Romeriksporten"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "helsinki",
+  "b": "tampere",
+  "km": 181,
+  "lines": [
+   "Päärata",
+   "Keravan kaupunkirata"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "tallinn",
+  "b": "tartu",
+  "km": 181,
+  "lines": [
+   "Tartu - Tallinn"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "tampere",
+  "b": "jyvaskyla",
+  "km": 182,
+  "lines": [
+   "023",
+   "066"
+  ],
+  "suspect": [
+   "支線 79%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "helsinki",
+  "b": "turku",
+  "km": 185,
+  "lines": [
+   "Rantarata",
+   "Kustbanan",
+   "Leppävaaran kaupunkirata"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "lulea",
+  "b": "tornio",
+  "km": 188,
+  "lines": [
+   "Haparandabanan",
+   "Malmbanan"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "sundsvall",
+  "b": "ostersund",
+  "km": 190,
+  "lines": [
+   "Mittbanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "tallinn",
+  "b": "narva",
+  "km": 198,
+  "lines": [],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "vilnius",
+  "b": "siauliai",
+  "km": 208,
+  "lines": [
+   "1"
+  ],
+  "suspect": [
+   "カウナス経由でも 1.24倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "gothenburg",
+  "b": "jonkoping",
+  "km": 210,
+  "lines": [
+   "Kust till kust-banan",
+   "Jönköpingsbanan",
+   "Älvsborgsbanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "rovaniemi",
+  "b": "oulu",
+  "km": 211,
+  "lines": [
+   "008"
+  ],
+  "suspect": [
+   "トルニオ経由でも 1.17倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "riga",
+  "b": "daugavpils",
+  "km": 212,
+  "lines": [
+   "Rīga – Krustpils"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "gavle",
+  "b": "mora",
+  "km": 213,
+  "lines": [
+   "Bergslagsbanan",
+   "Dalabanan",
+   "Bergslagsbanan;Dalabanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "daugavpils",
+  "b": "siauliai",
+  "km": 217,
+  "lines": [
+   "18"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "riga",
+  "b": "liepaja",
+  "km": 218,
+  "lines": [
+   "Jelgava - Liepāja",
+   "Rīga - Jelgava",
+   "14"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "stockholm",
+  "b": "linkoping",
+  "km": 219,
+  "lines": [
+   "Västra stambanan",
+   "Södra stambanan",
+   "Grödingebanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "odense",
+  "b": "kalundborg",
+  "km": 226,
+  "lines": [
+   "Vestbanen",
+   "Nordvestbanen",
+   "Den fynske hovedbane"
+  ],
+  "suspect": [
+   "コペンハーゲン経由でも 1.16倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "tampere",
+  "b": "vaasa",
+  "km": 226,
+  "lines": [
+   "Tampere–Seinäjoki-rata",
+   "Vaasan rata",
+   "Pohjanmaan rata"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "tartu",
+  "b": "narva",
+  "km": 238,
+  "lines": [
+   "Tartu - Tallinn"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "tartu",
+  "b": "riga",
+  "km": 246,
+  "lines": [
+   "Rīga - Lugaži - Valsts robeža",
+   "Tartu - Valga",
+   "Zemitāni - Skulte"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "linkoping",
+  "b": "almhult",
+  "km": 248,
+  "lines": [
+   "Södra stambanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "jyvaskyla",
+  "b": "joensuu",
+  "km": 256,
+  "lines": [
+   "024",
+   "731",
+   "023"
+  ],
+  "suspect": [
+   "支線 70%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "kuopio",
+  "b": "joensuu",
+  "km": 258,
+  "lines": [
+   "024",
+   "Savon rata",
+   "731"
+  ],
+  "suspect": [
+   "支線 69%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "trondheim",
+  "b": "ostersund",
+  "km": 259,
+  "lines": [
+   "Mittbanan",
+   "Meråkerbanen",
+   "Nordlandsbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "kaunas",
+  "b": "klaipeda",
+  "km": 287,
+  "lines": [
+   "Klaipėda - Pagėgiai",
+   "перегон Нестеров - Гусев",
+   "1"
+  ],
+  "suspect": [
+   "シャウレイ経由でも 1.10倍",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "gothenburg",
+  "b": "malmo",
+  "km": 290,
+  "lines": [
+   "Västkustbanan",
+   "Södra stambanan",
+   "Hallandsåstunneln"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "jyvaskyla",
+  "b": "vaasa",
+  "km": 290,
+  "lines": [
+   "066",
+   "023",
+   "Vaasan rata"
+  ],
+  "suspect": [
+   "支線 89%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "kiruna",
+  "b": "lulea",
+  "km": 305,
+  "lines": [
+   "Malmbanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "linkoping",
+  "b": "jonkoping",
+  "km": 321,
+  "lines": [
+   "Södra stambanan",
+   "Kust till kust-banan",
+   "Halmstad-Nässjö"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "lillehammer",
+  "b": "roros",
+  "km": 322,
+  "lines": [
+   "Rørosbanen",
+   "Dovrebanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "gothenburg",
+  "km": 331,
+  "lines": [
+   "Norge-/Vänerbanan",
+   "Østfoldbanen Østre linje",
+   "Østfoldbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "gavle",
+  "b": "sundsvall",
+  "km": 354,
+  "lines": [
+   "Norra stambanan",
+   "Mittbanan",
+   "Norra Stambanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "gavle",
+  "b": "ostersund",
+  "km": 361,
+  "lines": [
+   "Norra stambanan",
+   "Mittbanan",
+   "Norra Stambanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "roros",
+  "km": 385,
+  "lines": [
+   "Rørosbanen",
+   "Dovrebanen",
+   "Hovedbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oulu",
+  "b": "vaasa",
+  "km": 401,
+  "lines": [
+   "Pohjanmaan rata",
+   "Vaasan rata",
+   "Österbottenbanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "stockholm",
+  "b": "jonkoping",
+  "km": 402,
+  "lines": [
+   "Västra stambanan",
+   "Jönköpingsbanan",
+   "Grödingebanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "kiruna",
+  "b": "tornio",
+  "km": 415,
+  "lines": [
+   "Malmbanan",
+   "Haparandabanan"
+  ],
+  "suspect": [
+   "ルレオ経由でも 1.20倍",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "helsinki",
+  "b": "kuopio",
+  "km": 425,
+  "lines": [
+   "Savon rata",
+   "Lahden oikorata",
+   "Päärata"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "gothenburg",
+  "b": "linkoping",
+  "km": 447,
+  "lines": [
+   "Västra stambanan",
+   "Södra stambanan",
+   "Kust till kust-banan"
+  ],
+  "suspect": [
+   "ヨンシェーピング経由でも 1.20倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "stockholm",
+  "b": "gothenburg",
+  "km": 450,
+  "lines": [
+   "Västra stambanan",
+   "Grödingebanan",
+   "Nyköpingsbanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "bergen",
+  "km": 451,
+  "lines": [
+   "Bergensbanen",
+   "Gjøvikbanen",
+   "Roa-Hønefossbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "linkoping",
+  "b": "mora",
+  "km": 464,
+  "lines": [
+   "Bergslagsbanan",
+   "Dalabanan",
+   "Södra stambanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "helsinki",
+  "b": "joensuu",
+  "km": 474,
+  "lines": [
+   "006",
+   "Lahden oikorata",
+   "Päärata"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "tampere",
+  "b": "oulu",
+  "km": 486,
+  "lines": [
+   "Pohjanmaan rata",
+   "Tampere–Seinäjoki-rata",
+   "Österbottenbanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "jonkoping",
+  "b": "mora",
+  "km": 504,
+  "lines": [
+   "Västra stambanan",
+   "Bergslagsbanan",
+   "Dalabanan"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "jonkoping",
+  "b": "gavle",
+  "km": 512,
+  "lines": [
+   "Bergslagsbanan",
+   "Västra stambanan",
+   "Jönköpingsbanan"
+  ],
+  "suspect": [
+   "ストックホルム経由でも 1.13倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "oulu",
+  "b": "kuopio",
+  "km": 517,
+  "lines": [
+   "Pohjanmaan rata",
+   "Kyösti Kallion rata",
+   "Savon rata"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oulu",
+  "b": "jyvaskyla",
+  "km": 521,
+  "lines": [
+   "Pohjanmaan rata",
+   "066",
+   "023"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "stockholm",
+  "km": 564,
+  "lines": [
+   "Värmlandsbanan",
+   "Västra stambanan",
+   "Kongsvingerbanen"
+  ],
+  "suspect": [
+   "ウプサラ経由でも 1.24倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "mora",
+  "km": 573,
+  "lines": [
+   "Värmlandsbanan",
+   "Bergslagsbanan",
+   "Kongsvingerbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "stavanger",
+  "km": 574,
+  "lines": [
+   "Sørlandsbanen",
+   "Drammenbanen",
+   "Askerbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "gothenburg",
+  "b": "mora",
+  "km": 579,
+  "lines": [
+   "Västra stambanan",
+   "Bergslagsbanan",
+   "Dalabanan"
+  ],
+  "suspect": [
+   "ヨンシェーピング経由でも 1.24倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "gavle",
+  "km": 581,
+  "lines": [
+   "Bergslagsbanan",
+   "Värmlandsbanan",
+   "Kongsvingerbanen"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "lillehammer",
+  "b": "stockholm",
+  "km": 653,
+  "lines": [
+   "Värmlandsbanan",
+   "Västra stambanan",
+   "Solørbanen"
+  ],
+  "suspect": [
+   "オスロ経由でも 1.14倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "lillehammer",
+  "b": "mora",
+  "km": 662,
+  "lines": [
+   "Värmlandsbanan",
+   "Bergslagsbanan",
+   "Dalabanan"
+  ],
+  "suspect": [
+   "オスロ経由でも 1.14倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "lillehammer",
+  "b": "gavle",
+  "km": 670,
+  "lines": [
+   "Bergslagsbanan",
+   "Värmlandsbanan",
+   "Solørbanen"
+  ],
+  "suspect": [
+   "オスロ経由でも 1.13倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "oslo",
+  "b": "linkoping",
+  "km": 673,
+  "lines": [
+   "Värmlandsbanan",
+   "Bergslagsbanan",
+   "Kongsvingerbanen"
+  ],
+  "suspect": [
+   "ヨーテボリ経由でも 1.16倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "lillehammer",
+  "b": "linkoping",
+  "km": 762,
+  "lines": [
+   "Värmlandsbanan",
+   "Bergslagsbanan",
+   "Solørbanen"
+  ],
+  "suspect": [
+   "オスロ経由でも 1.12倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "roros",
+  "b": "stockholm",
+  "km": 800,
+  "lines": [
+   "Rørosbanen",
+   "Värmlandsbanan",
+   "Västra stambanan"
+  ],
+  "suspect": [
+   "ウプサラ経由でも 1.17倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "roros",
+  "b": "mora",
+  "km": 809,
+  "lines": [
+   "Rørosbanen",
+   "Värmlandsbanan",
+   "Bergslagsbanan"
+  ],
+  "suspect": [
+   "オスロ経由でも 1.19倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "roros",
+  "b": "gavle",
+  "km": 817,
+  "lines": [
+   "Bergslagsbanan",
+   "Rørosbanen",
+   "Värmlandsbanan"
+  ],
+  "suspect": [
+   "オスロ経由でも 1.19倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "roros",
+  "b": "linkoping",
+  "km": 909,
+  "lines": [
+   "Rørosbanen",
+   "Värmlandsbanan",
+   "Bergslagsbanan"
+  ],
+  "suspect": [
+   "ストックホルム経由でも 1.13倍",
+   "150km超"
+  ]
+ }
+]
