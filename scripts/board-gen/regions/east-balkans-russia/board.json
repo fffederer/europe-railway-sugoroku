@@ -1,0 +1,2643 @@
+{
+ "startStationId": "kyiv",
+ "stations": [
+  {
+   "id": "zagreb",
+   "nameKana": "ザグレブ",
+   "nameEn": "Zagreb",
+   "country": "HR",
+   "lat": 45.815,
+   "lon": 15.9819,
+   "col": 55,
+   "row": 72
+  },
+  {
+   "id": "split",
+   "nameKana": "スプリト",
+   "nameEn": "Split",
+   "country": "HR",
+   "lat": 43.5081,
+   "lon": 16.4402,
+   "col": 57,
+   "row": 78
+  },
+  {
+   "id": "rijeka",
+   "nameKana": "リエカ",
+   "nameEn": "Rijeka",
+   "country": "HR",
+   "lat": 45.3271,
+   "lon": 14.4422,
+   "col": 53,
+   "row": 74
+  },
+  {
+   "id": "dubrovnik",
+   "nameKana": "ドゥブロヴニク",
+   "nameEn": "Dubrovnik",
+   "country": "HR",
+   "lat": 42.6507,
+   "lon": 18.0944,
+   "col": 61,
+   "row": 80
+  },
+  {
+   "id": "osijek",
+   "nameKana": "オシエク",
+   "nameEn": "Osijek",
+   "country": "HR",
+   "lat": 45.555,
+   "lon": 18.6955,
+   "col": 61,
+   "row": 72
+  },
+  {
+   "id": "zadar",
+   "nameKana": "ザダル",
+   "nameEn": "Zadar",
+   "country": "HR",
+   "lat": 44.1194,
+   "lon": 15.2314,
+   "col": 55,
+   "row": 77
+  },
+  {
+   "id": "sarajevo",
+   "nameKana": "サラエボ",
+   "nameEn": "Sarajevo",
+   "country": "BA",
+   "lat": 43.8563,
+   "lon": 18.4131,
+   "col": 61,
+   "row": 77
+  },
+  {
+   "id": "mostar",
+   "nameKana": "モスタル",
+   "nameEn": "Mostar",
+   "country": "BA",
+   "lat": 43.3438,
+   "lon": 17.8078,
+   "col": 60,
+   "row": 78
+  },
+  {
+   "id": "banja-luka",
+   "nameKana": "バニャ・ルカ",
+   "nameEn": "Banja Luka",
+   "country": "BA",
+   "lat": 44.7722,
+   "lon": 17.191,
+   "col": 58,
+   "row": 75
+  },
+  {
+   "id": "belgrade",
+   "nameKana": "ベオグラード",
+   "nameEn": "Belgrade",
+   "country": "RS",
+   "lat": 44.7866,
+   "lon": 20.4489,
+   "col": 64,
+   "row": 74
+  },
+  {
+   "id": "novi-sad",
+   "nameKana": "ノヴィ・サド",
+   "nameEn": "Novi Sad",
+   "country": "RS",
+   "lat": 45.2671,
+   "lon": 19.8335,
+   "col": 63,
+   "row": 73
+  },
+  {
+   "id": "nis",
+   "nameKana": "ニシュ",
+   "nameEn": "Niš",
+   "country": "RS",
+   "lat": 43.3209,
+   "lon": 21.8958,
+   "col": 68,
+   "row": 77
+  },
+  {
+   "id": "kragujevac",
+   "nameKana": "クラグイェヴァツ",
+   "nameEn": "Kragujevac",
+   "country": "RS",
+   "lat": 44.0128,
+   "lon": 20.9114,
+   "col": 66,
+   "row": 76
+  },
+  {
+   "id": "smederevo",
+   "nameKana": "スメデレヴォ",
+   "nameEn": "Smederevo",
+   "country": "RS",
+   "lat": 44.6628,
+   "lon": 20.93,
+   "col": 65,
+   "row": 74
+  },
+  {
+   "id": "podgorica",
+   "nameKana": "ポドゴリツァ",
+   "nameEn": "Podgorica",
+   "country": "ME",
+   "lat": 42.4304,
+   "lon": 19.2594,
+   "col": 63,
+   "row": 81
+  },
+  {
+   "id": "pristina",
+   "nameKana": "プリシュティナ",
+   "nameEn": "Pristina",
+   "country": "XK",
+   "lat": 42.6629,
+   "lon": 21.1655,
+   "col": 67,
+   "row": 79
+  },
+  {
+   "id": "skopje",
+   "nameKana": "スコピエ",
+   "nameEn": "Skopje",
+   "country": "MK",
+   "lat": 41.9981,
+   "lon": 21.4254,
+   "col": 68,
+   "row": 81
+  },
+  {
+   "id": "ohrid",
+   "nameKana": "オフリド",
+   "nameEn": "Ohrid",
+   "country": "MK",
+   "lat": 41.1172,
+   "lon": 20.8016,
+   "col": 67,
+   "row": 84
+  },
+  {
+   "id": "tirana",
+   "nameKana": "ティラナ",
+   "nameEn": "Tirana",
+   "country": "AL",
+   "lat": 41.3275,
+   "lon": 19.8187,
+   "col": 65,
+   "row": 84
+  },
+  {
+   "id": "shkoder",
+   "nameKana": "シュコドラ",
+   "nameEn": "Shkodër",
+   "country": "AL",
+   "lat": 42.0693,
+   "lon": 19.5033,
+   "col": 64,
+   "row": 82
+  },
+  {
+   "id": "gjirokaster",
+   "nameKana": "ジロカストラ",
+   "nameEn": "Gjirokastër",
+   "country": "AL",
+   "lat": 40.0758,
+   "lon": 20.1389,
+   "col": 66,
+   "row": 87
+  },
+  {
+   "id": "sofia",
+   "nameKana": "ソフィア",
+   "nameEn": "Sofia",
+   "country": "BG",
+   "lat": 42.6977,
+   "lon": 23.3219,
+   "col": 71,
+   "row": 79
+  },
+  {
+   "id": "plovdiv",
+   "nameKana": "プロヴディフ",
+   "nameEn": "Plovdiv",
+   "country": "BG",
+   "lat": 42.1354,
+   "lon": 24.7453,
+   "col": 74,
+   "row": 80
+  },
+  {
+   "id": "varna",
+   "nameKana": "ヴァルナ",
+   "nameEn": "Varna",
+   "country": "BG",
+   "lat": 43.2141,
+   "lon": 27.9147,
+   "col": 80,
+   "row": 75
+  },
+  {
+   "id": "burgas",
+   "nameKana": "ブルガス",
+   "nameEn": "Burgas",
+   "country": "BG",
+   "lat": 42.5048,
+   "lon": 27.4626,
+   "col": 79,
+   "row": 77
+  },
+  {
+   "id": "veliko-tarnovo",
+   "nameKana": "ヴェリコ・タルノヴォ",
+   "nameEn": "Veliko Tarnovo",
+   "country": "BG",
+   "lat": 43.0757,
+   "lon": 25.6172,
+   "col": 75,
+   "row": 77
+  },
+  {
+   "id": "kazanlak",
+   "nameKana": "カザンラク",
+   "nameEn": "Kazanlak",
+   "country": "BG",
+   "lat": 42.6194,
+   "lon": 25.393,
+   "col": 75,
+   "row": 78
+  },
+  {
+   "id": "ruse",
+   "nameKana": "ルセ",
+   "nameEn": "Ruse",
+   "country": "BG",
+   "lat": 43.8356,
+   "lon": 25.9657,
+   "col": 76,
+   "row": 74
+  },
+  {
+   "id": "bucharest",
+   "nameKana": "ブカレスト",
+   "nameEn": "Bucharest",
+   "country": "RO",
+   "lat": 44.4268,
+   "lon": 26.1025,
+   "col": 76,
+   "row": 73
+  },
+  {
+   "id": "cluj-napoca",
+   "nameKana": "クルジュ=ナポカ",
+   "nameEn": "Cluj-Napoca",
+   "country": "RO",
+   "lat": 46.7712,
+   "lon": 23.6236,
+   "col": 70,
+   "row": 67
+  },
+  {
+   "id": "timisoara",
+   "nameKana": "ティミショアラ",
+   "nameEn": "Timișoara",
+   "country": "RO",
+   "lat": 45.7489,
+   "lon": 21.2087,
+   "col": 66,
+   "row": 71
+  },
+  {
+   "id": "iasi",
+   "nameKana": "ヤシ",
+   "nameEn": "Iași",
+   "country": "RO",
+   "lat": 47.1585,
+   "lon": 27.6014,
+   "col": 77,
+   "row": 65
+  },
+  {
+   "id": "brasov",
+   "nameKana": "ブラショフ",
+   "nameEn": "Brașov",
+   "country": "RO",
+   "lat": 45.6427,
+   "lon": 25.5887,
+   "col": 74,
+   "row": 70
+  },
+  {
+   "id": "sibiu",
+   "nameKana": "シビウ",
+   "nameEn": "Sibiu",
+   "country": "RO",
+   "lat": 45.7983,
+   "lon": 24.1256,
+   "col": 71,
+   "row": 70
+  },
+  {
+   "id": "constanta",
+   "nameKana": "コンスタンツァ",
+   "nameEn": "Constanța",
+   "country": "RO",
+   "lat": 44.1598,
+   "lon": 28.6348,
+   "col": 80,
+   "row": 72
+  },
+  {
+   "id": "pitesti",
+   "nameKana": "ピテシュティ",
+   "nameEn": "Pitești",
+   "country": "RO",
+   "lat": 44.8565,
+   "lon": 24.8692,
+   "col": 73,
+   "row": 72
+  },
+  {
+   "id": "craiova",
+   "nameKana": "クラヨーヴァ",
+   "nameEn": "Craiova",
+   "country": "RO",
+   "lat": 44.3302,
+   "lon": 23.7949,
+   "col": 71,
+   "row": 74
+  },
+  {
+   "id": "suceava",
+   "nameKana": "スチャヴァ",
+   "nameEn": "Suceava",
+   "country": "RO",
+   "lat": 47.6514,
+   "lon": 26.2556,
+   "col": 74,
+   "row": 64
+  },
+  {
+   "id": "chisinau",
+   "nameKana": "キシナウ",
+   "nameEn": "Chișinău",
+   "country": "MD",
+   "lat": 47.0105,
+   "lon": 28.8638,
+   "col": 79,
+   "row": 65
+  },
+  {
+   "id": "balti",
+   "nameKana": "バルツィ",
+   "nameEn": "Bălți",
+   "country": "MD",
+   "lat": 47.7617,
+   "lon": 27.9289,
+   "col": 77,
+   "row": 63
+  },
+  {
+   "id": "kyiv",
+   "nameKana": "キーウ",
+   "nameEn": "Kyiv",
+   "country": "UA",
+   "lat": 50.4501,
+   "lon": 30.5234,
+   "col": 79,
+   "row": 55
+  },
+  {
+   "id": "lviv",
+   "nameKana": "リヴィウ",
+   "nameEn": "Lviv",
+   "country": "UA",
+   "lat": 49.8397,
+   "lon": 24.0297,
+   "col": 69,
+   "row": 59
+  },
+  {
+   "id": "odesa",
+   "nameKana": "オデーサ",
+   "nameEn": "Odesa",
+   "country": "UA",
+   "lat": 46.4825,
+   "lon": 30.7233,
+   "col": 83,
+   "row": 65
+  },
+  {
+   "id": "kharkiv",
+   "nameKana": "ハルキウ",
+   "nameEn": "Kharkiv",
+   "country": "UA",
+   "lat": 49.9935,
+   "lon": 36.2304,
+   "col": 89,
+   "row": 53
+  },
+  {
+   "id": "dnipro",
+   "nameKana": "ドニプロ",
+   "nameEn": "Dnipro",
+   "country": "UA",
+   "lat": 48.4647,
+   "lon": 35.0462,
+   "col": 89,
+   "row": 57
+  },
+  {
+   "id": "zaporizhzhia",
+   "nameKana": "ザポリージャ",
+   "nameEn": "Zaporizhzhia",
+   "country": "UA",
+   "lat": 47.8388,
+   "lon": 35.1396,
+   "col": 89,
+   "row": 59
+  },
+  {
+   "id": "poltava",
+   "nameKana": "ポルタヴァ",
+   "nameEn": "Poltava",
+   "country": "UA",
+   "lat": 49.5883,
+   "lon": 34.5514,
+   "col": 87,
+   "row": 55
+  },
+  {
+   "id": "vinnytsia",
+   "nameKana": "ヴィンニツャ",
+   "nameEn": "Vinnytsia",
+   "country": "UA",
+   "lat": 49.2331,
+   "lon": 28.4682,
+   "col": 77,
+   "row": 59
+  },
+  {
+   "id": "chernivtsi",
+   "nameKana": "チェルニウツィー",
+   "nameEn": "Chernivtsi",
+   "country": "UA",
+   "lat": 48.2915,
+   "lon": 25.9403,
+   "col": 73,
+   "row": 62
+  },
+  {
+   "id": "uzhhorod",
+   "nameKana": "ウージュホロド",
+   "nameEn": "Uzhhorod",
+   "country": "UA",
+   "lat": 48.6208,
+   "lon": 22.2879,
+   "col": 66,
+   "row": 63
+  },
+  {
+   "id": "chernihiv",
+   "nameKana": "チェルニーヒウ",
+   "nameEn": "Chernihiv",
+   "country": "UA",
+   "lat": 51.4982,
+   "lon": 31.2893,
+   "col": 80,
+   "row": 52
+  },
+  {
+   "id": "kryvyi-rih",
+   "nameKana": "クリヴィー・リフ",
+   "nameEn": "Kryvyi Rih",
+   "country": "UA",
+   "lat": 47.9105,
+   "lon": 33.3918,
+   "col": 86,
+   "row": 60
+  },
+  {
+   "id": "minsk",
+   "nameKana": "ミンスク",
+   "nameEn": "Minsk",
+   "country": "BY",
+   "lat": 53.9006,
+   "lon": 27.559,
+   "col": 72,
+   "row": 47
+  },
+  {
+   "id": "brest",
+   "nameKana": "ブレスト",
+   "nameEn": "Brest",
+   "country": "BY",
+   "lat": 52.0976,
+   "lon": 23.7341,
+   "col": 67,
+   "row": 53
+  },
+  {
+   "id": "vitebsk",
+   "nameKana": "ヴィテプスク",
+   "nameEn": "Vitebsk",
+   "country": "BY",
+   "lat": 55.1904,
+   "lon": 30.2049,
+   "col": 75,
+   "row": 42
+  },
+  {
+   "id": "gomel",
+   "nameKana": "ホメリ",
+   "nameEn": "Gomel",
+   "country": "BY",
+   "lat": 52.4412,
+   "lon": 30.9878,
+   "col": 79,
+   "row": 49
+  },
+  {
+   "id": "hrodna",
+   "nameKana": "フロドナ",
+   "nameEn": "Hrodna",
+   "country": "BY",
+   "lat": 53.6694,
+   "lon": 23.8131,
+   "col": 66,
+   "row": 49
+  },
+  {
+   "id": "moscow",
+   "nameKana": "モスクワ",
+   "nameEn": "Moscow",
+   "country": "RU",
+   "lat": 55.7558,
+   "lon": 37.6173,
+   "col": 86,
+   "row": 37
+  },
+  {
+   "id": "saint-petersburg",
+   "nameKana": "サンクトペテルブルク",
+   "nameEn": "Saint Petersburg",
+   "country": "RU",
+   "lat": 59.9311,
+   "lon": 30.3609,
+   "col": 72,
+   "row": 30
+  },
+  {
+   "id": "kaliningrad",
+   "nameKana": "カリーニングラード",
+   "nameEn": "Kaliningrad",
+   "country": "RU",
+   "lat": 54.7104,
+   "lon": 20.4522,
+   "col": 61,
+   "row": 47
+  },
+  {
+   "id": "murmansk",
+   "nameKana": "ムルマンスク",
+   "nameEn": "Murmansk",
+   "country": "RU",
+   "lat": 68.9585,
+   "lon": 33.0827,
+   "col": 67,
+   "row": 5
+  },
+  {
+   "id": "apatity",
+   "nameKana": "アパチートゥイ",
+   "nameEn": "Apatity",
+   "country": "RU",
+   "lat": 67.5677,
+   "lon": 33.404,
+   "col": 69,
+   "row": 8
+  },
+  {
+   "id": "kem",
+   "nameKana": "ケミ",
+   "nameEn": "Kem",
+   "country": "RU",
+   "lat": 64.9555,
+   "lon": 34.5793,
+   "col": 73,
+   "row": 15
+  },
+  {
+   "id": "petrozavodsk",
+   "nameKana": "ペトロザヴォーツク",
+   "nameEn": "Petrozavodsk",
+   "country": "RU",
+   "lat": 61.7849,
+   "lon": 34.3469,
+   "col": 75,
+   "row": 23
+  },
+  {
+   "id": "vyborg",
+   "nameKana": "ヴィボルグ",
+   "nameEn": "Vyborg",
+   "country": "RU",
+   "lat": 60.7096,
+   "lon": 28.749,
+   "col": 69,
+   "row": 28
+  },
+  {
+   "id": "veliky-novgorod",
+   "nameKana": "ヴェリーキー・ノヴゴロド",
+   "nameEn": "Veliky Novgorod",
+   "country": "RU",
+   "lat": 58.5215,
+   "lon": 31.2755,
+   "col": 74,
+   "row": 33
+  },
+  {
+   "id": "pskov",
+   "nameKana": "プスコフ",
+   "nameEn": "Pskov",
+   "country": "RU",
+   "lat": 57.8136,
+   "lon": 28.3496,
+   "col": 71,
+   "row": 36
+  },
+  {
+   "id": "tver",
+   "nameKana": "トヴェリ",
+   "nameEn": "Tver",
+   "country": "RU",
+   "lat": 56.8587,
+   "lon": 35.9176,
+   "col": 82,
+   "row": 35
+  },
+  {
+   "id": "smolensk",
+   "nameKana": "スモレンスク",
+   "nameEn": "Smolensk",
+   "country": "RU",
+   "lat": 54.7826,
+   "lon": 32.0453,
+   "col": 78,
+   "row": 43
+  },
+  {
+   "id": "bryansk",
+   "nameKana": "ブリャンスク",
+   "nameEn": "Bryansk",
+   "country": "RU",
+   "lat": 53.2521,
+   "lon": 34.3717,
+   "col": 83,
+   "row": 45
+  },
+  {
+   "id": "kursk",
+   "nameKana": "クルスク",
+   "nameEn": "Kursk",
+   "country": "RU",
+   "lat": 51.7373,
+   "lon": 36.1874,
+   "col": 87,
+   "row": 48
+  },
+  {
+   "id": "belgorod",
+   "nameKana": "ベルゴロド",
+   "nameEn": "Belgorod",
+   "country": "RU",
+   "lat": 50.5997,
+   "lon": 36.5983,
+   "col": 89,
+   "row": 51
+  },
+  {
+   "id": "tula",
+   "nameKana": "トゥーラ",
+   "nameEn": "Tula",
+   "country": "RU",
+   "lat": 54.1931,
+   "lon": 37.6173,
+   "col": 87,
+   "row": 41
+  },
+  {
+   "id": "kaluga",
+   "nameKana": "カルーガ",
+   "nameEn": "Kaluga",
+   "country": "RU",
+   "lat": 54.5293,
+   "lon": 36.2754,
+   "col": 85,
+   "row": 41
+  },
+  {
+   "id": "istanbul",
+   "nameKana": "イスタンブール",
+   "nameEn": "Istanbul",
+   "country": "TR",
+   "lat": 41.0082,
+   "lon": 28.9784,
+   "col": 83,
+   "row": 80
+  },
+  {
+   "id": "edirne",
+   "nameKana": "エディルネ",
+   "nameEn": "Edirne",
+   "country": "TR",
+   "lat": 41.6771,
+   "lon": 26.5557,
+   "col": 78,
+   "row": 80
+  }
+ ],
+ "squares": [
+  {
+   "id": "apatity.kem.1",
+   "kind": "minus",
+   "col": 70,
+   "row": 8
+  },
+  {
+   "id": "apatity.kem.2",
+   "kind": "minus",
+   "col": 70,
+   "row": 10
+  },
+  {
+   "id": "apatity.kem.3",
+   "kind": "minus",
+   "col": 70,
+   "row": 13
+  },
+  {
+   "id": "apatity.kem.4",
+   "kind": "minus",
+   "col": 70,
+   "row": 15
+  },
+  {
+   "id": "apatity.murmansk.1",
+   "kind": "card",
+   "col": 69,
+   "row": 5
+  },
+  {
+   "id": "balti.vinnytsia.1",
+   "kind": "card",
+   "col": 77,
+   "row": 60
+  },
+  {
+   "id": "banja-luka.sarajevo.1",
+   "kind": "card",
+   "col": 61,
+   "row": 75
+  },
+  {
+   "id": "belgorod.kursk.1",
+   "kind": "plus",
+   "col": 87,
+   "row": 51
+  },
+  {
+   "id": "belgrade.nis.1",
+   "kind": "card",
+   "col": 64,
+   "row": 77
+  },
+  {
+   "id": "belgrade.nis.2",
+   "kind": "plus",
+   "col": 67,
+   "row": 77
+  },
+  {
+   "id": "belgrade.novi-sad.1",
+   "kind": "minus",
+   "col": 63,
+   "row": 74
+  },
+  {
+   "id": "belgrade.timisoara.1",
+   "kind": "card",
+   "col": 64,
+   "row": 71
+  },
+  {
+   "id": "brasov.bucharest.1",
+   "kind": "plus",
+   "col": 76,
+   "row": 70
+  },
+  {
+   "id": "brasov.bucharest.2",
+   "kind": "plus",
+   "col": 76,
+   "row": 72
+  },
+  {
+   "id": "bryansk.gomel.1",
+   "kind": "minus",
+   "col": 80,
+   "row": 45
+  },
+  {
+   "id": "bryansk.gomel.2",
+   "kind": "plus",
+   "col": 79,
+   "row": 45
+  },
+  {
+   "id": "bryansk.gomel.3",
+   "kind": "plus",
+   "col": 79,
+   "row": 48
+  },
+  {
+   "id": "bryansk.kaluga.1",
+   "kind": "minus",
+   "col": 85,
+   "row": 45
+  },
+  {
+   "id": "bryansk.kaluga.2",
+   "kind": "plus",
+   "col": 85,
+   "row": 42
+  },
+  {
+   "id": "bryansk.kursk.1",
+   "kind": "card",
+   "col": 83,
+   "row": 48
+  },
+  {
+   "id": "bryansk.kursk.2",
+   "kind": "card",
+   "col": 86,
+   "row": 48
+  },
+  {
+   "id": "bryansk.smolensk.1",
+   "kind": "minus",
+   "col": 83,
+   "row": 43
+  },
+  {
+   "id": "bryansk.smolensk.2",
+   "kind": "minus",
+   "col": 80,
+   "row": 43
+  },
+  {
+   "id": "bucharest.constanta.1",
+   "kind": "plus",
+   "col": 79,
+   "row": 73
+  },
+  {
+   "id": "bucharest.constanta.2",
+   "kind": "card",
+   "col": 80,
+   "row": 73
+  },
+  {
+   "id": "bucharest.pitesti.1",
+   "kind": "minus",
+   "col": 73,
+   "row": 73
+  },
+  {
+   "id": "burgas.edirne.1",
+   "kind": "card",
+   "col": 79,
+   "row": 80
+  },
+  {
+   "id": "chernihiv.kyiv.1",
+   "kind": "card",
+   "col": 80,
+   "row": 55
+  },
+  {
+   "id": "chernivtsi.lviv.1",
+   "kind": "card",
+   "col": 70,
+   "row": 62
+  },
+  {
+   "id": "chernivtsi.lviv.2",
+   "kind": "plus",
+   "col": 69,
+   "row": 62
+  },
+  {
+   "id": "chernivtsi.suceava.1",
+   "kind": "minus",
+   "col": 74,
+   "row": 62
+  },
+  {
+   "id": "chernivtsi.vinnytsia.1",
+   "kind": "minus",
+   "col": 73,
+   "row": 59
+  },
+  {
+   "id": "chernivtsi.vinnytsia.2",
+   "kind": "card",
+   "col": 76,
+   "row": 59
+  },
+  {
+   "id": "chisinau.odesa.1",
+   "kind": "card",
+   "col": 82,
+   "row": 65
+  },
+  {
+   "id": "cluj-napoca.sibiu.1",
+   "kind": "card",
+   "col": 70,
+   "row": 70
+  },
+  {
+   "id": "cluj-napoca.suceava.1",
+   "kind": "minus",
+   "col": 70,
+   "row": 64
+  },
+  {
+   "id": "cluj-napoca.suceava.2",
+   "kind": "minus",
+   "col": 73,
+   "row": 64
+  },
+  {
+   "id": "craiova.pitesti.1",
+   "kind": "plus",
+   "col": 72,
+   "row": 74
+  },
+  {
+   "id": "craiova.pitesti.2",
+   "kind": "plus",
+   "col": 72,
+   "row": 72
+  },
+  {
+   "id": "craiova.sibiu.1",
+   "kind": "card",
+   "col": 71,
+   "row": 71
+  },
+  {
+   "id": "craiova.timisoara.1",
+   "kind": "card",
+   "col": 70,
+   "row": 74
+  },
+  {
+   "id": "craiova.timisoara.2",
+   "kind": "card",
+   "col": 70,
+   "row": 72
+  },
+  {
+   "id": "craiova.timisoara.3",
+   "kind": "card",
+   "col": 67,
+   "row": 72
+  },
+  {
+   "id": "craiova.timisoara.4",
+   "kind": "card",
+   "col": 66,
+   "row": 72
+  },
+  {
+   "id": "dnipro.kharkiv.1",
+   "kind": "card",
+   "col": 89,
+   "row": 54
+  },
+  {
+   "id": "dnipro.kryvyi-rih.1",
+   "kind": "minus",
+   "col": 87,
+   "row": 57
+  },
+  {
+   "id": "dnipro.kryvyi-rih.2",
+   "kind": "minus",
+   "col": 87,
+   "row": 60
+  },
+  {
+   "id": "dubrovnik.podgorica.1",
+   "kind": "plus",
+   "col": 63,
+   "row": 80
+  },
+  {
+   "id": "dubrovnik.split.1",
+   "kind": "plus",
+   "col": 61,
+   "row": 79
+  },
+  {
+   "id": "dubrovnik.split.2",
+   "kind": "plus",
+   "col": 59,
+   "row": 79
+  },
+  {
+   "id": "dubrovnik.split.3",
+   "kind": "minus",
+   "col": 59,
+   "row": 78
+  },
+  {
+   "id": "edirne.istanbul.1",
+   "kind": "plus",
+   "col": 78,
+   "row": 81
+  },
+  {
+   "id": "edirne.istanbul.2",
+   "kind": "plus",
+   "col": 80,
+   "row": 81
+  },
+  {
+   "id": "edirne.istanbul.3",
+   "kind": "card",
+   "col": 80,
+   "row": 80
+  },
+  {
+   "id": "edirne.plovdiv.1",
+   "kind": "card",
+   "col": 75,
+   "row": 80
+  },
+  {
+   "id": "gjirokaster.tirana.1",
+   "kind": "card",
+   "col": 65,
+   "row": 87
+  },
+  {
+   "id": "gomel.minsk.1",
+   "kind": "minus",
+   "col": 76,
+   "row": 49
+  },
+  {
+   "id": "gomel.minsk.2",
+   "kind": "card",
+   "col": 73,
+   "row": 49
+  },
+  {
+   "id": "gomel.minsk.3",
+   "kind": "minus",
+   "col": 72,
+   "row": 49
+  },
+  {
+   "id": "hrodna.minsk.1",
+   "kind": "plus",
+   "col": 66,
+   "row": 47
+  },
+  {
+   "id": "hrodna.minsk.2",
+   "kind": "plus",
+   "col": 69,
+   "row": 47
+  },
+  {
+   "id": "hrodna.minsk.3",
+   "kind": "minus",
+   "col": 71,
+   "row": 47
+  },
+  {
+   "id": "iasi.suceava.1",
+   "kind": "card",
+   "col": 74,
+   "row": 65
+  },
+  {
+   "id": "kaluga.moscow.1",
+   "kind": "minus",
+   "col": 85,
+   "row": 38
+  },
+  {
+   "id": "kaluga.moscow.2",
+   "kind": "minus",
+   "col": 85,
+   "row": 37
+  },
+  {
+   "id": "kazanlak.plovdiv.1",
+   "kind": "card",
+   "col": 74,
+   "row": 78
+  },
+  {
+   "id": "kem.petrozavodsk.1",
+   "kind": "plus",
+   "col": 73,
+   "row": 18
+  },
+  {
+   "id": "kem.petrozavodsk.2",
+   "kind": "plus",
+   "col": 73,
+   "row": 21
+  },
+  {
+   "id": "kem.petrozavodsk.3",
+   "kind": "minus",
+   "col": 73,
+   "row": 23
+  },
+  {
+   "id": "kharkiv.poltava.1",
+   "kind": "card",
+   "col": 87,
+   "row": 53
+  },
+  {
+   "id": "kragujevac.nis.1",
+   "kind": "card",
+   "col": 68,
+   "row": 76
+  },
+  {
+   "id": "kragujevac.smederevo.1",
+   "kind": "minus",
+   "col": 66,
+   "row": 74
+  },
+  {
+   "id": "kursk.tula.1",
+   "kind": "card",
+   "col": 87,
+   "row": 45
+  },
+  {
+   "id": "kursk.tula.2",
+   "kind": "card",
+   "col": 87,
+   "row": 42
+  },
+  {
+   "id": "kyiv.poltava.1",
+   "kind": "minus",
+   "col": 79,
+   "row": 56
+  },
+  {
+   "id": "kyiv.poltava.2",
+   "kind": "card",
+   "col": 82,
+   "row": 56
+  },
+  {
+   "id": "kyiv.poltava.3",
+   "kind": "card",
+   "col": 85,
+   "row": 56
+  },
+  {
+   "id": "kyiv.poltava.4",
+   "kind": "card",
+   "col": 87,
+   "row": 56
+  },
+  {
+   "id": "kyiv.vinnytsia.1",
+   "kind": "plus",
+   "col": 77,
+   "row": 55
+  },
+  {
+   "id": "kyiv.vinnytsia.2",
+   "kind": "plus",
+   "col": 77,
+   "row": 58
+  },
+  {
+   "id": "lviv.uzhhorod.1",
+   "kind": "minus",
+   "col": 66,
+   "row": 59
+  },
+  {
+   "id": "lviv.uzhhorod.2",
+   "kind": "minus",
+   "col": 66,
+   "row": 62
+  },
+  {
+   "id": "minsk.smolensk.1",
+   "kind": "card",
+   "col": 75,
+   "row": 47
+  },
+  {
+   "id": "minsk.smolensk.2",
+   "kind": "card",
+   "col": 78,
+   "row": 47
+  },
+  {
+   "id": "minsk.smolensk.3",
+   "kind": "card",
+   "col": 78,
+   "row": 44
+  },
+  {
+   "id": "minsk.vitebsk.1",
+   "kind": "minus",
+   "col": 72,
+   "row": 44
+  },
+  {
+   "id": "minsk.vitebsk.2",
+   "kind": "minus",
+   "col": 72,
+   "row": 42
+  },
+  {
+   "id": "moscow.tula.1",
+   "kind": "minus",
+   "col": 87,
+   "row": 37
+  },
+  {
+   "id": "moscow.tula.2",
+   "kind": "minus",
+   "col": 87,
+   "row": 40
+  },
+  {
+   "id": "moscow.tver.1",
+   "kind": "minus",
+   "col": 86,
+   "row": 35
+  },
+  {
+   "id": "moscow.tver.2",
+   "kind": "minus",
+   "col": 83,
+   "row": 35
+  },
+  {
+   "id": "mostar.sarajevo.1",
+   "kind": "minus",
+   "col": 60,
+   "row": 77
+  },
+  {
+   "id": "nis.skopje.1",
+   "kind": "minus",
+   "col": 69,
+   "row": 77
+  },
+  {
+   "id": "nis.skopje.2",
+   "kind": "plus",
+   "col": 69,
+   "row": 80
+  },
+  {
+   "id": "nis.skopje.3",
+   "kind": "plus",
+   "col": 69,
+   "row": 81
+  },
+  {
+   "id": "novi-sad.osijek.1",
+   "kind": "card",
+   "col": 63,
+   "row": 72
+  },
+  {
+   "id": "ohrid.skopje.1",
+   "kind": "plus",
+   "col": 67,
+   "row": 81
+  },
+  {
+   "id": "osijek.zagreb.1",
+   "kind": "plus",
+   "col": 58,
+   "row": 72
+  },
+  {
+   "id": "plovdiv.sofia.1",
+   "kind": "minus",
+   "col": 71,
+   "row": 80
+  },
+  {
+   "id": "podgorica.shkoder.1",
+   "kind": "plus",
+   "col": 63,
+   "row": 82
+  },
+  {
+   "id": "pristina.skopje.1",
+   "kind": "minus",
+   "col": 68,
+   "row": 79
+  },
+  {
+   "id": "pskov.veliky-novgorod.1",
+   "kind": "card",
+   "col": 74,
+   "row": 36
+  },
+  {
+   "id": "pskov.vitebsk.1",
+   "kind": "card",
+   "col": 71,
+   "row": 39
+  },
+  {
+   "id": "pskov.vitebsk.2",
+   "kind": "minus",
+   "col": 71,
+   "row": 40
+  },
+  {
+   "id": "pskov.vitebsk.3",
+   "kind": "card",
+   "col": 74,
+   "row": 40
+  },
+  {
+   "id": "pskov.vitebsk.4",
+   "kind": "card",
+   "col": 75,
+   "row": 40
+  },
+  {
+   "id": "rijeka.zagreb.1",
+   "kind": "plus",
+   "col": 53,
+   "row": 72
+  },
+  {
+   "id": "ruse.veliko-tarnovo.1",
+   "kind": "card",
+   "col": 76,
+   "row": 77
+  },
+  {
+   "id": "saint-petersburg.veliky-novgorod.1",
+   "kind": "plus",
+   "col": 74,
+   "row": 30
+  },
+  {
+   "id": "saint-petersburg.vyborg.1",
+   "kind": "card",
+   "col": 72,
+   "row": 29
+  },
+  {
+   "id": "saint-petersburg.vyborg.2",
+   "kind": "card",
+   "col": 72,
+   "row": 28
+  },
+  {
+   "id": "shkoder.tirana.1",
+   "kind": "card",
+   "col": 65,
+   "row": 82
+  },
+  {
+   "id": "smolensk.vitebsk.1",
+   "kind": "minus",
+   "col": 78,
+   "row": 42
+  },
+  {
+   "id": "split.zadar.1",
+   "kind": "minus",
+   "col": 57,
+   "row": 77
+  },
+  {
+   "id": "veliky-novgorod.tver.1",
+   "kind": "plus",
+   "col": 77,
+   "row": 33
+  },
+  {
+   "id": "veliky-novgorod.tver.2",
+   "kind": "plus",
+   "col": 80,
+   "row": 33
+  },
+  {
+   "id": "veliky-novgorod.tver.3",
+   "kind": "card",
+   "col": 82,
+   "row": 33
+  },
+  {
+   "id": "zadar.zagreb.1",
+   "kind": "minus",
+   "col": 55,
+   "row": 76
+  },
+  {
+   "id": "zadar.zagreb.2",
+   "kind": "minus",
+   "col": 55,
+   "row": 73
+  },
+  {
+   "id": "zadar.zagreb.2.banja-luka.1",
+   "kind": "plus",
+   "col": 58,
+   "row": 73
+  },
+  {
+   "id": "zadar.zagreb.1.rijeka.1",
+   "kind": "card",
+   "col": 54,
+   "row": 76
+  },
+  {
+   "id": "zadar.zagreb.1.rijeka.2",
+   "kind": "card",
+   "col": 54,
+   "row": 74
+  },
+  {
+   "id": "belgrade.novi-sad.1.podgorica.1",
+   "kind": "minus",
+   "col": 63,
+   "row": 77
+  },
+  {
+   "id": "belgrade.novi-sad.1.podgorica.2",
+   "kind": "minus",
+   "col": 63,
+   "row": 78
+  },
+  {
+   "id": "belgrade.novi-sad.1.podgorica.3",
+   "kind": "minus",
+   "col": 64,
+   "row": 78
+  },
+  {
+   "id": "belgrade.novi-sad.1.podgorica.4",
+   "kind": "minus",
+   "col": 64,
+   "row": 81
+  },
+  {
+   "id": "cluj-napoca.sibiu.1.timisoara.1",
+   "kind": "minus",
+   "col": 70,
+   "row": 71
+  },
+  {
+   "id": "cluj-napoca.sibiu.1.timisoara.2",
+   "kind": "plus",
+   "col": 67,
+   "row": 71
+  },
+  {
+   "id": "hrodna.minsk.3.brest.1",
+   "kind": "card",
+   "col": 71,
+   "row": 50
+  },
+  {
+   "id": "hrodna.minsk.3.brest.2",
+   "kind": "plus",
+   "col": 71,
+   "row": 53
+  },
+  {
+   "id": "hrodna.minsk.3.brest.3",
+   "kind": "plus",
+   "col": 68,
+   "row": 53
+  },
+  {
+   "id": "saint-petersburg.vyborg.1.petrozavodsk.1",
+   "kind": "card",
+   "col": 75,
+   "row": 29
+  },
+  {
+   "id": "saint-petersburg.vyborg.1.petrozavodsk.2",
+   "kind": "card",
+   "col": 75,
+   "row": 26
+  },
+  {
+   "id": "chernivtsi.vinnytsia.1.lviv.1",
+   "kind": "card",
+   "col": 70,
+   "row": 59
+  },
+  {
+   "id": "kazanlak.plovdiv.1.sofia.1",
+   "kind": "plus",
+   "col": 71,
+   "row": 78
+  },
+  {
+   "id": "chernivtsi.vinnytsia.2.lviv.1",
+   "kind": "card",
+   "col": 76,
+   "row": 58
+  },
+  {
+   "id": "chernivtsi.vinnytsia.2.lviv.2",
+   "kind": "card",
+   "col": 73,
+   "row": 58
+  },
+  {
+   "id": "chernivtsi.vinnytsia.2.lviv.3",
+   "kind": "card",
+   "col": 70,
+   "row": 58
+  },
+  {
+   "id": "chernivtsi.vinnytsia.2.lviv.4",
+   "kind": "card",
+   "col": 69,
+   "row": 58
+  },
+  {
+   "id": "brasov.bucharest.2.iasi.1",
+   "kind": "minus",
+   "col": 77,
+   "row": 72
+  },
+  {
+   "id": "brasov.bucharest.2.iasi.2",
+   "kind": "minus",
+   "col": 77,
+   "row": 69
+  },
+  {
+   "id": "brasov.bucharest.2.iasi.3",
+   "kind": "minus",
+   "col": 77,
+   "row": 66
+  },
+  {
+   "id": "ruse.veliko-tarnovo.1.varna.1",
+   "kind": "minus",
+   "col": 77,
+   "row": 77
+  },
+  {
+   "id": "ruse.veliko-tarnovo.1.varna.2",
+   "kind": "minus",
+   "col": 77,
+   "row": 75
+  },
+  {
+   "id": "smolensk.vitebsk.1.kaluga.1",
+   "kind": "plus",
+   "col": 78,
+   "row": 41
+  },
+  {
+   "id": "smolensk.vitebsk.1.kaluga.2",
+   "kind": "plus",
+   "col": 81,
+   "row": 41
+  },
+  {
+   "id": "smolensk.vitebsk.1.kaluga.3",
+   "kind": "minus",
+   "col": 84,
+   "row": 41
+  },
+  {
+   "id": "kyiv.poltava.1.kryvyi-rih.1",
+   "kind": "card",
+   "col": 79,
+   "row": 59
+  },
+  {
+   "id": "kyiv.poltava.1.kryvyi-rih.2",
+   "kind": "card",
+   "col": 79,
+   "row": 60
+  },
+  {
+   "id": "kyiv.poltava.1.kryvyi-rih.3",
+   "kind": "card",
+   "col": 82,
+   "row": 60
+  },
+  {
+   "id": "kyiv.poltava.1.kryvyi-rih.4",
+   "kind": "card",
+   "col": 85,
+   "row": 60
+  }
+ ],
+ "links": [
+  {
+   "a": "apatity",
+   "b": "apatity.kem.1"
+  },
+  {
+   "a": "apatity.kem.1",
+   "b": "apatity.kem.2"
+  },
+  {
+   "a": "apatity.kem.2",
+   "b": "apatity.kem.3"
+  },
+  {
+   "a": "apatity.kem.3",
+   "b": "apatity.kem.4"
+  },
+  {
+   "a": "apatity.kem.4",
+   "b": "kem"
+  },
+  {
+   "a": "apatity",
+   "b": "apatity.murmansk.1"
+  },
+  {
+   "a": "apatity.murmansk.1",
+   "b": "murmansk"
+  },
+  {
+   "a": "balti",
+   "b": "iasi"
+  },
+  {
+   "a": "balti",
+   "b": "balti.vinnytsia.1"
+  },
+  {
+   "a": "balti.vinnytsia.1",
+   "b": "vinnytsia"
+  },
+  {
+   "a": "banja-luka",
+   "b": "banja-luka.sarajevo.1"
+  },
+  {
+   "a": "banja-luka.sarajevo.1",
+   "b": "sarajevo"
+  },
+  {
+   "a": "belgorod",
+   "b": "belgorod.kursk.1"
+  },
+  {
+   "a": "belgorod.kursk.1",
+   "b": "kursk"
+  },
+  {
+   "a": "belgrade",
+   "b": "belgrade.nis.1"
+  },
+  {
+   "a": "belgrade.nis.1",
+   "b": "belgrade.nis.2"
+  },
+  {
+   "a": "belgrade.nis.2",
+   "b": "nis"
+  },
+  {
+   "a": "belgrade",
+   "b": "belgrade.novi-sad.1"
+  },
+  {
+   "a": "belgrade.novi-sad.1",
+   "b": "novi-sad"
+  },
+  {
+   "a": "belgrade",
+   "b": "smederevo"
+  },
+  {
+   "a": "belgrade",
+   "b": "belgrade.timisoara.1"
+  },
+  {
+   "a": "belgrade.timisoara.1",
+   "b": "timisoara"
+  },
+  {
+   "a": "brasov",
+   "b": "brasov.bucharest.1"
+  },
+  {
+   "a": "brasov.bucharest.1",
+   "b": "brasov.bucharest.2"
+  },
+  {
+   "a": "brasov.bucharest.2",
+   "b": "bucharest"
+  },
+  {
+   "a": "brasov",
+   "b": "sibiu"
+  },
+  {
+   "a": "bryansk",
+   "b": "bryansk.gomel.1"
+  },
+  {
+   "a": "bryansk.gomel.1",
+   "b": "bryansk.gomel.2"
+  },
+  {
+   "a": "bryansk.gomel.2",
+   "b": "bryansk.gomel.3"
+  },
+  {
+   "a": "bryansk.gomel.3",
+   "b": "gomel"
+  },
+  {
+   "a": "bryansk",
+   "b": "bryansk.kaluga.1"
+  },
+  {
+   "a": "bryansk.kaluga.1",
+   "b": "bryansk.kaluga.2"
+  },
+  {
+   "a": "bryansk.kaluga.2",
+   "b": "kaluga"
+  },
+  {
+   "a": "bryansk",
+   "b": "bryansk.kursk.1"
+  },
+  {
+   "a": "bryansk.kursk.1",
+   "b": "bryansk.kursk.2"
+  },
+  {
+   "a": "bryansk.kursk.2",
+   "b": "kursk"
+  },
+  {
+   "a": "bryansk",
+   "b": "bryansk.smolensk.1"
+  },
+  {
+   "a": "bryansk.smolensk.1",
+   "b": "bryansk.smolensk.2"
+  },
+  {
+   "a": "bryansk.smolensk.2",
+   "b": "smolensk"
+  },
+  {
+   "a": "bucharest",
+   "b": "bucharest.constanta.1"
+  },
+  {
+   "a": "bucharest.constanta.1",
+   "b": "bucharest.constanta.2"
+  },
+  {
+   "a": "bucharest.constanta.2",
+   "b": "constanta"
+  },
+  {
+   "a": "bucharest",
+   "b": "bucharest.pitesti.1"
+  },
+  {
+   "a": "bucharest.pitesti.1",
+   "b": "pitesti"
+  },
+  {
+   "a": "bucharest",
+   "b": "ruse"
+  },
+  {
+   "a": "burgas",
+   "b": "burgas.edirne.1"
+  },
+  {
+   "a": "burgas.edirne.1",
+   "b": "edirne"
+  },
+  {
+   "a": "chernihiv",
+   "b": "chernihiv.kyiv.1"
+  },
+  {
+   "a": "chernihiv.kyiv.1",
+   "b": "kyiv"
+  },
+  {
+   "a": "chernivtsi",
+   "b": "chernivtsi.lviv.1"
+  },
+  {
+   "a": "chernivtsi.lviv.1",
+   "b": "chernivtsi.lviv.2"
+  },
+  {
+   "a": "chernivtsi.lviv.2",
+   "b": "lviv"
+  },
+  {
+   "a": "chernivtsi",
+   "b": "chernivtsi.suceava.1"
+  },
+  {
+   "a": "chernivtsi.suceava.1",
+   "b": "suceava"
+  },
+  {
+   "a": "chernivtsi",
+   "b": "chernivtsi.vinnytsia.1"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.1",
+   "b": "chernivtsi.vinnytsia.2"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.2",
+   "b": "vinnytsia"
+  },
+  {
+   "a": "chisinau",
+   "b": "iasi"
+  },
+  {
+   "a": "chisinau",
+   "b": "chisinau.odesa.1"
+  },
+  {
+   "a": "chisinau.odesa.1",
+   "b": "odesa"
+  },
+  {
+   "a": "cluj-napoca",
+   "b": "cluj-napoca.sibiu.1"
+  },
+  {
+   "a": "cluj-napoca.sibiu.1",
+   "b": "sibiu"
+  },
+  {
+   "a": "cluj-napoca",
+   "b": "cluj-napoca.suceava.1"
+  },
+  {
+   "a": "cluj-napoca.suceava.1",
+   "b": "cluj-napoca.suceava.2"
+  },
+  {
+   "a": "cluj-napoca.suceava.2",
+   "b": "suceava"
+  },
+  {
+   "a": "craiova",
+   "b": "craiova.pitesti.1"
+  },
+  {
+   "a": "craiova.pitesti.1",
+   "b": "craiova.pitesti.2"
+  },
+  {
+   "a": "craiova.pitesti.2",
+   "b": "pitesti"
+  },
+  {
+   "a": "craiova",
+   "b": "craiova.sibiu.1"
+  },
+  {
+   "a": "craiova.sibiu.1",
+   "b": "sibiu"
+  },
+  {
+   "a": "craiova",
+   "b": "craiova.timisoara.1"
+  },
+  {
+   "a": "craiova.timisoara.1",
+   "b": "craiova.timisoara.2"
+  },
+  {
+   "a": "craiova.timisoara.2",
+   "b": "craiova.timisoara.3"
+  },
+  {
+   "a": "craiova.timisoara.3",
+   "b": "craiova.timisoara.4"
+  },
+  {
+   "a": "craiova.timisoara.4",
+   "b": "timisoara"
+  },
+  {
+   "a": "dnipro",
+   "b": "dnipro.kharkiv.1"
+  },
+  {
+   "a": "dnipro.kharkiv.1",
+   "b": "kharkiv"
+  },
+  {
+   "a": "dnipro",
+   "b": "dnipro.kryvyi-rih.1"
+  },
+  {
+   "a": "dnipro.kryvyi-rih.1",
+   "b": "dnipro.kryvyi-rih.2"
+  },
+  {
+   "a": "dnipro.kryvyi-rih.2",
+   "b": "kryvyi-rih"
+  },
+  {
+   "a": "dnipro",
+   "b": "zaporizhzhia"
+  },
+  {
+   "a": "dubrovnik",
+   "b": "dubrovnik.podgorica.1"
+  },
+  {
+   "a": "dubrovnik.podgorica.1",
+   "b": "podgorica"
+  },
+  {
+   "a": "dubrovnik",
+   "b": "dubrovnik.split.1"
+  },
+  {
+   "a": "dubrovnik.split.1",
+   "b": "dubrovnik.split.2"
+  },
+  {
+   "a": "dubrovnik.split.2",
+   "b": "dubrovnik.split.3"
+  },
+  {
+   "a": "dubrovnik.split.3",
+   "b": "split"
+  },
+  {
+   "a": "edirne",
+   "b": "edirne.istanbul.1"
+  },
+  {
+   "a": "edirne.istanbul.1",
+   "b": "edirne.istanbul.2"
+  },
+  {
+   "a": "edirne.istanbul.2",
+   "b": "edirne.istanbul.3"
+  },
+  {
+   "a": "edirne.istanbul.3",
+   "b": "istanbul"
+  },
+  {
+   "a": "edirne",
+   "b": "edirne.plovdiv.1"
+  },
+  {
+   "a": "edirne.plovdiv.1",
+   "b": "plovdiv"
+  },
+  {
+   "a": "gjirokaster",
+   "b": "gjirokaster.tirana.1"
+  },
+  {
+   "a": "gjirokaster.tirana.1",
+   "b": "tirana"
+  },
+  {
+   "a": "gomel",
+   "b": "gomel.minsk.1"
+  },
+  {
+   "a": "gomel.minsk.1",
+   "b": "gomel.minsk.2"
+  },
+  {
+   "a": "gomel.minsk.2",
+   "b": "gomel.minsk.3"
+  },
+  {
+   "a": "gomel.minsk.3",
+   "b": "minsk"
+  },
+  {
+   "a": "hrodna",
+   "b": "hrodna.minsk.1"
+  },
+  {
+   "a": "hrodna.minsk.1",
+   "b": "hrodna.minsk.2"
+  },
+  {
+   "a": "hrodna.minsk.2",
+   "b": "hrodna.minsk.3"
+  },
+  {
+   "a": "hrodna.minsk.3",
+   "b": "minsk"
+  },
+  {
+   "a": "iasi",
+   "b": "iasi.suceava.1"
+  },
+  {
+   "a": "iasi.suceava.1",
+   "b": "suceava"
+  },
+  {
+   "a": "kaluga",
+   "b": "kaluga.moscow.1"
+  },
+  {
+   "a": "kaluga.moscow.1",
+   "b": "kaluga.moscow.2"
+  },
+  {
+   "a": "kaluga.moscow.2",
+   "b": "moscow"
+  },
+  {
+   "a": "kaluga",
+   "b": "tula"
+  },
+  {
+   "a": "kazanlak",
+   "b": "kazanlak.plovdiv.1"
+  },
+  {
+   "a": "kazanlak.plovdiv.1",
+   "b": "plovdiv"
+  },
+  {
+   "a": "kazanlak",
+   "b": "veliko-tarnovo"
+  },
+  {
+   "a": "kem",
+   "b": "kem.petrozavodsk.1"
+  },
+  {
+   "a": "kem.petrozavodsk.1",
+   "b": "kem.petrozavodsk.2"
+  },
+  {
+   "a": "kem.petrozavodsk.2",
+   "b": "kem.petrozavodsk.3"
+  },
+  {
+   "a": "kem.petrozavodsk.3",
+   "b": "petrozavodsk"
+  },
+  {
+   "a": "kharkiv",
+   "b": "kharkiv.poltava.1"
+  },
+  {
+   "a": "kharkiv.poltava.1",
+   "b": "poltava"
+  },
+  {
+   "a": "kragujevac",
+   "b": "kragujevac.nis.1"
+  },
+  {
+   "a": "kragujevac.nis.1",
+   "b": "nis"
+  },
+  {
+   "a": "kragujevac",
+   "b": "kragujevac.smederevo.1"
+  },
+  {
+   "a": "kragujevac.smederevo.1",
+   "b": "smederevo"
+  },
+  {
+   "a": "kursk",
+   "b": "kursk.tula.1"
+  },
+  {
+   "a": "kursk.tula.1",
+   "b": "kursk.tula.2"
+  },
+  {
+   "a": "kursk.tula.2",
+   "b": "tula"
+  },
+  {
+   "a": "kyiv",
+   "b": "kyiv.poltava.1"
+  },
+  {
+   "a": "kyiv.poltava.1",
+   "b": "kyiv.poltava.2"
+  },
+  {
+   "a": "kyiv.poltava.2",
+   "b": "kyiv.poltava.3"
+  },
+  {
+   "a": "kyiv.poltava.3",
+   "b": "kyiv.poltava.4"
+  },
+  {
+   "a": "kyiv.poltava.4",
+   "b": "poltava"
+  },
+  {
+   "a": "kyiv",
+   "b": "kyiv.vinnytsia.1"
+  },
+  {
+   "a": "kyiv.vinnytsia.1",
+   "b": "kyiv.vinnytsia.2"
+  },
+  {
+   "a": "kyiv.vinnytsia.2",
+   "b": "vinnytsia"
+  },
+  {
+   "a": "lviv",
+   "b": "lviv.uzhhorod.1"
+  },
+  {
+   "a": "lviv.uzhhorod.1",
+   "b": "lviv.uzhhorod.2"
+  },
+  {
+   "a": "lviv.uzhhorod.2",
+   "b": "uzhhorod"
+  },
+  {
+   "a": "minsk",
+   "b": "minsk.smolensk.1"
+  },
+  {
+   "a": "minsk.smolensk.1",
+   "b": "minsk.smolensk.2"
+  },
+  {
+   "a": "minsk.smolensk.2",
+   "b": "minsk.smolensk.3"
+  },
+  {
+   "a": "minsk.smolensk.3",
+   "b": "smolensk"
+  },
+  {
+   "a": "minsk",
+   "b": "minsk.vitebsk.1"
+  },
+  {
+   "a": "minsk.vitebsk.1",
+   "b": "minsk.vitebsk.2"
+  },
+  {
+   "a": "minsk.vitebsk.2",
+   "b": "vitebsk"
+  },
+  {
+   "a": "moscow",
+   "b": "moscow.tula.1"
+  },
+  {
+   "a": "moscow.tula.1",
+   "b": "moscow.tula.2"
+  },
+  {
+   "a": "moscow.tula.2",
+   "b": "tula"
+  },
+  {
+   "a": "moscow",
+   "b": "moscow.tver.1"
+  },
+  {
+   "a": "moscow.tver.1",
+   "b": "moscow.tver.2"
+  },
+  {
+   "a": "moscow.tver.2",
+   "b": "tver"
+  },
+  {
+   "a": "mostar",
+   "b": "mostar.sarajevo.1"
+  },
+  {
+   "a": "mostar.sarajevo.1",
+   "b": "sarajevo"
+  },
+  {
+   "a": "nis",
+   "b": "nis.skopje.1"
+  },
+  {
+   "a": "nis.skopje.1",
+   "b": "nis.skopje.2"
+  },
+  {
+   "a": "nis.skopje.2",
+   "b": "nis.skopje.3"
+  },
+  {
+   "a": "nis.skopje.3",
+   "b": "skopje"
+  },
+  {
+   "a": "novi-sad",
+   "b": "novi-sad.osijek.1"
+  },
+  {
+   "a": "novi-sad.osijek.1",
+   "b": "osijek"
+  },
+  {
+   "a": "ohrid",
+   "b": "ohrid.skopje.1"
+  },
+  {
+   "a": "ohrid.skopje.1",
+   "b": "skopje"
+  },
+  {
+   "a": "ohrid",
+   "b": "tirana"
+  },
+  {
+   "a": "osijek",
+   "b": "osijek.zagreb.1"
+  },
+  {
+   "a": "osijek.zagreb.1",
+   "b": "zagreb"
+  },
+  {
+   "a": "plovdiv",
+   "b": "plovdiv.sofia.1"
+  },
+  {
+   "a": "plovdiv.sofia.1",
+   "b": "sofia"
+  },
+  {
+   "a": "podgorica",
+   "b": "podgorica.shkoder.1"
+  },
+  {
+   "a": "podgorica.shkoder.1",
+   "b": "shkoder"
+  },
+  {
+   "a": "pristina",
+   "b": "pristina.skopje.1"
+  },
+  {
+   "a": "pristina.skopje.1",
+   "b": "skopje"
+  },
+  {
+   "a": "pskov",
+   "b": "pskov.veliky-novgorod.1"
+  },
+  {
+   "a": "pskov.veliky-novgorod.1",
+   "b": "veliky-novgorod"
+  },
+  {
+   "a": "pskov",
+   "b": "pskov.vitebsk.1"
+  },
+  {
+   "a": "pskov.vitebsk.1",
+   "b": "pskov.vitebsk.2"
+  },
+  {
+   "a": "pskov.vitebsk.2",
+   "b": "pskov.vitebsk.3"
+  },
+  {
+   "a": "pskov.vitebsk.3",
+   "b": "pskov.vitebsk.4"
+  },
+  {
+   "a": "pskov.vitebsk.4",
+   "b": "vitebsk"
+  },
+  {
+   "a": "rijeka",
+   "b": "rijeka.zagreb.1"
+  },
+  {
+   "a": "rijeka.zagreb.1",
+   "b": "zagreb"
+  },
+  {
+   "a": "ruse",
+   "b": "ruse.veliko-tarnovo.1"
+  },
+  {
+   "a": "ruse.veliko-tarnovo.1",
+   "b": "veliko-tarnovo"
+  },
+  {
+   "a": "saint-petersburg",
+   "b": "saint-petersburg.veliky-novgorod.1"
+  },
+  {
+   "a": "saint-petersburg.veliky-novgorod.1",
+   "b": "veliky-novgorod"
+  },
+  {
+   "a": "saint-petersburg",
+   "b": "saint-petersburg.vyborg.1"
+  },
+  {
+   "a": "saint-petersburg.vyborg.1",
+   "b": "saint-petersburg.vyborg.2"
+  },
+  {
+   "a": "saint-petersburg.vyborg.2",
+   "b": "vyborg"
+  },
+  {
+   "a": "shkoder",
+   "b": "shkoder.tirana.1"
+  },
+  {
+   "a": "shkoder.tirana.1",
+   "b": "tirana"
+  },
+  {
+   "a": "smolensk",
+   "b": "smolensk.vitebsk.1"
+  },
+  {
+   "a": "smolensk.vitebsk.1",
+   "b": "vitebsk"
+  },
+  {
+   "a": "split",
+   "b": "split.zadar.1"
+  },
+  {
+   "a": "split.zadar.1",
+   "b": "zadar"
+  },
+  {
+   "a": "veliky-novgorod",
+   "b": "veliky-novgorod.tver.1"
+  },
+  {
+   "a": "veliky-novgorod.tver.1",
+   "b": "veliky-novgorod.tver.2"
+  },
+  {
+   "a": "veliky-novgorod.tver.2",
+   "b": "veliky-novgorod.tver.3"
+  },
+  {
+   "a": "veliky-novgorod.tver.3",
+   "b": "tver"
+  },
+  {
+   "a": "zadar",
+   "b": "zadar.zagreb.1"
+  },
+  {
+   "a": "zadar.zagreb.1",
+   "b": "zadar.zagreb.2"
+  },
+  {
+   "a": "zadar.zagreb.2",
+   "b": "zagreb"
+  },
+  {
+   "a": "zadar.zagreb.2",
+   "b": "zadar.zagreb.2.banja-luka.1"
+  },
+  {
+   "a": "zadar.zagreb.2.banja-luka.1",
+   "b": "banja-luka"
+  },
+  {
+   "a": "zadar.zagreb.1",
+   "b": "zadar.zagreb.1.rijeka.1"
+  },
+  {
+   "a": "zadar.zagreb.1.rijeka.1",
+   "b": "zadar.zagreb.1.rijeka.2"
+  },
+  {
+   "a": "zadar.zagreb.1.rijeka.2",
+   "b": "rijeka"
+  },
+  {
+   "a": "belgrade.novi-sad.1",
+   "b": "belgrade.novi-sad.1.podgorica.1"
+  },
+  {
+   "a": "belgrade.novi-sad.1.podgorica.1",
+   "b": "belgrade.novi-sad.1.podgorica.2"
+  },
+  {
+   "a": "belgrade.novi-sad.1.podgorica.2",
+   "b": "belgrade.novi-sad.1.podgorica.3"
+  },
+  {
+   "a": "belgrade.novi-sad.1.podgorica.3",
+   "b": "belgrade.novi-sad.1.podgorica.4"
+  },
+  {
+   "a": "belgrade.novi-sad.1.podgorica.4",
+   "b": "podgorica"
+  },
+  {
+   "a": "cluj-napoca.sibiu.1",
+   "b": "cluj-napoca.sibiu.1.timisoara.1"
+  },
+  {
+   "a": "cluj-napoca.sibiu.1.timisoara.1",
+   "b": "cluj-napoca.sibiu.1.timisoara.2"
+  },
+  {
+   "a": "cluj-napoca.sibiu.1.timisoara.2",
+   "b": "timisoara"
+  },
+  {
+   "a": "hrodna.minsk.3",
+   "b": "hrodna.minsk.3.brest.1"
+  },
+  {
+   "a": "hrodna.minsk.3.brest.1",
+   "b": "hrodna.minsk.3.brest.2"
+  },
+  {
+   "a": "hrodna.minsk.3.brest.2",
+   "b": "hrodna.minsk.3.brest.3"
+  },
+  {
+   "a": "hrodna.minsk.3.brest.3",
+   "b": "brest"
+  },
+  {
+   "a": "saint-petersburg.vyborg.1",
+   "b": "saint-petersburg.vyborg.1.petrozavodsk.1"
+  },
+  {
+   "a": "saint-petersburg.vyborg.1.petrozavodsk.1",
+   "b": "saint-petersburg.vyborg.1.petrozavodsk.2"
+  },
+  {
+   "a": "saint-petersburg.vyborg.1.petrozavodsk.2",
+   "b": "petrozavodsk"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.1",
+   "b": "chernivtsi.vinnytsia.1.lviv.1"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.1.lviv.1",
+   "b": "lviv"
+  },
+  {
+   "a": "kazanlak.plovdiv.1",
+   "b": "kazanlak.plovdiv.1.sofia.1"
+  },
+  {
+   "a": "kazanlak.plovdiv.1.sofia.1",
+   "b": "sofia"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.2",
+   "b": "chernivtsi.vinnytsia.2.lviv.1"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.2.lviv.1",
+   "b": "chernivtsi.vinnytsia.2.lviv.2"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.2.lviv.2",
+   "b": "chernivtsi.vinnytsia.2.lviv.3"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.2.lviv.3",
+   "b": "chernivtsi.vinnytsia.2.lviv.4"
+  },
+  {
+   "a": "chernivtsi.vinnytsia.2.lviv.4",
+   "b": "lviv"
+  },
+  {
+   "a": "brasov.bucharest.2",
+   "b": "brasov.bucharest.2.iasi.1"
+  },
+  {
+   "a": "brasov.bucharest.2.iasi.1",
+   "b": "brasov.bucharest.2.iasi.2"
+  },
+  {
+   "a": "brasov.bucharest.2.iasi.2",
+   "b": "brasov.bucharest.2.iasi.3"
+  },
+  {
+   "a": "brasov.bucharest.2.iasi.3",
+   "b": "iasi"
+  },
+  {
+   "a": "ruse.veliko-tarnovo.1",
+   "b": "ruse.veliko-tarnovo.1.varna.1"
+  },
+  {
+   "a": "ruse.veliko-tarnovo.1.varna.1",
+   "b": "ruse.veliko-tarnovo.1.varna.2"
+  },
+  {
+   "a": "ruse.veliko-tarnovo.1.varna.2",
+   "b": "varna"
+  },
+  {
+   "a": "smolensk.vitebsk.1",
+   "b": "smolensk.vitebsk.1.kaluga.1"
+  },
+  {
+   "a": "smolensk.vitebsk.1.kaluga.1",
+   "b": "smolensk.vitebsk.1.kaluga.2"
+  },
+  {
+   "a": "smolensk.vitebsk.1.kaluga.2",
+   "b": "smolensk.vitebsk.1.kaluga.3"
+  },
+  {
+   "a": "smolensk.vitebsk.1.kaluga.3",
+   "b": "kaluga"
+  },
+  {
+   "a": "kyiv.poltava.1",
+   "b": "kyiv.poltava.1.kryvyi-rih.1"
+  },
+  {
+   "a": "kyiv.poltava.1.kryvyi-rih.1",
+   "b": "kyiv.poltava.1.kryvyi-rih.2"
+  },
+  {
+   "a": "kyiv.poltava.1.kryvyi-rih.2",
+   "b": "kyiv.poltava.1.kryvyi-rih.3"
+  },
+  {
+   "a": "kyiv.poltava.1.kryvyi-rih.3",
+   "b": "kyiv.poltava.1.kryvyi-rih.4"
+  },
+  {
+   "a": "kyiv.poltava.1.kryvyi-rih.4",
+   "b": "kryvyi-rih"
+  }
+ ]
+}
