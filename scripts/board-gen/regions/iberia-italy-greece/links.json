@@ -1,0 +1,1636 @@
+[
+ {
+  "a": "rome",
+  "b": "vatican",
+  "km": 7,
+  "lines": [
+   "Galleria Gianicolo-Pamphili (Tirrenica)",
+   "Ponte San Paolo"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "bologna",
+  "b": "modena",
+  "km": 32,
+  "lines": [
+   "Bologna-Milano",
+   "Milano-Bologna"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "brescia",
+  "b": "cremona",
+  "km": 45,
+  "lines": [
+   "Brescia-Cremona",
+   "Olmeneta-Cremona"
+  ],
+  "suspect": [
+   "支線 100%"
+  ]
+ },
+ {
+  "a": "lisbon",
+  "b": "setubal",
+  "km": 47,
+  "lines": [
+   "Linha do Sul - Via Descendente",
+   "Linha do Sul"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "parma",
+  "b": "modena",
+  "km": 47,
+  "lines": [
+   "Bologna-Milano"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "milan",
+  "b": "bergamo",
+  "km": 48,
+  "lines": [
+   "Ferrovia Milano-Venezia",
+   "Ferrovia Milano-Venezia/Passante ferroviario di Milano (ramo Pioltello)",
+   "Passante ferroviario di Milano (ramo Pioltello)"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "trento",
+  "b": "bolzano",
+  "km": 49,
+  "lines": [
+   "Brennerbahn - Ferrovia del Brennero",
+   "Ferrovia del Brennero"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "parma",
+  "b": "cremona",
+  "km": 50,
+  "lines": [
+   "Ferrovia Piacenza-Cremona"
+  ],
+  "suspect": [
+   "支線 62%"
+  ]
+ },
+ {
+  "a": "porto",
+  "b": "braga",
+  "km": 52,
+  "lines": [
+   "Linha do Minho - Via Descendente",
+   "Ramal de Braga - Via Descendente"
+  ],
+  "suspect": [
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "santiago-de-compostela",
+  "b": "a-coruna",
+  "km": 56,
+  "lines": [
+   "Eixo Atlántico",
+   "Eixo Atlántico - Túnel Pena Longa",
+   "Eixo Atlántico - Túnel Monte de Uceira"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "verona",
+  "b": "brescia",
+  "km": 60,
+  "lines": [
+   "Milano-Venezia",
+   "Ferrovia Milano-Venezia",
+   "46"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "porto",
+  "b": "aveiro",
+  "km": 65,
+  "lines": [
+   "Linha do Norte - Via Ascendente",
+   "Linha do Minho - Via Descendente"
+  ],
+  "suspect": [
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "pisa",
+  "b": "la-spezia",
+  "km": 67,
+  "lines": [
+   "99",
+   "Ferrovia Genova-Pisa",
+   "Binario 2"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "valencia",
+  "b": "castellon",
+  "km": 68,
+  "lines": [
+   "FFCC València - Sant Vicenç de Calders"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "bergamo",
+  "b": "brescia",
+  "km": 70,
+  "lines": [
+   "Ferrovia Milano-Venezia",
+   "29"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "madrid",
+  "b": "toledo",
+  "km": 72,
+  "lines": [
+   "Línea de alta velocidad Madrid - Sevilla",
+   "Línea de La Sagra a Toledo"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "florence",
+  "b": "pisa",
+  "km": 73,
+  "lines": [],
+  "suspect": []
+ },
+ {
+  "a": "milan",
+  "b": "brescia",
+  "km": 76,
+  "lines": [
+   "Ferrovia Milano-Venezia",
+   "29",
+   "Ferrovia Milano-Venezia/Passante ferroviario di Milano (ramo Pioltello)"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "catania",
+  "b": "siracusa",
+  "km": 77,
+  "lines": [
+   "152",
+   "152/154",
+   "Ferrovia Catania - Caltagirone"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "milan",
+  "b": "cremona",
+  "km": 79,
+  "lines": [
+   "Ferrovia Milano-Bologna",
+   "Ferrovia Pavia-Cremona",
+   "Lodi - Cremona"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "genoa",
+  "b": "la-spezia",
+  "km": 80,
+  "lines": [
+   "Ferrovia Genova-Pisa",
+   "Galleria Biassa nuova",
+   "Galleria Guvano"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "barcelona",
+  "b": "tarragona",
+  "km": 81,
+  "lines": [
+   "FFCC Barcelona - Tarragona via Vilanova i la Geltrú",
+   "FFCC València - Sant Vicenç de Calders",
+   "Línia Barcelona-Vilanova-Valls"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "bologna",
+  "b": "florence",
+  "km": 85,
+  "lines": [
+   "Bologna-Firenze (alta velocità) Galleria Vaglia",
+   "Bologna-Firenze (alta velocità) Galleria Firenzuola",
+   "Bologna-Firenze (alta velocità) Galleria Pianoro"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "verona",
+  "b": "trento",
+  "km": 86,
+  "lines": [
+   "Ferrovia del Brennero"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "bergamo",
+  "b": "cremona",
+  "km": 86,
+  "lines": [
+   "Olmeneta-Cremona",
+   "Ferrovia Milano-Venezia",
+   "Ferrovia Treviglio-Cremona"
+  ],
+  "suspect": [
+   "支線 72%"
+  ]
+ },
+ {
+  "a": "santiago-de-compostela",
+  "b": "vigo",
+  "km": 87,
+  "lines": [
+   "Eje Atlántico de Alta Velocidad Vigo - A Coruña",
+   "824",
+   "810"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "lecce",
+  "b": "taranto",
+  "km": 92,
+  "lines": [
+   "Ferrovia Martina Franca – Lecce",
+   "Ferrovia Taranto – Brindisi"
+  ],
+  "suspect": [
+   "支線 100%",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "verona",
+  "b": "modena",
+  "km": 93,
+  "lines": [
+   "48",
+   "Modena - Verona",
+   "Modena - Mantova"
+  ],
+  "suspect": [
+   "支線 98%"
+  ]
+ },
+ {
+  "a": "seville",
+  "b": "jerez",
+  "km": 97,
+  "lines": [
+   "FFCC Alcázar de San Juan-Cádiz"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "bari",
+  "b": "taranto",
+  "km": 100,
+  "lines": [
+   "Ferrovia Bari – Taranto",
+   "Ferrovia Bari-Taranto"
+  ],
+  "suspect": [
+   "支線 100%",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "evora",
+  "b": "setubal",
+  "km": 110,
+  "lines": [
+   "Linha do Alentejo",
+   "Linha de Évora",
+   "Linha do Alentejo - Via Descendente"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "bologna",
+  "b": "verona",
+  "km": 110,
+  "lines": [
+   "Bologna-Verona",
+   "43",
+   "Ferrovia Bologna - Verona"
+  ],
+  "suspect": [
+   "モデナ経由でも 1.17倍"
+  ]
+ },
+ {
+  "a": "parma",
+  "b": "la-spezia",
+  "km": 111,
+  "lines": [
+   "Ferrovia Pontremolese",
+   "Ferrovia Parma - La Spezia"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "salamanca",
+  "b": "valladolid",
+  "km": 116,
+  "lines": [
+   "Línea Medina del Campo-Vilar Formoso",
+   "Línea Madrid-Hendaya"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "venice",
+  "b": "verona",
+  "km": 116,
+  "lines": [
+   "53",
+   "linea storica",
+   "46"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "valladolid",
+  "b": "burgos",
+  "km": 117,
+  "lines": [
+   "Línea de Alta Velocidad Madrid–Valladolid-Burgos",
+   "Línea de Alta Velocidad Valladolid-Venta de Baños"
+  ],
+  "suspect": [
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "milan",
+  "b": "parma",
+  "km": 119,
+  "lines": [
+   "Ferrovia Milano-Bologna AV/AC",
+   "Passante ferroviario di Milano (ramo Rogoredo)",
+   "Ferrovia Milano-Genova"
+  ],
+  "suspect": [
+   "クレモナ経由でも 1.12倍"
+  ]
+ },
+ {
+  "a": "seville",
+  "b": "cordoba",
+  "km": 123,
+  "lines": [
+   "Línea de alta velocidad Madrid - Sevilla"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "palermo",
+  "b": "agrigento",
+  "km": 129,
+  "lines": [
+   "156",
+   "153;156;157",
+   "156;157"
+  ],
+  "suspect": [
+   "支線 69%"
+  ]
+ },
+ {
+  "a": "san-sebastian",
+  "b": "pamplona",
+  "km": 132,
+  "lines": [
+   "Madril-Hendaia trenbidea",
+   "Altsasu-Castejón de Ebro trenbidea"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "lisbon",
+  "b": "evora",
+  "km": 135,
+  "lines": [
+   "Linha do Alentejo",
+   "Linha do Sul - Via Descendente",
+   "Linha de Évora"
+  ],
+  "suspect": [
+   "セトゥーバル経由でも 1.19倍"
+  ]
+ },
+ {
+  "a": "milan",
+  "b": "turin",
+  "km": 137,
+  "lines": [
+   "Torino-Milano AV/AC",
+   "Ferrovia Torino-Milano AV/AC",
+   "Ferrovia Torino-Milano"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "milan",
+  "b": "genoa",
+  "km": 138,
+  "lines": [
+   "Ferrovia Milano-Genova",
+   "Ferrovia Torino-Genova",
+   "Ferrovia Succursale dei Giovi"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "ancona",
+  "b": "pescara",
+  "km": 141,
+  "lines": [
+   "Ferrovia Adriatica"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "bari",
+  "b": "lecce",
+  "km": 144,
+  "lines": [
+   "Ferrovia Adriatica"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "vigo",
+  "b": "braga",
+  "km": 144,
+  "lines": [
+   "Linha do Minho",
+   "810",
+   "Ramal de Braga - Via Ascendente"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "burgos",
+  "b": "logrono",
+  "km": 147,
+  "lines": [
+   "Línea Madrid-Hendaya",
+   "Línea Bilbao-Casetas",
+   "Línea de Alta Velocidad Madrid–Valladolid-Burgos"
+  ],
+  "suspect": [
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "venice",
+  "b": "trieste",
+  "km": 148,
+  "lines": [
+   "52",
+   "63",
+   "63;64"
+  ],
+  "suspect": []
+ },
+ {
+  "a": "merida",
+  "b": "evora",
+  "km": 151,
+  "lines": [
+   "Linha de Évora",
+   "Línea de Alta Velocidad Plasencia-Badajoz",
+   "Línea Ciudad Real-Badajoz"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "venice",
+  "b": "bologna",
+  "km": 154,
+  "lines": [
+   "58",
+   "Bologna-Ferrara",
+   "linea storica"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "palermo",
+  "b": "marsala",
+  "km": 154,
+  "lines": [
+   "Ferrovia Trapani - Palermo (via Castelvetrano)",
+   "Ferrovia Trapani - Palermo"
+  ],
+  "suspect": [
+   "支線 84%",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "turin",
+  "b": "genoa",
+  "km": 156,
+  "lines": [
+   "Ferrovia Torino-Genova",
+   "Ferrovia Succursale dei Giovi",
+   "Ferrovia succursale dei Giovi"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "malaga",
+  "b": "granada",
+  "km": 162,
+  "lines": [
+   "Línea de alta velocidad Antequera-Granada",
+   "Línea de alta velocidad Córdoba - Málaga"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "bilbao",
+  "b": "logrono",
+  "km": 165,
+  "lines": [
+   "Bilbo-Casetas trenbidea",
+   "Línea Bilbao-Casetas",
+   "Línea Madrid-Hendaya"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "malaga",
+  "b": "cordoba",
+  "km": 165,
+  "lines": [
+   "Línea de alta velocidad Córdoba - Málaga",
+   "Línea de alta velocidad Madrid - Sevilla"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "zaragoza",
+  "b": "pamplona",
+  "km": 168,
+  "lines": [
+   "Línea Bilbao-Casetas",
+   "Altsasu-Castejón de Ebro trenbidea",
+   "Línea Madrid-Barcelona"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "vigo",
+  "b": "porto",
+  "km": 171,
+  "lines": [
+   "Linha do Minho",
+   "Linha do Minho - Via Ascendente",
+   "810"
+  ],
+  "suspect": [
+   "ブラガ経由でも 1.17倍",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "florence",
+  "b": "siena",
+  "km": 178,
+  "lines": [
+   "Siena-Chiusi",
+   "Ferrovia Direttissima Firenze-Roma",
+   "Ferrovia Firenze Roma (Direttissima)"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "castellon",
+  "b": "tarragona",
+  "km": 181,
+  "lines": [
+   "FFCC València - Sant Vicenç de Calders",
+   "Línia Zaragoza-Tarragona-Sant Vicenç de Calders",
+   "FFCC Barcelona-Saragossa via Caspe"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "valladolid",
+  "km": 182,
+  "lines": [
+   "Línea de Alta Velocidad Madrid-Segovia–Valladolid-Burgos",
+   "Línea de Alta Velocidad Madrid-Valencia",
+   "Línea de Alta Velocidad Madrid-Segovia-Valladolid-Burgos"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "catania",
+  "b": "agrigento",
+  "km": 184,
+  "lines": [
+   "155",
+   "Ferrovia Xirbi - Gela - Siracusa",
+   "155;156"
+  ],
+  "suspect": [
+   "支線 78%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "bilbao",
+  "b": "burgos",
+  "km": 185,
+  "lines": [
+   "Bilbo-Casetas trenbidea",
+   "Línea Madrid-Hendaya",
+   "Línea Bilbao-Casetas"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "pamplona",
+  "b": "logrono",
+  "km": 190,
+  "lines": [
+   "Madril-Hendaia trenbidea",
+   "Línea Bilbao-Casetas",
+   "Altsasu-Castejón de Ebro trenbidea"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "bologna",
+  "b": "ancona",
+  "km": 199,
+  "lines": [
+   "Ferrovia Bologna – Ancona"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "valencia",
+  "b": "albacete",
+  "km": 201,
+  "lines": [
+   "Línea Madrid-Valencia",
+   "300 - Madrid Chamartín - València Estació del Nord",
+   "Xàtiva - La Encina"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "murcia",
+  "b": "albacete",
+  "km": 204,
+  "lines": [
+   "Línea de alta velocidad Madrid-Levante",
+   "Línea de Alta Velocidad Madrid - Alacant-Terminal/Murcia",
+   "Línea Chinchilla-Cartagena"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "rome",
+  "b": "naples",
+  "km": 208,
+  "lines": [
+   "Ferrovia Roma – Formia – Napoli",
+   "Ferrovia Aversa-Napoli (Roma-Formia-Napoli)"
+  ],
+  "suspect": [
+   "バチカンをかすめる",
+   "150km超"
+  ]
+ },
+ {
+  "a": "burgos",
+  "b": "pamplona",
+  "km": 211,
+  "lines": [
+   "Línea Madrid-Hendaya",
+   "Madril-Hendaia trenbidea",
+   "Altsasu-Castejón de Ebro trenbidea"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "seville",
+  "b": "malaga",
+  "km": 215,
+  "lines": [
+   "FFCC Bifurcación Utrera - Fuenta de Piedra",
+   "FFCC Córdoba - Málaga",
+   "FFCC Alcázar de San Juan-Cádiz"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "santiago-de-compostela",
+  "b": "braga",
+  "km": 215,
+  "lines": [
+   "Linha do Minho",
+   "Eje Atlántico de Alta Velocidad Vigo - A Coruña",
+   "810"
+  ],
+  "suspect": [
+   "ビーゴ経由でも 1.10倍",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "san-sebastian",
+  "b": "logrono",
+  "km": 223,
+  "lines": [
+   "Madril-Hendaia trenbidea",
+   "Línea Bilbao-Casetas",
+   "Línea Madrid-Hendaya"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "rome",
+  "b": "siena",
+  "km": 225,
+  "lines": [
+   "Ferrovia Direttissima Firenze-Roma",
+   "Siena-Chiusi",
+   "Ferrovia Firenze Roma"
+  ],
+  "suspect": [
+   "バチカン経由でも 1.16倍",
+   "バチカンをかすめる",
+   "150km超"
+  ]
+ },
+ {
+  "a": "bilbao",
+  "b": "pamplona",
+  "km": 227,
+  "lines": [
+   "Bilbo-Casetas trenbidea",
+   "Madril-Hendaia trenbidea",
+   "Altsasu-Castejón de Ebro trenbidea"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "granada",
+  "b": "cordoba",
+  "km": 228,
+  "lines": [
+   "Línea de alta velocidad Córdoba - Málaga",
+   "Línea de alta velocidad Antequera-Granada",
+   "Línea de alta velocidad Madrid - Sevilla"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "salamanca",
+  "km": 231,
+  "lines": [
+   "Línea de Alta Velocidad Madrid-Segovia–Valladolid-Burgos",
+   "Línea Medina del Campo-Vilar Formoso",
+   "Línea de Alta Velocidad Olmedo-Zamora-Santiago de Compostela"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "zaragoza",
+  "b": "tarragona",
+  "km": 232,
+  "lines": [
+   "Línea de alta velocidad Madrid-Zaragoza-Barcelona-Frontera francesa",
+   "Línia d'alta velocitat Madrid - Zaragoza - Barcelona - Frontera francesa",
+   "Línia d'alta velocitat canviador de la Boella - Camp de Tarragona"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "rome",
+  "b": "pescara",
+  "km": 232,
+  "lines": [
+   "Ferrovia Roma – Sulmona – Pescara"
+  ],
+  "suspect": [
+   "バチカン経由でも 1.15倍",
+   "バチカンをかすめる",
+   "支線 100%",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "seville",
+  "b": "merida",
+  "km": 233,
+  "lines": [
+   "FFCC Mérida-Los Rosales",
+   "FFCC Alcázar de San Juan-Cádiz"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "palermo",
+  "b": "catania",
+  "km": 234,
+  "lines": [
+   "155",
+   "157",
+   "153;156;157"
+  ],
+  "suspect": [
+   "支線 65%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "burgos",
+  "b": "san-sebastian",
+  "km": 244,
+  "lines": [
+   "Madril-Hendaia trenbidea",
+   "Línea Madrid-Hendaya",
+   "Línea de Alta Velocidad Madrid–Valladolid-Burgos"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "florence",
+  "b": "rome",
+  "km": 252,
+  "lines": [
+   "Ferrovia Direttissima Firenze-Roma",
+   "Ferrovia Firenze Roma (Direttissima)",
+   "Ferrovia Firenze Roma"
+  ],
+  "suspect": [
+   "バチカン経由でも 1.15倍",
+   "バチカンをかすめる",
+   "150km超"
+  ]
+ },
+ {
+  "a": "valladolid",
+  "b": "oviedo",
+  "km": 260,
+  "lines": [
+   "Línea de Alta Velocidad Venta de Baños-León",
+   "Línea de Alta Velocidad La Robla - Pola de Lena",
+   "Línea de Alta Velocidad Madrid–Valladolid-Burgos"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "bilbao",
+  "b": "san-sebastian",
+  "km": 260,
+  "lines": [
+   "Madril-Hendaia trenbidea",
+   "Bilbo-Casetas trenbidea",
+   "Línea Madrid-Hendaya"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "valladolid",
+  "b": "santander",
+  "km": 262,
+  "lines": [
+   "L160",
+   "Ferrocarril Madrid - Santander",
+   "Línea de Alta Velocidad Madrid–Valladolid-Burgos"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "faro",
+  "b": "setubal",
+  "km": 263,
+  "lines": [
+   "Linha do Sul",
+   "Linha do Algarve",
+   "Variante de Alcácer"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "malaga",
+  "b": "jerez",
+  "km": 263,
+  "lines": [
+   "FFCC Bifurcación Utrera - Fuenta de Piedra",
+   "FFCC Alcázar de San Juan-Cádiz",
+   "FFCC Córdoba - Málaga"
+  ],
+  "suspect": [
+   "セビリア経由でも 1.20倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "lisbon",
+  "b": "aveiro",
+  "km": 267,
+  "lines": [
+   "Linha do Norte - Via Ascendente",
+   "Linha do Norte - Via Ascendente Lenta",
+   "Linha de Cintura - Via Ascendente"
+  ],
+  "suspect": [
+   "コインブラをかすめる",
+   "150km超",
+   "半径5kmでは出ない"
+  ]
+ },
+ {
+  "a": "cagliari",
+  "b": "olbia",
+  "km": 271,
+  "lines": [
+   "Ferrovia Cagliari – Golfo Aranci"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "rome",
+  "b": "ancona",
+  "km": 273,
+  "lines": [
+   "Ferrovia Orte – Falconara",
+   "Ferrovia Direttissima Firenze-Roma",
+   "Ferrovia Bologna – Ancona"
+  ],
+  "suspect": [
+   "バチカン経由でも 1.13倍",
+   "バチカンをかすめる",
+   "150km超"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "albacete",
+  "km": 273,
+  "lines": [
+   "Línea Madrid-Valencia",
+   "Madrid-Cádiz, Madrid-Alicante",
+   "FFCC Alcázar de San Juan-Cádiz"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "thessaloniki",
+  "b": "kalambaka",
+  "km": 283,
+  "lines": [
+   "Πειραιά - Αθηνών - Θεσσαλονίκης",
+   "Παλαιοφαρσάλου - Καλαμπάκας",
+   "Σήραγγα Τεμπών"
+  ],
+  "suspect": [
+   "リトホロをかすめる",
+   "150km超",
+   "半径5kmでは出ない"
+  ]
+ },
+ {
+  "a": "pescara",
+  "b": "bari",
+  "km": 288,
+  "lines": [
+   "Ferrovia Adriatica"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "cordoba",
+  "b": "merida",
+  "km": 294,
+  "lines": [
+   "FFCC Mérida-Los Rosales",
+   "FFCC Alcázar de San Juan-Cádiz"
+  ],
+  "suspect": [
+   "セビリア経由でも 1.23倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "lisbon",
+  "b": "covilha",
+  "km": 294,
+  "lines": [
+   "Linha da Beira Baixa",
+   "Linha do Norte - Via Descendente",
+   "Linha do Norte - Via Descendente Lenta"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "naples",
+  "b": "bari",
+  "km": 300,
+  "lines": [
+   "Ferrovia Foggia – Napoli",
+   "Ferrovia Adriatica",
+   "Variante Napoli-Cancello (Napoli-Bari AV/AC)"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "burgos",
+  "b": "oviedo",
+  "km": 302,
+  "lines": [
+   "Línea de Alta Velocidad Venta de Baños-León",
+   "Línea de Alta Velocidad Madrid–Valladolid-Burgos",
+   "Línea de Alta Velocidad La Robla - Pola de Lena"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "burgos",
+  "b": "santander",
+  "km": 302,
+  "lines": [
+   "L160",
+   "Ferrocarril Madrid - Santander",
+   "Línea Madrid-Hendaya"
+  ],
+  "suspect": [
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "zaragoza",
+  "km": 304,
+  "lines": [
+   "Línea de alta velocidad Madrid-Zaragoza-Barcelona-Frontera francesa",
+   "Línea Bifurcación Canal Imperial-Bifurcación Moncasi"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "cordoba",
+  "b": "toledo",
+  "km": 307,
+  "lines": [
+   "Línea de alta velocidad Madrid - Sevilla",
+   "Línea de La Sagra a Toledo",
+   "LAV"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "naples",
+  "b": "taranto",
+  "km": 309,
+  "lines": [
+   "Ferrovia Battipaglia – Potenza – Metaponto",
+   "Ferrovia Jonica",
+   "Ferrovia Napoli – Salerno"
+  ],
+  "suspect": [
+   "支線 78%",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "faro",
+  "b": "evora",
+  "km": 325,
+  "lines": [
+   "Linha do Sul",
+   "Linha do Alentejo",
+   "Linha do Algarve"
+  ],
+  "suspect": [
+   "セトゥーバル経由でも 1.16倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "naples",
+  "b": "pescara",
+  "km": 335,
+  "lines": [
+   "Ferrovia Termoli – Campobasso",
+   "Ferrovia Benevento – Campobasso",
+   "Ferrovia Adriatica"
+  ],
+  "suspect": [
+   "支線 51%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "cordoba",
+  "km": 339,
+  "lines": [
+   "Línea de alta velocidad Madrid - Sevilla",
+   "LAV",
+   "Línea de alta velocidad Córdoba - Málaga"
+  ],
+  "suspect": [
+   "トレド経由でも 1.14倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "athens",
+  "b": "kalambaka",
+  "km": 350,
+  "lines": [
+   "Πειραιά - Αθηνών - Θεσσαλονίκης",
+   "Παλαιοφαρσάλου - Καλαμπάκας",
+   "Σήραγγα Καλλιδρόμου"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "salamanca",
+  "b": "aveiro",
+  "km": 354,
+  "lines": [
+   "Linha da Beira Alta",
+   "Línea Medina del Campo-Vilar Formoso",
+   "Linha do Norte - Via Descendente"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "aveiro",
+  "b": "covilha",
+  "km": 355,
+  "lines": [
+   "Linha da Beira Baixa",
+   "Linha do Norte - Via Descendente"
+  ],
+  "suspect": [
+   "コインブラをかすめる",
+   "150km超",
+   "半径5kmでは出ない"
+  ]
+ },
+ {
+  "a": "valencia",
+  "b": "zaragoza",
+  "km": 357,
+  "lines": [
+   "FFCC Sagunto - Bifurcación Teruel",
+   "FFCC Sagunt - Bifurcación Teruel",
+   "FFCC València - Sant Vicenç de Calders"
+  ],
+  "suspect": [
+   "カステリョン経由でも 1.23倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "merida",
+  "b": "covilha",
+  "km": 365,
+  "lines": [
+   "Linha da Beira Baixa",
+   "Linha do Leste",
+   "Línea de Alta Velocidad Plasencia-Badajoz"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "zaragoza",
+  "b": "castellon",
+  "km": 365,
+  "lines": [
+   "FFCC Sagunto - Bifurcación Teruel",
+   "FFCC Sagunt - Bifurcación Teruel",
+   "FFCC València - Sant Vicenç de Calders"
+  ],
+  "suspect": [
+   "タラゴナ経由でも 1.15倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "taranto",
+  "b": "reggio-calabria",
+  "km": 366,
+  "lines": [
+   "Ferrovia Tirrenica Meridionale",
+   "Ferrovia Jonica",
+   "Ferrovia Sibari – Cosenza"
+  ],
+  "suspect": [
+   "支線 55%",
+   "150km超",
+   "半径2kmでは出ない"
+  ]
+ },
+ {
+  "a": "siena",
+  "b": "ancona",
+  "km": 372,
+  "lines": [
+   "Ferrovia Orte – Falconara",
+   "Siena-Chiusi",
+   "Ferrovia Direttissima Firenze-Roma"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "evora",
+  "b": "covilha",
+  "km": 380,
+  "lines": [
+   "Linha da Beira Baixa",
+   "Linha do Leste",
+   "Linha de Évora"
+  ],
+  "suspect": [
+   "リスボン経由でも 1.14倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "valencia",
+  "km": 387,
+  "lines": [
+   "Línea de Alta Velocidad Madrid - Cuenca - Valencia",
+   "Línea de Alta Velocidad Madrid-Valencia",
+   "LAV Madrid - Cuenca - Valencia"
+  ],
+  "suspect": [
+   "トレド経由でも 1.23倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "merida",
+  "km": 394,
+  "lines": [
+   "Línea Madrid-Valencia de Alcántara",
+   "Línea de Alta Velocidad Plasencia-Badajoz",
+   "Línea Monfragüe-Bifurcación El Chaparral"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "merida",
+  "b": "aveiro",
+  "km": 395,
+  "lines": [
+   "Linha do Norte - Via Descendente",
+   "Linha do Leste",
+   "Línea de Alta Velocidad Plasencia-Badajoz"
+  ],
+  "suspect": [
+   "コインブラをかすめる",
+   "150km超",
+   "半径5kmでは出ない"
+  ]
+ },
+ {
+  "a": "valencia",
+  "b": "toledo",
+  "km": 400,
+  "lines": [
+   "Línea de Alta Velocidad Madrid - Cuenca - Valencia",
+   "Línea de La Sagra a Toledo",
+   "Línea de alta velocidad Madrid - Sevilla"
+  ],
+  "suspect": [
+   "マドリード経由でも 1.16倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "siena",
+  "b": "pescara",
+  "km": 417,
+  "lines": [
+   "Ferrovia Sulmona - Terni",
+   "Siena-Chiusi",
+   "Ferrovia Roma – Sulmona – Pescara"
+  ],
+  "suspect": [
+   "ローマ経由でも 1.11倍",
+   "支線 72%",
+   "150km超"
+  ]
+ },
+ {
+  "a": "cordoba",
+  "b": "albacete",
+  "km": 419,
+  "lines": [
+   "FFCC Alcázar de San Juan-Cádiz",
+   "Línea Madrid-Valencia",
+   "400"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "oviedo",
+  "b": "santander",
+  "km": 433,
+  "lines": [
+   "Línea Venta de Baños-Gijón",
+   "L160",
+   "Ferrocarril Madrid - Santander"
+  ],
+  "suspect": [
+   "バリャドリード経由でも 1.22倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "naples",
+  "b": "reggio-calabria",
+  "km": 436,
+  "lines": [
+   "Ferrovia Tirrenica Meridionale",
+   "Ferrovia Napoli – Salerno",
+   "Linea a Monte del Vesuvio"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "valladolid",
+  "b": "santiago-de-compostela",
+  "km": 441,
+  "lines": [
+   "Liña de Alta Velocidade Olmedo-Zamora-Santiago de Compostela",
+   "Línea de Alta Velocidad Olmedo-Zamora-Santiago de Compostela",
+   "Línea de Alta Velocidad Olmedo-Zamora-Galicia"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "salamanca",
+  "b": "santiago-de-compostela",
+  "km": 462,
+  "lines": [
+   "Liña de Alta Velocidade Olmedo-Zamora-Santiago de Compostela",
+   "Línea de Alta Velocidad Olmedo-Zamora-Santiago de Compostela",
+   "Línea de Alta Velocidad Olmedo-Zamora-Galicia"
+  ],
+  "suspect": [
+   "バリャドリード経由でも 1.22倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "santiago-de-compostela",
+  "b": "oviedo",
+  "km": 465,
+  "lines": [
+   "800",
+   "Línea León-A Coruña",
+   "Liña de Alta Velocidade Olmedo-Zamora-Santiago de Compostela"
+  ],
+  "suspect": [
+   "ア・コルーニャ経由でも 1.24倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "granada",
+  "b": "albacete",
+  "km": 467,
+  "lines": [
+   "FFCC Alcázar de San Juan-Cádiz",
+   "Línea Madrid-Valencia",
+   "FFCC Linares - Almería"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "athens",
+  "b": "thessaloniki",
+  "km": 479,
+  "lines": [
+   "Πειραιά - Αθηνών - Θεσσαλονίκης",
+   "Σήραγγα Καλλιδρόμου",
+   "Σήραγγα Όθρυς"
+  ],
+  "suspect": [
+   "リトホロをかすめる",
+   "150km超",
+   "半径5kmでは出ない"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "granada",
+  "km": 484,
+  "lines": [
+   "FFCC Alcázar de San Juan-Cádiz",
+   "Línea Madrid-Valencia",
+   "FFCC Linares - Almería"
+  ],
+  "suspect": [
+   "コルドバ経由でも 1.18倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "merida",
+  "b": "albacete",
+  "km": 514,
+  "lines": [
+   "Línea Ciudad Real-Badajoz",
+   "Línea Madrid-Valencia",
+   "400"
+  ],
+  "suspect": [
+   "150km超"
+  ]
+ },
+ {
+  "a": "salamanca",
+  "b": "lisbon",
+  "km": 547,
+  "lines": [
+   "Linha do Norte - Via Descendente",
+   "Linha da Beira Alta",
+   "Línea Medina del Campo-Vilar Formoso"
+  ],
+  "suspect": [
+   "アヴェイロ経由でも 1.14倍",
+   "コインブラをかすめる",
+   "150km超",
+   "半径5kmでは出ない"
+  ]
+ },
+ {
+  "a": "madrid",
+  "b": "santiago-de-compostela",
+  "km": 550,
+  "lines": [
+   "Liña de Alta Velocidade Olmedo-Zamora-Santiago de Compostela",
+   "Línea de Alta Velocidad Olmedo-Zamora-Santiago de Compostela",
+   "Línea de Alta Velocidad Madrid-Segovia–Valladolid-Burgos"
+  ],
+  "suspect": [
+   "バリャドリード経由でも 1.14倍",
+   "150km超"
+  ]
+ },
+ {
+  "a": "salamanca",
+  "b": "covilha",
+  "km": 635,
+  "lines": [
+   "Linha da Beira Alta",
+   "Linha da Beira Baixa",
+   "Linha do Norte - Via Descendente"
+  ],
+  "suspect": [
+   "アヴェイロ経由でも 1.12倍",
+   "コインブラをかすめる",
+   "150km超",
+   "半径5kmでは出ない"
+  ]
+ }
+]
