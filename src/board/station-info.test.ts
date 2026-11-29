@@ -12,7 +12,7 @@ function regionStations(region: string): WorkingStation[] {
 
 const bundledIds = new Set(loadBundledBoard().squares.map((s) => s.id));
 
-describe.each(['fr-benelux-british-isles', 'germany-alps-central'])('作業用の盤面の駅の解説: %s', (region) => {
+describe.each(['fr-benelux-british-isles', 'germany-alps-central', 'iberia-italy-greece'])('作業用の盤面の駅の解説: %s', (region) => {
   const stations = regionStations(region);
 
   it('どの駅にも、人口・一言の解説・歴史上の出来事がある', () => {
