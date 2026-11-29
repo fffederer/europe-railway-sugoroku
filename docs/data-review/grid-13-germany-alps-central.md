@@ -6,7 +6,7 @@
 - 照合: 下書きとは別の AI(4つのサブエージェントが18〜20駅ずつ担当)が、英語版 Wikipedia の記事を開いて照合した(2026-11-29)。人口は、記事の市(自治体)の人口と ±10% 以内かを見た。
 - 結果: 一致224件、一致しない7件(食い違い7件、出典が開けない0件)。7件のうち3件(klagenfurt・poprad・bamberg)は、照合のあとのコードレビューで見つかった
 
-一致しなかった7件は、照合した AI(またはレビュー)が出した直す案を、下書きにもう反映してある。人は下の表の「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。直す・消す場合は、データを直してからこの表に書く。
+一致しなかった7件は、照合した AI(またはレビュー)が出した直す案を下書きに反映し、人が7件とも確認した(2026-11-29)。
 
 ## 食い違い(7件)
 
@@ -14,13 +14,13 @@
 
 | 確認 | 駅 | 項目 | 記事の記述 | 反映した内容 |
 |---|---|---|---|---|
-| | ulm | 一言の解説 | Ulm Minster: "It is the second-tallest church building in the world, with a steeple measuring 161.53 metres" / "The church's height was surpassed on 30 October 2025 by the Sagrada Família in Barcelona" | 「教会の塔として世界で最も高い」を「高さ約162メートルで、教会の塔として世界で2番目に高い」に直した |
-| | friedrichshafen | 歴史上の出来事 | Zeppelin LZ 1: "the first successful experimental rigid airship" … "first flown from a floating hangar on Lake Constance" | 「最初の硬式飛行船」を「初めて飛行に成功した硬式飛行船LZ1」に直した |
-| | zilina | 歴史上の出来事 | Žilina: "the autonomy of Slovakia within Czechoslovakia was declared in Žilina"。「ジリナ協定」(Žilina Agreement)という名前は記事になく、その記事もない | 「(ジリナ協定)」を消した |
-| | bled | 歴史上の出来事 | Bled: "German King Henry II ceded ownership of the area in 1004 to Albuin, Bishop of Brixen."(皇帝になったのは1014年) | 「神聖ローマ皇帝」を「ドイツ王」に直し、司教の名前アルブインを足した |
-| | bamberg | 歴史上の出来事 | ハインリヒ2世が皇帝になったのは1014年(Bled の記事と同じ)。1007年はドイツ王(レビューで指摘) | 「皇帝ハインリヒ2世」を「ドイツ王ハインリヒ2世」に直した |
-| | klagenfurt | 歴史上の出来事 | Klagenfurt: 1518年に "ceded Klagenfurt to the Estates"。州都になったのがその年とは書かれていない("the duchy's new capital")(照合では一致としたが、手順では「記事に書かれていない」は食い違い) | 「、州都になった」を消した |
-| | poprad | 歴史上の出来事 | Spiš: ジギスムントが担保に出し、1412–1772年。Poprad: "From 1412 to 1770"(記事どうしで終わりの年が違う) | 「1772年まで」を「18世紀の後半まで」に直した |
+|✓| ulm | 一言の解説 | Ulm Minster: "It is the second-tallest church building in the world, with a steeple measuring 161.53 metres" / "The church's height was surpassed on 30 October 2025 by the Sagrada Família in Barcelona" | 「教会の塔として世界で最も高い」を「高さ約162メートルで、教会の塔として世界で2番目に高い」に直した |
+|✓| friedrichshafen | 歴史上の出来事 | Zeppelin LZ 1: "the first successful experimental rigid airship" … "first flown from a floating hangar on Lake Constance" | 「最初の硬式飛行船」を「初めて飛行に成功した硬式飛行船LZ1」に直した |
+|✓| zilina | 歴史上の出来事 | Žilina: "the autonomy of Slovakia within Czechoslovakia was declared in Žilina"。「ジリナ協定」(Žilina Agreement)という名前は記事になく、その記事もない | 「(ジリナ協定)」を消した |
+|✓| bled | 歴史上の出来事 | Bled: "German King Henry II ceded ownership of the area in 1004 to Albuin, Bishop of Brixen."(皇帝になったのは1014年) | 「神聖ローマ皇帝」を「ドイツ王」に直し、司教の名前アルブインを足した |
+|✓| bamberg | 歴史上の出来事 | ハインリヒ2世が皇帝になったのは1014年(Bled の記事と同じ)。1007年はドイツ王(レビューで指摘) | 「皇帝ハインリヒ2世」を「ドイツ王ハインリヒ2世」に直した |
+|✓| klagenfurt | 歴史上の出来事 | Klagenfurt: 1518年に "ceded Klagenfurt to the Estates"。州都になったのがその年とは書かれていない("the duchy's new capital")(照合では一致としたが、手順では「記事に書かれていない」は食い違い) | 「、州都になった」を消した |
+|✓| poprad | 歴史上の出来事 | Spiš: ジギスムントが担保に出し、1412–1772年。Poprad: "From 1412 to 1770"(記事どうしで終わりの年が違う) | 「1772年まで」を「18世紀の後半まで」に直した |
 
 ## 出典が開けない項目
 
