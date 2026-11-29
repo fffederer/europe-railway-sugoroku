@@ -51,6 +51,10 @@
 
 なし
 
+### 航路(0)
+
+なし
+
 ### つなげなかった線(0)
 
 なし
@@ -62,7 +66,7 @@
 ## 検証で見つかった問題(79)
 
 - unreachableSquare: minsk
-- unreachableSquare: brest
+- unreachableSquare: brest-by
 - unreachableSquare: vitebsk
 - unreachableSquare: gomel
 - unreachableSquare: hrodna
@@ -132,9 +136,9 @@
 - unreachableSquare: veliky-novgorod.tver.1
 - unreachableSquare: veliky-novgorod.tver.2
 - unreachableSquare: veliky-novgorod.tver.3
-- unreachableSquare: hrodna.minsk.3.brest.1
-- unreachableSquare: hrodna.minsk.3.brest.2
-- unreachableSquare: hrodna.minsk.3.brest.3
+- unreachableSquare: hrodna.minsk.3.brest-by.1
+- unreachableSquare: hrodna.minsk.3.brest-by.2
+- unreachableSquare: hrodna.minsk.3.brest-by.3
 - unreachableSquare: saint-petersburg.vyborg.1.petrozavodsk.1
 - unreachableSquare: saint-petersburg.vyborg.1.petrozavodsk.2
 - unreachableSquare: smolensk.vitebsk.1.kaluga.1

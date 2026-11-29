@@ -225,6 +225,116 @@ export function chooseSquares(
   return [...chosen].sort((a, b) => a - b).map((i) => path[i]!);
 }
 
+/**
+ * 航路の接続1本の長さ(格子)の上限。航路は特別な道なので、路線(MAX_GAP)より長くとってよい(設計ルール3章)。
+ */
+export const SEA_MAX_GAP = 5;
+
+/** 航路を探す範囲の、2駅を囲む四角からの余白(格子)。 */
+const SEA_SEARCH_MARGIN = 8;
+/** 航路の費用: 1格子進む・曲がる・陸の格子点を通る(狭い海峡や半島をかすめる所だけ、陸を通ってよい)。 */
+const SEA_STEP_COST = 10;
+const SEA_BEND_COST = 6;
+const SEA_LAND_COST = 60;
+
+/**
+ * 港の駅どうしをつなぐ航路の経路を、縦横に1格子ずつ進む格子点の並び(両端の駅を含む)で求める。
+ * 途中の格子点は、ほかのマスや経路がない所(isFree)だけを通る。海を通る経路を選び、陸は、海だけでは通れない所
+ * (狭い海峡など)でだけ通る。曲がる所の少ない経路を選ぶ。つなげなければ undefined。
+ */
+export function findSeaRoute(
+  from: GridPoint,
+  to: GridPoint,
+  isFree: (point: GridPoint) => boolean,
+  isLand: (point: GridPoint) => boolean,
+): GridPoint[] | undefined {
+  const west = Math.min(from.col, to.col) - SEA_SEARCH_MARGIN;
+  const east = Math.max(from.col, to.col) + SEA_SEARCH_MARGIN;
+  const north = Math.min(from.row, to.row) - SEA_SEARCH_MARGIN;
+  const south = Math.max(from.row, to.row) + SEA_SEARCH_MARGIN;
+  const width = east - west + 1;
+  const height = south - north + 1;
+  const stateOf = (col: number, row: number, dir: number) => ((row - north) * width + (col - west)) * (NO_DIRECTION + 1) + dir;
+  const total = width * height * (NO_DIRECTION + 1);
+  const cost = new Float64Array(total).fill(Infinity);
+  const previous = new Int32Array(total).fill(-1);
+  const heap = new MinHeap();
+  const start = stateOf(from.col, from.row, NO_DIRECTION);
+  cost[start] = 0;
+  heap.push(0, start);
+  let goal = -1;
+  while (heap.size > 0) {
+    const [c, state] = heap.pop();
+    if (c > cost[state]!) continue;
+    const dir = state % (NO_DIRECTION + 1);
+    const cell = Math.floor(state / (NO_DIRECTION + 1));
+    const col = (cell % width) + west;
+    const row = Math.floor(cell / width) + north;
+    if (col === to.col && row === to.row) {
+      goal = state;
+      break;
+    }
+    for (let d = 0; d < DIRECTIONS.length; d++) {
+      if (dir !== NO_DIRECTION && DIRECTIONS[dir]!.col === -DIRECTIONS[d]!.col && DIRECTIONS[dir]!.row === -DIRECTIONS[d]!.row) {
+        continue;
+      }
+      const next = { col: col + DIRECTIONS[d]!.col, row: row + DIRECTIONS[d]!.row };
+      if (next.col < west || next.col > east || next.row < north || next.row > south) continue;
+      const arrived = next.col === to.col && next.row === to.row;
+      if (!arrived && !isFree(next)) continue;
+      const nextCost =
+        c +
+        SEA_STEP_COST +
+        (dir !== NO_DIRECTION && dir !== d ? SEA_BEND_COST : 0) +
+        (!arrived && isLand(next) ? SEA_LAND_COST : 0);
+      const nextState = stateOf(next.col, next.row, d);
+      if (nextCost < cost[nextState]!) {
+        cost[nextState] = nextCost;
+        previous[nextState] = state;
+        heap.push(nextCost, nextState);
+      }
+    }
+  }
+  if (goal < 0) return undefined;
+  const path: GridPoint[] = [];
+  for (let state = goal; state >= 0; state = previous[state]!) {
+    const cell = Math.floor(state / (NO_DIRECTION + 1));
+    path.push({ col: (cell % width) + west, row: Math.floor(cell / width) + north });
+  }
+  return path.reverse();
+}
+
+/**
+ * 航路の経路の上に置くマスの格子点(駅から順に)。曲がる所には必ず置き、曲がる所と両端の間は、
+ * 接続1本が SEA_MAX_GAP 格子以内になる最も少ない数のマスを、なるべく等しい間隔で置く。
+ * 等しい間隔の位置が陸なら、隣の海の格子点にずらす(接続の長さの上限を守れるときだけ)。
+ */
+export function chooseSeaSquares(path: GridPoint[], isLand: (point: GridPoint) => boolean): GridPoint[] {
+  const stops = [0, ...[...bendIndexes(path)].sort((a, b) => a - b), path.length - 1];
+  const chosen: number[] = [];
+  for (let k = 1; k < stops.length; k++) {
+    const lo = stops[k - 1]!;
+    const hi = stops[k]!;
+    const parts = Math.ceil((hi - lo) / SEA_MAX_GAP);
+    let last = lo;
+    for (let j = 1; j < parts; j++) {
+      const ideal = lo + Math.round(((hi - lo) * j) / parts);
+      const nextIdeal = j + 1 < parts ? lo + Math.round(((hi - lo) * (j + 1)) / parts) : hi;
+      let index = ideal;
+      if (isLand(path[ideal]!)) {
+        const shifted = [ideal - 1, ideal + 1].find(
+          (i) => i > last && i < hi && !isLand(path[i]!) && i - last <= SEA_MAX_GAP && nextIdeal - i <= SEA_MAX_GAP,
+        );
+        if (shifted !== undefined) index = shifted;
+      }
+      chosen.push(index);
+      last = index;
+    }
+    if (hi !== path.length - 1) chosen.push(hi);
+  }
+  return chosen.map((i) => path[i]!);
+}
+
 /** 費用の小さい順に取り出す、二分ヒープ。 */
 class MinHeap {
   private keys: number[] = [];

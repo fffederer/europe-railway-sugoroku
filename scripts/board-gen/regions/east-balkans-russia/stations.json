@@ -52,7 +52,7 @@
  {"id":"chernihiv","nameKana":"チェルニーヒウ","nameEn":"Chernihiv","country":"UA","lat":51.4982,"lon":31.2893},
  {"id":"kryvyi-rih","nameKana":"クリヴィー・リフ","nameEn":"Kryvyi Rih","country":"UA","lat":47.9105,"lon":33.3918},
  {"id":"minsk","nameKana":"ミンスク","nameEn":"Minsk","country":"BY","lat":53.9006,"lon":27.559},
- {"id":"brest","nameKana":"ブレスト","nameEn":"Brest","country":"BY","lat":52.0976,"lon":23.7341},
+ {"id":"brest-by","nameKana":"ブレスト","nameEn":"Brest","country":"BY","lat":52.0976,"lon":23.7341},
  {"id":"vitebsk","nameKana":"ヴィテプスク","nameEn":"Vitebsk","country":"BY","lat":55.1904,"lon":30.2049},
  {"id":"gomel","nameKana":"ホメリ","nameEn":"Gomel","country":"BY","lat":52.4412,"lon":30.9878},
  {"id":"hrodna","nameKana":"フロドナ","nameEn":"Hrodna","country":"BY","lat":53.6694,"lon":23.8131},

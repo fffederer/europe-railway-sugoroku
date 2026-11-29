@@ -51,6 +51,7 @@ export function renderBoardSvg(data: WorkingBoardData, atlas: MapAtlas, title: s
     ['● カードマス', SQUARE_COLORS.card],
     ['紫の点と線: 駅の実際の位置と、置いた格子点へのずれ', '#7b3fa0'],
     ['赤の破線: つなげなかった線', '#d0402f'],
+    ['青の破線: 航路', '#1f5fa8'],
   ];
   const footer = legend.length * 18 + 12;
   const out: string[] = [];
@@ -83,10 +84,11 @@ export function renderBoardSvg(data: WorkingBoardData, atlas: MapAtlas, title: s
       `<line x1="${x(p.col)}" y1="${y(p.row)}" x2="${x(q.col)}" y2="${y(q.row)}" stroke="#d0402f" stroke-width="2" stroke-dasharray="6 5" stroke-opacity="0.8"/>`,
     );
   }
-  for (const { a, b } of data.links) {
+  for (const { a, b, sea } of data.links) {
     const p = at.get(a)!;
     const q = at.get(b)!;
-    out.push(`<line x1="${x(p.col)}" y1="${y(p.row)}" x2="${x(q.col)}" y2="${y(q.row)}" stroke="#333" stroke-width="5"/>`);
+    const style = sea ? 'stroke="#1f5fa8" stroke-width="4" stroke-dasharray="10 6"' : 'stroke="#333" stroke-width="5"';
+    out.push(`<line x1="${x(p.col)}" y1="${y(p.row)}" x2="${x(q.col)}" y2="${y(q.row)}" ${style}/>`);
   }
   // 駅の実際の位置と、置いた格子点のずれ
   for (const s of data.stations) {

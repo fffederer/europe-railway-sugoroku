@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { metricGraphOf, measureDesign } from '../../src/board/design-metrics';
 import { latLonOfGridPoint, validateGridBoard, type GridPoint } from '../../src/board/grid';
 import { loadWorkingBoard } from '../../src/board/working';
-import { generateBoard, type GenerateInput, type StationInput } from './generate';
+import { generateBoard, type GenerateInput, type ManualSpec, type StationInput } from './generate';
+import { gridDistance, MAX_GAP, SEA_MAX_GAP } from './route';
 
 const everywhereLand = () => true;
 
@@ -339,5 +340,257 @@ describe('手で書いた指定', () => {
       everywhereLand,
     );
     expect(report.manualIssues).toHaveLength(2);
+  });
+});
+
+describe('航路', () => {
+  /** 西の陸(列6まで)と東の陸(列16から)の間が海。 */
+  const twoShores = ({ col }: GridPoint) => col <= 6 || col >= 16;
+  const port = (s: StationInput): StationInput => ({ ...s, port: true });
+  const islands: GenerateInput = {
+    startStationId: 'a',
+    seed: 3,
+    stations: [station('a', 0, 0), station('b', 4, 0), station('d', 0, 4), port(station('e', 5, 4)), port(station('x', 18, 2)), station('y', 18, 6)],
+    links: [
+      { a: 'a', b: 'b' },
+      { a: 'a', b: 'd' },
+      { a: 'b', b: 'e' },
+      { a: 'd', b: 'e' },
+      { a: 'x', b: 'y' },
+    ],
+    manual: { seaRoutes: [['e', 'x']] },
+  };
+  const pointOf = (data: ReturnType<typeof generateBoard>['data'], id: string): GridPoint =>
+    [...data.stations, ...data.squares].find((s) => s.id === id)!;
+
+  it('港の駅どうしを、海を通る航路でつなぎ、航路の接続には sea を付ける', () => {
+    const { data, report } = generateBoard(islands, twoShores);
+    expect(report.unroutedLinks).toEqual([]);
+    expect(report.manualIssues).toEqual([]);
+    const board = loadWorkingBoard(data);
+    expect(validateGridBoard(board, twoShores)).toEqual([]);
+    const seaLinks = data.links.filter((l) => l.sea);
+    expect(seaLinks.length).toBeGreaterThanOrEqual(3);
+    // 航路の接続は、海の上のマスを通って e から x まで1本につながり、路線の接続には sea がない。
+    const seaSquares = new Set(seaLinks.flatMap((l) => [l.a, l.b]).filter((id) => id !== 'e' && id !== 'x'));
+    expect(seaSquares.size).toBe(seaLinks.length - 1);
+    for (const l of data.links.filter((l) => !l.sea)) expect(seaSquares.has(l.a) || seaSquares.has(l.b)).toBe(false);
+    expect(report.seaRoutes).toEqual([expect.objectContaining({ a: 'e', b: 'x', squares: seaSquares.size })]);
+  });
+
+  it('航路は特別な道なので、接続を通常より長くとってよい(SEA_MAX_GAP 格子まで)', () => {
+    const { data } = generateBoard(islands, twoShores);
+    const gaps = data.links.filter((l) => l.sea).map((l) => gridDistance(pointOf(data, l.a), pointOf(data, l.b)));
+    expect(Math.max(...gaps)).toBeGreaterThan(MAX_GAP);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(SEA_MAX_GAP);
+  });
+
+  it('航路のマスの数は、6マス以上の駅間の報告に入れない', () => {
+    const far: GenerateInput = {
+      ...islands,
+      stations: islands.stations.map((s) => (s.id === 'x' || s.id === 'y' ? station(s.id, 40, s.id === 'x' ? 2 : 6) : s)).map((s) =>
+        s.id === 'x' ? port(s) : s,
+      ),
+    };
+    const { report } = generateBoard(far, ({ col }) => col <= 6 || col >= 38);
+    expect(report.unroutedLinks).toEqual([]);
+    expect(report.seaRoutes[0]!.squares).toBeGreaterThanOrEqual(6);
+    expect(report.longLinks).toEqual([]);
+  });
+
+  it('手で書いた航路のマスの位置は、海にあっても報告せず、作り直しても残る', () => {
+    const manual = { seaRoutes: [['e', 'x']] as [string, string][], squares: { 'x|e': [[14, 2], [10, 2], [10, 4]] as [number, number][] } };
+    for (const seed of [1, 2]) {
+      const { data, report } = generateBoard({ ...islands, seed, manual }, twoShores);
+      expect(report.manualIssues).toEqual([]);
+      for (const [col, row] of [[10, 4], [10, 2], [14, 2]]) {
+        expect(data.squares.some((s) => s.col === col && s.row === row)).toBe(true);
+      }
+      expect(validateGridBoard(loadWorkingBoard(data), twoShores)).toEqual([]);
+    }
+  });
+
+  it('手で書いた航路のマスの接続が SEA_MAX_GAP 格子より長いときは、報告する', () => {
+    const manual = { seaRoutes: [['e', 'x']] as [string, string][], squares: { 'e|x': [[10, 4], [10, 2]] as [number, number][] } };
+    const { report } = generateBoard({ ...islands, manual }, twoShores);
+    expect(report.manualIssues.join('\n')).toMatch(/マスの位置: e\|x の接続 8 格子は、上限の 5 格子より長い/);
+  });
+
+  it('つなげない航路と、駅の一覧にない駅の航路は、報告する', () => {
+    // x の4方向を駅でふさぐと、航路を引けない。
+    const around: [string, number, number][] = [['n', 18, 1], ['s', 18, 3], ['w', 17, 2], ['o', 19, 2]];
+    const closed = generateBoard(
+      {
+        ...islands,
+        stations: [...islands.stations, ...around.map(([id, col, row]) => station(id, col, row))],
+        manual: { seaRoutes: [['e', 'x']], positions: Object.fromEntries(around.map(([id, col, row]) => [id, [col, row]])) },
+      },
+      twoShores,
+    );
+    expect(closed.report.unroutedLinks).toContainEqual({ a: 'e', b: 'x', reason: 'noRoute' });
+    expect(closed.report.seaRoutes).toEqual([]);
+    const unknown = generateBoard({ ...islands, manual: { seaRoutes: [['e', 'zzz']] } }, twoShores);
+    expect(unknown.report.manualIssues.join('\n')).toMatch(/航路: 駅 zzz/);
+  });
+});
+
+describe('航路の分岐', () => {
+  /** 西の陸(列6まで)と東の陸(列16から)の間が海。 */
+  const twoShores = ({ col }: GridPoint) => col <= 6 || col >= 16;
+  const port = (s: StationInput): StationInput => ({ ...s, port: true });
+  // e–x の航路のマスを手で (10,4)・(10,2)・(14,2) に置き、(10,4) のマスから東の岸の z へ分岐させる。
+  const input: GenerateInput = {
+    startStationId: 'a',
+    seed: 3,
+    stations: [station('a', 0, 0), port(station('e', 5, 4)), port(station('x', 18, 2)), port(station('z', 16, 8))],
+    links: [{ a: 'a', b: 'e' }],
+    manual: {
+      seaRoutes: [
+        ['e', 'x'],
+        [[10, 4], 'z'],
+      ],
+      squares: { 'e|x': [[10, 4], [10, 2], [14, 2]] },
+    },
+  };
+
+  it('航路の端に、ほかの航路の手で書いたマスを指定すると、そのマスから航路を分岐させる', () => {
+    const { data, report } = generateBoard(input, twoShores);
+    expect(report.unroutedLinks).toEqual([]);
+    expect(report.manualIssues).toEqual([]);
+    expect(validateGridBoard(loadWorkingBoard(data), twoShores)).toEqual([]);
+    const host = data.squares.find((s) => s.col === 10 && s.row === 4)!;
+    const hostLinks = data.links.filter((l) => l.a === host.id || l.b === host.id);
+    expect(hostLinks).toHaveLength(3);
+    expect(hostLinks.every((l) => l.sea)).toBe(true);
+    expect(report.seaRoutes.map((r) => [r.a, r.b])).toEqual([
+      ['e', 'x'],
+      ['(10, 4) のマス', 'z'],
+    ]);
+  });
+
+  it('分岐の端のマスが航路の手で書いたマスにないときは、報告してつながない', () => {
+    const manual = { ...input.manual!, seaRoutes: [['e', 'x'], [[11, 4], 'z']] as ManualSpec['seaRoutes'] };
+    const { data, report } = generateBoard({ ...input, manual }, twoShores);
+    expect(report.manualIssues.join('\n')).toMatch(/航路の分岐: \(11, 4\) に、航路の手で書いたマスがありません/);
+    expect(data.links.filter((l) => l.sea)).toHaveLength(4);
+  });
+});
+
+describe('土台の盤面', () => {
+  // 西の地域(a・b・d・e)を先に作り、それを土台にして、東の駅 x・y と、地域をまたぐ線・航路を足す。
+  const westInput: GenerateInput = {
+    startStationId: 'a',
+    seed: 5,
+    stations: [station('a', 0, 0), station('b', 4, 0), station('d', 0, 4), station('e', 5, 4)],
+    links: [
+      { a: 'a', b: 'b' },
+      { a: 'a', b: 'd' },
+      { a: 'b', b: 'e' },
+      { a: 'd', b: 'e' },
+    ],
+  };
+  const west = generateBoard(westInput, everywhereLand).data;
+  const whole: GenerateInput = {
+    startStationId: 'a',
+    seed: 9,
+    stations: [...westInput.stations, station('x', 9, 0), station('y', 9, 4)],
+    links: [
+      { a: 'b', b: 'x' },
+      { a: 'x', b: 'y' },
+      { a: 'e', b: 'y' },
+      { a: 'a', b: 'e' },
+    ],
+    base: west,
+  };
+
+  it('土台の駅・マス・接続は、位置も色もそのまま残り、足す線はそれと重ならない', () => {
+    const { data, report } = generateBoard(whole, everywhereLand);
+    expect(report.unroutedLinks).toEqual([]);
+    for (const s of west.stations) expect(data.stations).toContainEqual(expect.objectContaining({ id: s.id, col: s.col, row: s.row }));
+    for (const s of west.squares) expect(data.squares).toContainEqual(s);
+    for (const l of west.links) expect(data.links).toContainEqual(l);
+    expect(validateGridBoard(loadWorkingBoard(data), everywhereLand)).toEqual([]);
+    // 足すのは b–x・x–y・e–y の3本で、そのマスの数だけ駅以外のマスが増える。
+    expect(data.links.length - west.links.length).toBe(data.squares.length - west.squares.length + 3);
+  });
+
+  it('土台の経路をたどって最小の格子数で着ける線は、引かない', () => {
+    const { report } = generateBoard(whole, everywhereLand);
+    // a–e は、土台の a–b–e か a–d–e で縦横の距離ちょうど(9格子)で着ける。
+    expect(report.satisfiedLinks).toContainEqual({ a: 'a', b: 'e' });
+  });
+
+  it('駅の情報(港の印など)は入力の駅の一覧のものを使い、格子点は土台のものを使う', () => {
+    const marked = { ...whole, stations: whole.stations.map((s) => (s.id === 'a' ? { ...s, cardShop: true as const } : s)) };
+    const { data } = generateBoard(marked, everywhereLand);
+    const a = data.stations.find((s) => s.id === 'a')!;
+    expect(a.cardShop).toBe(true);
+    expect({ col: a.col, row: a.row }).toEqual(stationPoint(west, 'a'));
+  });
+});
+
+describe('土台の盤面のマスからの分岐', () => {
+  // 駅 s の4方向が、土台のマス(それぞれ行き止まり)でふさがれている。
+  const square = (id: string, col: number, row: number) => ({ id, kind: 'card' as const, col, row });
+  const base = {
+    startStationId: 's',
+    stations: [{ ...station('s', 5, 5), col: 5, row: 5 }],
+    squares: [square('n', 5, 4), square('e', 6, 5), square('w', 4, 5), square('south', 5, 6)],
+    links: ['n', 'e', 'w', 'south'].map((id) => ({ a: 's', b: id })),
+  };
+  const input: GenerateInput = {
+    startStationId: 's',
+    seed: 1,
+    stations: [station('s', 5, 5), station('t', 5, 11)],
+    links: [{ a: 's', b: 't' }],
+    base,
+  };
+
+  it('駅から引けない線は、土台の線の上の駅以外のマスから分岐させる', () => {
+    const { data, report } = generateBoard(input, everywhereLand);
+    expect(report.unroutedLinks).toEqual([]);
+    expect(report.branchedLinks).toEqual([expect.objectContaining({ a: 's', b: 't', at: { col: 5, row: 6 }, steps: 6 })]);
+    // 分岐のマスは土台のマスのままで、そこから t への線が出る。
+    expect(data.squares.filter((s) => s.col === 5 && s.row === 6)).toEqual([square('south', 5, 6)]);
+    expect(data.links.filter((l) => l.a === 'south' || l.b === 'south')).toHaveLength(2);
+    expect(validateGridBoard(loadWorkingBoard(data), everywhereLand)).toEqual([]);
+  });
+});
+
+describe('航路を引く順', () => {
+  // 列5に土台のマスの壁があり、通れるのは (5, 0) だけ。短い x–y を先に引いて (4, 0) を通ると、z–w が壁を抜けられない。
+  const wall = Array.from({ length: 25 }, (_, k) => k - 12)
+    .filter((row) => row !== 0)
+    .map((row) => ({ id: `wall${row}`, kind: 'card' as const, col: 5, row }));
+  const ports: [string, number, number][] = [
+    ['x', 4, 1],
+    ['y', 4, -1],
+    ['z', 0, 0],
+    ['w', 10, 0],
+  ];
+  const input: GenerateInput = {
+    startStationId: 'z',
+    seed: 1,
+    stations: ports.map(([id, col, row]) => ({ ...station(id, col, row), port: true as const })),
+    links: [],
+    manual: {
+      seaRoutes: [
+        ['x', 'y'],
+        ['z', 'w'],
+      ],
+    },
+    base: {
+      startStationId: 'z',
+      stations: ports.map(([id, col, row]) => ({ ...station(id, col, row), col, row })),
+      squares: wall,
+      links: [],
+    },
+  };
+
+  it('短い順に引いてつなげない航路があれば、引く順を変えて、つなげない航路が最も少ない結果を使う', () => {
+    const { data, report } = generateBoard(input, () => false);
+    expect(report.unroutedLinks).toEqual([]);
+    expect(report.seaRoutes.map((r) => `${r.a}|${r.b}`).sort()).toEqual(['w|z', 'x|y']);
+    expect(data.squares.filter((s) => s.col === 5 && s.row !== 0)).toHaveLength(wall.length);
   });
 });

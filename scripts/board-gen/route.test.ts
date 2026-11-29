@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPoint } from '../../src/board/grid';
-import { chooseSquares, findRoute, MAX_GAP, squareRange } from './route';
+import { chooseSeaSquares, chooseSquares, findRoute, findSeaRoute, MAX_GAP, SEA_MAX_GAP, squareRange } from './route';
 
 const everywhereLand = () => true;
 const free = () => true;
@@ -113,5 +113,31 @@ describe('経路の上のマス', () => {
   it('隣り合う駅の経路には、マスを置かない', () => {
     expect(squareRange(line([0, 0], [1, 0]), everywhereLand)).toEqual({ min: 0, max: 0 });
     expect(chooseSquares(line([0, 0], [1, 0]), everywhereLand, 0)).toEqual([]);
+  });
+});
+
+describe('航路の経路とマス', () => {
+  const straight = (n: number) => Array.from({ length: n + 1 }, (_, i) => p(i, 0));
+
+  it('接続1本が SEA_MAX_GAP 格子以内になる最も少ない数のマスを、等しい間隔で置く', () => {
+    const squares = chooseSeaSquares(straight(12), () => false);
+    expect(squares).toEqual(line([4, 0], [8, 0]));
+    expect(chooseSeaSquares(straight(SEA_MAX_GAP), () => false)).toEqual([]);
+  });
+
+  it('曲がる所には必ずマスを置き、等しい間隔の位置が陸なら隣の海にずらす', () => {
+    const path = [...straight(6), ...line([6, 1], [6, 2])];
+    expect(chooseSeaSquares(path, () => false)).toEqual(line([3, 0], [6, 0]));
+    expect(chooseSeaSquares(straight(12), (q) => q.col === 4)).toEqual(line([3, 0], [8, 0]));
+  });
+
+  it('海を通る経路を選び、陸は海だけで通れない所でだけ通る', () => {
+    // 列3〜5の行0〜1が陸の半島。海を回れば陸を通らずに着ける。
+    const peninsula = (q: GridPoint) => q.col >= 3 && q.col <= 5 && q.row >= -10 && q.row <= 1;
+    const path = findSeaRoute(p(0, 0), p(8, 0), free, peninsula)!;
+    expect(path.slice(1, -1).some(peninsula)).toBe(false);
+    // ほかのマスや経路のある所は通らず、囲まれていればつなげない。
+    const walled = (q: GridPoint) => !(q.col === 1 || q.col === -1 || q.row === 1 || q.row === -1) || q.col > 1 || q.col < -1 || q.row > 1 || q.row < -1;
+    expect(findSeaRoute(p(0, 0), p(8, 0), (q) => !(Math.abs(q.col) + Math.abs(q.row) === 1) && walled(q), () => false)).toBeUndefined();
   });
 });

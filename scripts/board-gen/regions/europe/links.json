@@ -1,0 +1,602 @@
+[
+ {
+  "a": "maastricht",
+  "b": "aachen",
+  "km": 40,
+  "from": "11"
+ },
+ {
+  "a": "luxembourg",
+  "b": "trier",
+  "km": 43,
+  "from": "11"
+ },
+ {
+  "a": "liege",
+  "b": "aachen",
+  "km": 43,
+  "from": "11"
+ },
+ {
+  "a": "bayonne",
+  "b": "san-sebastian",
+  "km": 47,
+  "from": "11"
+ },
+ {
+  "a": "metz",
+  "b": "saarbrucken",
+  "km": 72,
+  "from": "11"
+ },
+ {
+  "a": "lugano",
+  "b": "milan",
+  "km": 72,
+  "from": "11"
+ },
+ {
+  "a": "strasbourg",
+  "b": "karlsruhe",
+  "km": 73,
+  "from": "11"
+ },
+ {
+  "a": "bialystok",
+  "b": "hrodna",
+  "km": 75,
+  "from": "11"
+ },
+ {
+  "a": "besancon",
+  "b": "la-chaux-de-fonds",
+  "km": 78,
+  "from": "11"
+ },
+ {
+  "a": "strasbourg",
+  "b": "freiburg",
+  "km": 81,
+  "from": "11"
+ },
+ {
+  "a": "metz",
+  "b": "trier",
+  "km": 91,
+  "from": "11"
+ },
+ {
+  "a": "trieste",
+  "b": "rijeka",
+  "km": 98,
+  "from": "11"
+ },
+ {
+  "a": "maastricht",
+  "b": "dusseldorf",
+  "km": 102,
+  "from": "11"
+ },
+ {
+  "a": "eindhoven",
+  "b": "dusseldorf",
+  "km": 104,
+  "from": "11"
+ },
+ {
+  "a": "strasbourg",
+  "b": "saarbrucken",
+  "km": 109,
+  "from": "11"
+ },
+ {
+  "a": "eindhoven",
+  "b": "aachen",
+  "km": 112,
+  "from": "11"
+ },
+ {
+  "a": "innsbruck",
+  "b": "bolzano",
+  "km": 120,
+  "from": "11"
+ },
+ {
+  "a": "bled",
+  "b": "trieste",
+  "km": 130,
+  "from": "11"
+ },
+ {
+  "a": "arnhem",
+  "b": "dusseldorf",
+  "km": 131,
+  "from": "11"
+ },
+ {
+  "a": "ljubljana",
+  "b": "zagreb",
+  "km": 136,
+  "from": "11"
+ },
+ {
+  "a": "besancon",
+  "b": "lausanne",
+  "km": 150,
+  "from": "11"
+ },
+ {
+  "a": "olsztyn",
+  "b": "kaliningrad",
+  "km": 151,
+  "from": "11"
+ },
+ {
+  "a": "arnhem",
+  "b": "munster",
+  "km": 155,
+  "from": "11"
+ },
+ {
+  "a": "monaco",
+  "b": "genoa",
+  "km": 156,
+  "from": "11"
+ },
+ {
+  "a": "besancon",
+  "b": "basel",
+  "km": 160,
+  "from": "11"
+ },
+ {
+  "a": "maribor",
+  "b": "zagreb",
+  "km": 163,
+  "from": "11"
+ },
+ {
+  "a": "groningen",
+  "b": "bremen",
+  "km": 164,
+  "from": "11"
+ },
+ {
+  "a": "lyon",
+  "b": "geneva",
+  "km": 164,
+  "from": "11"
+ },
+ {
+  "a": "arnhem",
+  "b": "aachen",
+  "km": 164,
+  "from": "11"
+ },
+ {
+  "a": "grenoble",
+  "b": "geneva",
+  "km": 176,
+  "from": "11"
+ },
+ {
+  "a": "perpignan",
+  "b": "barcelona",
+  "km": 176,
+  "from": "11"
+ },
+ {
+  "a": "besancon",
+  "b": "freiburg",
+  "km": 181,
+  "from": "11"
+ },
+ {
+  "a": "dijon",
+  "b": "lausanne",
+  "km": 187,
+  "from": "11"
+ },
+ {
+  "a": "groningen",
+  "b": "munster",
+  "km": 204,
+  "from": "11"
+ },
+ {
+  "a": "bled",
+  "b": "rijeka",
+  "km": 206,
+  "from": "11"
+ },
+ {
+  "a": "kiel",
+  "b": "esbjerg",
+  "km": 230,
+  "from": "11"
+ },
+ {
+  "a": "kiel",
+  "b": "vejle",
+  "km": 234,
+  "from": "11"
+ },
+ {
+  "a": "klaipeda",
+  "b": "kaliningrad",
+  "km": 235,
+  "from": "11"
+ },
+ {
+  "a": "strasbourg",
+  "b": "friedrichshafen",
+  "km": 237,
+  "from": "11"
+ },
+ {
+  "a": "kaunas",
+  "b": "kaliningrad",
+  "km": 237,
+  "from": "11"
+ },
+ {
+  "a": "grenoble",
+  "b": "turin",
+  "km": 239,
+  "from": "11"
+ },
+ {
+  "a": "nancy",
+  "b": "basel",
+  "km": 255,
+  "from": "11"
+ },
+ {
+  "a": "bern",
+  "b": "milan",
+  "km": 258,
+  "from": "11"
+ },
+ {
+  "a": "kiel",
+  "b": "odense",
+  "km": 263,
+  "from": "11"
+ },
+ {
+  "a": "monaco",
+  "b": "turin",
+  "km": 264,
+  "from": "11"
+ },
+ {
+  "a": "kaunas",
+  "b": "hrodna",
+  "km": 277,
+  "from": "11"
+ },
+ {
+  "a": "bialystok",
+  "b": "kaunas",
+  "km": 280,
+  "from": "11"
+ },
+ {
+  "a": "arnhem",
+  "b": "bremen",
+  "km": 286,
+  "from": "11"
+ },
+ {
+  "a": "klagenfurt",
+  "b": "bolzano",
+  "km": 291,
+  "from": "11"
+ },
+ {
+  "a": "hamburg",
+  "b": "esbjerg",
+  "km": 291,
+  "from": "11"
+ },
+ {
+  "a": "siauliai",
+  "b": "kaliningrad",
+  "km": 300,
+  "from": "11"
+ },
+ {
+  "a": "lausanne",
+  "b": "milan",
+  "km": 302,
+  "from": "11"
+ },
+ {
+  "a": "bled",
+  "b": "bolzano",
+  "km": 303,
+  "from": "11"
+ },
+ {
+  "a": "lyon",
+  "b": "turin",
+  "km": 304,
+  "from": "11"
+ },
+ {
+  "a": "geneva",
+  "b": "turin",
+  "km": 312,
+  "from": "11"
+ },
+ {
+  "a": "arnhem",
+  "b": "hanover",
+  "km": 312,
+  "from": "11"
+ },
+ {
+  "a": "thessaloniki",
+  "b": "sofia",
+  "km": 346,
+  "from": "11"
+ },
+ {
+  "a": "besancon",
+  "b": "turin",
+  "km": 468,
+  "from": "11"
+ },
+ {
+  "a": "klaipeda",
+  "b": "hrodna",
+  "km": 496,
+  "from": "11"
+ },
+ {
+  "a": "bialystok",
+  "b": "klaipeda",
+  "km": 499,
+  "from": "11"
+ },
+ {
+  "a": "osijek",
+  "b": "pecs",
+  "km": 72,
+  "from": "10"
+ },
+ {
+  "a": "uzhhorod",
+  "b": "kosice",
+  "km": 120,
+  "from": "10"
+ },
+ {
+  "a": "pskov",
+  "b": "tartu",
+  "km": 130,
+  "from": "10"
+ },
+ {
+  "a": "uzhhorod",
+  "b": "debrecen",
+  "km": 136,
+  "from": "10"
+ },
+ {
+  "a": "lviv",
+  "b": "rzeszow",
+  "km": 178,
+  "from": "10"
+ },
+ {
+  "a": "minsk",
+  "b": "vilnius",
+  "km": 188,
+  "from": "10"
+ },
+ {
+  "a": "timisoara",
+  "b": "szeged",
+  "km": 190,
+  "from": "10"
+ },
+ {
+  "a": "kaliningrad",
+  "b": "gdansk",
+  "km": 190,
+  "from": "10"
+ },
+ {
+  "a": "saint-petersburg",
+  "b": "narva",
+  "km": 193,
+  "from": "10"
+ },
+ {
+  "a": "brest-by",
+  "b": "lublin",
+  "km": 200,
+  "from": "10"
+ },
+ {
+  "a": "brest-by",
+  "b": "warsaw",
+  "km": 212,
+  "from": "10"
+ },
+ {
+  "a": "lviv",
+  "b": "lublin",
+  "km": 257,
+  "from": "10"
+ },
+ {
+  "a": "belgrade",
+  "b": "szeged",
+  "km": 259,
+  "from": "10"
+ },
+ {
+  "a": "veliky-novgorod",
+  "b": "narva",
+  "km": 261,
+  "from": "10"
+ },
+ {
+  "a": "kaliningrad",
+  "b": "torun",
+  "km": 276,
+  "from": "10"
+ },
+ {
+  "a": "vyborg",
+  "b": "helsinki",
+  "km": 281,
+  "from": "10"
+ },
+ {
+  "a": "brest-by",
+  "b": "bialystok",
+  "km": 283,
+  "from": "10"
+ },
+ {
+  "a": "zagreb",
+  "b": "siofok",
+  "km": 287,
+  "from": "10"
+ },
+ {
+  "a": "cluj-napoca",
+  "b": "debrecen",
+  "km": 307,
+  "from": "10"
+ },
+ {
+  "a": "osijek",
+  "b": "maribor",
+  "km": 309,
+  "from": "10"
+ },
+ {
+  "a": "pskov",
+  "b": "narva",
+  "km": 335,
+  "from": "10"
+ },
+ {
+  "a": "vyborg",
+  "b": "tampere",
+  "km": 350,
+  "from": "10"
+ },
+ {
+  "a": "vyborg",
+  "b": "jyvaskyla",
+  "km": 380,
+  "from": "10"
+ },
+ {
+  "a": "brest-by",
+  "b": "vilnius",
+  "km": 418,
+  "from": "10"
+ },
+ {
+  "a": "brest-by",
+  "b": "krakow",
+  "km": 454,
+  "from": "10"
+ },
+ {
+  "a": "timisoara",
+  "b": "debrecen",
+  "km": 468,
+  "from": "10"
+ },
+ {
+  "a": "timisoara",
+  "b": "budapest",
+  "km": 500,
+  "from": "10"
+ },
+ {
+  "a": "suceava",
+  "b": "debrecen",
+  "km": 509,
+  "from": "10"
+ },
+ {
+  "a": "kaliningrad",
+  "b": "szczecin",
+  "km": 511,
+  "from": "10"
+ },
+ {
+  "a": "sibiu",
+  "b": "budapest",
+  "km": 527,
+  "from": "10"
+ },
+ {
+  "a": "brasov",
+  "b": "debrecen",
+  "km": 576,
+  "from": "10"
+ },
+ {
+  "a": "vinnytsia",
+  "b": "lublin",
+  "km": 582,
+  "from": "10"
+ },
+ {
+  "a": "tver",
+  "b": "narva",
+  "km": 587,
+  "from": "10"
+ },
+ {
+  "a": "kyiv",
+  "b": "lublin",
+  "km": 607,
+  "from": "10"
+ },
+ {
+  "a": "craiova",
+  "b": "debrecen",
+  "km": 610,
+  "from": "10"
+ },
+ {
+  "a": "craiova",
+  "b": "budapest",
+  "km": 641,
+  "from": "10"
+ },
+ {
+  "a": "vitebsk",
+  "b": "narva",
+  "km": 655,
+  "from": "10"
+ },
+ {
+  "a": "bregenz",
+  "b": "strasbourg",
+  "km": null,
+  "from": "11"
+ },
+ {
+  "a": "kuopio",
+  "b": "vyborg",
+  "km": null,
+  "from": "11"
+ },
+ {
+  "a": "joensuu",
+  "b": "vyborg",
+  "km": null,
+  "from": "11"
+ }
+]

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2808" height="6280" viewBox="0 -40 2808 6280" font-family="sans-serif">
-<rect x="0" y="-40" width="2808" height="6280" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="2808" height="6298" viewBox="0 -40 2808 6298" font-family="sans-serif">
+<rect x="0" y="-40" width="2808" height="6298" fill="#ffffff"/>
 <text x="10" y="-14" font-size="18" font-weight="bold">東欧・バルカン・ロシア欧州部・イスタンブール(乱数の種 3)</text>
 <rect x="0" y="0" width="2808" height="6120" fill="#cfe2ef"/>
 <g transform="scale(72) translate(-51.5 -3.5)">
@@ -957,4 +957,5 @@
 <text x="10" y="6194" font-size="13" fill="#e3b51c">● カードマス</text>
 <text x="10" y="6212" font-size="13" fill="#7b3fa0">紫の点と線: 駅の実際の位置と、置いた格子点へのずれ</text>
 <text x="10" y="6230" font-size="13" fill="#d0402f">赤の破線: つなげなかった線</text>
+<text x="10" y="6248" font-size="13" fill="#1f5fa8">青の破線: 航路</text>
 </svg>

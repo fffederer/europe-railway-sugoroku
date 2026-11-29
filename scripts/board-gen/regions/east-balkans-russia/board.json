@@ -532,7 +532,7 @@
    "row": 47
   },
   {
-   "id": "brest",
+   "id": "brest-by",
    "nameKana": "ブレスト",
    "nameEn": "Brest",
    "country": "BY",
@@ -1532,19 +1532,19 @@
    "row": 71
   },
   {
-   "id": "hrodna.minsk.3.brest.1",
+   "id": "hrodna.minsk.3.brest-by.1",
    "kind": "card",
    "col": 71,
    "row": 50
   },
   {
-   "id": "hrodna.minsk.3.brest.2",
+   "id": "hrodna.minsk.3.brest-by.2",
    "kind": "plus",
    "col": 71,
    "row": 53
   },
   {
-   "id": "hrodna.minsk.3.brest.3",
+   "id": "hrodna.minsk.3.brest-by.3",
    "kind": "plus",
    "col": 68,
    "row": 53
@@ -2513,19 +2513,19 @@
   },
   {
    "a": "hrodna.minsk.3",
-   "b": "hrodna.minsk.3.brest.1"
+   "b": "hrodna.minsk.3.brest-by.1"
   },
   {
-   "a": "hrodna.minsk.3.brest.1",
-   "b": "hrodna.minsk.3.brest.2"
+   "a": "hrodna.minsk.3.brest-by.1",
+   "b": "hrodna.minsk.3.brest-by.2"
   },
   {
-   "a": "hrodna.minsk.3.brest.2",
-   "b": "hrodna.minsk.3.brest.3"
+   "a": "hrodna.minsk.3.brest-by.2",
+   "b": "hrodna.minsk.3.brest-by.3"
   },
   {
-   "a": "hrodna.minsk.3.brest.3",
-   "b": "brest"
+   "a": "hrodna.minsk.3.brest-by.3",
+   "b": "brest-by"
   },
   {
    "a": "saint-petersburg.vyborg.1",
