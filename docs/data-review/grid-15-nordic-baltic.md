@@ -58,6 +58,17 @@
 - almhult(人口): 10,000 は記事の基本情報の欄(11,003、2020年)と一致。本文の 17,950(2024年)は自治体の数とみられる。
 - tromso(歴史上の出来事): Tromsø から飛び立ったことは Roald Amundsen の記事になく、Latham 47 の記事("On 18 June the aircraft left Tromsø")で確かめた。
 
+## 追加: トースハウン(課題11で盤面全体に足した駅)
+
+トースハウン(torshavn、フェロー諸島)は課題11で盤面全体に足した駅で、地域の課題12〜16のどれにも入っていなかった。管轄のデンマークを含むこの課題で解説を作り、下書きとは別の AI が照合した(2026-11-29)。3項目のうち一致2件、食い違い1件(出典が開けない0件)。直す案を下書きにもう反映してある。人は「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。
+
+| 確認 | 駅 | 項目 | 記事の記述 | 反映した内容 |
+|---|---|---|---|---|
+| | torshavn | 歴史上の出来事 | Tórshavn: "established their parliament on the Tinganes peninsula in AD 850"(825年説も紹介)/ Tinganes: "in 825" / Løgting: "the Løgting's foundation is not historically documented"。議会は "moved from Tinganes to the town square, Vaglið, in 1856" | 「岬で…開かれてきたとされる」を「半島で、フェロー諸島の議会(ティング)が開かれるようになったとされる」に直した(今も開かれているようには読めないようにした) |
+
+- 人口 23,000 は自治体(Tórshavn Municipality)の約 23,242(2024年)と一致。町だけなら 14,223。
+- 照合に使った記事: Tórshavn; Tinganes; Løgting; Tórshavn Municipality
+
 ## 照合に使った記事
 
 | 駅 | 記事 |

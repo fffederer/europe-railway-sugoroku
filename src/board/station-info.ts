@@ -2315,6 +2315,13 @@ const INFO: Record<SquareId, InfoDef> = {
     history: '1236年、ザウレの戦いで、ジェマイティア人とゼムガレ人がリヴォニア帯剣騎士団を破った。町の名はこの戦いの記録に初めて出てくる。',
   },
 
+  // 課題11で盤面全体に足した駅。デンマークの自治領なので、課題15で解説を作った。
+  torshavn: {
+    population: 23_000,
+    description: 'デンマークの自治領フェロー諸島の首都。ストレイモイ島の東岸にある港町。',
+    history: '9世紀ごろ、町のティンガネスの半島で、フェロー諸島の議会(ティング)が開かれるようになったとされる。',
+  },
+
   // 格子の盤面で足した駅: 東欧・バルカン・ロシア欧州部・イスタンブール(europe-map-grid 課題16)。
   // クイズは、クイズの作り直し(.scratch/quiz-rework/)で作る。照合の結果は docs/data-review/grid-16-east-balkans-russia.md。
   rijeka: {
