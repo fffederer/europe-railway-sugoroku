@@ -47,3 +47,4 @@
 - [24: イベリア半島・イタリア・ギリシャ・マルタ・キプロスと周辺の小国の駅](data-review/24-iberia-italy-greece.md)
 - [25: 北欧・バルト三国の駅](data-review/25-nordic-baltic.md)
 - [26: 東欧・バルカン・ロシア欧州部・イスタンブールの駅](data-review/26-east-balkans-russia.md)
+- [格子の盤面 12: フランス・ベネルクス・イギリス・アイルランド・アイスランドの新しい駅の解説](data-review/grid-12-france-benelux-british-isles.md)

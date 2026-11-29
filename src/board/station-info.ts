@@ -3,6 +3,7 @@ import { QUIZ_CHOICES, type Quiz, type QuizTopic, type SquareId, type StationInf
 /**
  * 同梱の駅の解説とクイズ。解説は、人口(おおまかな値)・一言の解説・歴史上の出来事を書く。
  * クイズは駅ごとに3問で、題材(首都、特産品・産業、名所、山脈・河川・海、歴史)は駅の中で重ねない。
+ * 格子の盤面で足した新しい駅は、クイズの作り直し(.scratch/quiz-rework/)まで解説だけを持つ。
  * 事実は英語版 Wikipedia などで確かめてから書く(出典はデータに持たない)。手順は docs/data-workflow.md。
  */
 
@@ -13,7 +14,8 @@ type InfoDef = {
   population: number;
   description: string;
   history: string;
-  quizzes: [QuizDef, QuizDef, QuizDef];
+  /** 格子の盤面で足した新しい駅は、クイズの作り直し(.scratch/quiz-rework/)まで出題しないので省く。 */
+  quizzes?: [QuizDef, QuizDef, QuizDef];
 };
 
 const INFO: Record<SquareId, InfoDef> = {
@@ -1060,6 +1062,364 @@ const INFO: Record<SquareId, InfoDef> = {
       ['nature', 'オデーサが面している海は?', '黒海', ['アゾフ海', 'カスピ海', 'バルト海']],
     ],
   },
+
+  // 格子の盤面で足した駅: フランス・ベネルクス・イギリス・アイルランド・アイスランド(europe-map-grid 課題12)。
+  // クイズは、クイズの作り直し(.scratch/quiz-rework/)で作る。照合の結果は docs/data-review/grid-12-france-benelux-british-isles.md。
+  nantes: {
+    population: 320_000,
+    description: 'フランス西部、ロワール川の河口近くにある港町。ブルターニュ公の城がある。',
+    history: '1598年、国王アンリ4世がこの町でナントの勅令を出し、プロテスタントに一定の信仰の自由を認めた。',
+  },
+  rennes: {
+    population: 220_000,
+    description: 'フランス北西部、ブルターニュ地方の中心の都市。',
+    history: '1720年の大火で、町の北部に並んでいた木組みの家の大部分が焼けた。',
+  },
+  brest: {
+    population: 140_000,
+    description: 'ブルターニュ半島の西の端にある、大西洋に面した軍港の町。',
+    history: '第二次世界大戦の1944年、ブレストの戦いで、町のほとんどが破壊された。',
+  },
+  'le-havre': {
+    population: 165_000,
+    description: 'セーヌ川の河口にある港町。戦後にオーギュスト・ペレの設計で建て直された中心部は、世界遺産。',
+    history: '1517年、国王フランソワ1世の命令で、港と町が築かれた。',
+  },
+  rouen: {
+    population: 115_000,
+    description: 'フランス北部、ノルマンディー地方の都市。セーヌ川に面している。',
+    history: '1431年、百年戦争でとらえられたジャンヌ・ダルクが、この町で火あぶりの刑にされた。',
+  },
+  caen: {
+    population: 108_000,
+    description: 'フランス北部、ノルマンディー地方の都市。ウィリアム征服王が城を築いた。',
+    history: '1944年、ノルマンディー上陸作戦のあとの戦いで、町の大部分が破壊された。',
+  },
+  calais: {
+    population: 67_000,
+    description: 'ドーヴァー海峡に面した港町。イギリスのドーヴァーとフェリーで結ばれている。',
+    history: '1347年、イングランド王エドワード3世に攻め落とされ、1558年までイングランドの領土だった。',
+  },
+  amiens: {
+    population: 134_000,
+    description: 'フランス北部、ソンム川に面した都市。ゴシック様式の大聖堂は世界遺産。',
+    history: '1802年、イギリスとフランスがこの町でアミアンの和約を結んだ。',
+  },
+  reims: {
+    population: 180_000,
+    description: 'フランス北東部、シャンパーニュ地方の北の端にある都市。シャンパン作りの中心地の1つ。',
+    history: '1429年、ジャンヌ・ダルクに付き添われたシャルル7世が、この町の大聖堂で戴冠式を行った。',
+  },
+  metz: {
+    population: 120_000,
+    description: 'フランス北東部、ロレーヌ地方の都市。モーゼル川に面している。',
+    history: '1871年、普仏戦争に敗れたフランスからドイツ帝国に割譲され、1918年にフランスに戻った。',
+  },
+  nancy: {
+    population: 105_000,
+    description: 'フランス北東部、ロレーヌ地方の都市。かつてのロレーヌ公国の都。',
+    history: '1750年代、ロレーヌ公スタニスワフ・レシチニスキの命令でスタニスラス広場が造られた。広場は1983年に世界遺産になった。',
+  },
+  dijon: {
+    population: 160_000,
+    description: 'フランス東部、ブルゴーニュ地方の中心の都市。マスタードで知られる。',
+    history: '14〜15世紀、ヴァロワ家のブルゴーニュ公国の都として栄えた。',
+  },
+  besancon: {
+    population: 120_000,
+    description: 'フランス東部の都市で、ドゥー川が町をほぼ丸く囲んでいる。時計作りで知られる。',
+    history: '17世紀の末にヴォーバンが築いた城塞は、2008年に世界遺産になった。',
+  },
+  grenoble: {
+    population: 157_000,
+    description: 'フランス南東部、アルプスの山々に囲まれた都市。',
+    history: '1968年、冬季オリンピックが開かれた。',
+  },
+  'clermont-ferrand': {
+    population: 147_000,
+    description: 'フランス中部、オーヴェルニュ地方の都市。タイヤ会社ミシュランの本社がある。',
+    history: '1095年、教皇ウルバヌス2世がこの町の教会会議で、第1回十字軍を呼びかけた。',
+  },
+  limoges: {
+    population: 130_000,
+    description: 'フランス中西部の都市。磁器(リモージュ焼)で知られる。',
+    history: '1760年代に近くで磁器の原料のカオリンが見つかり、磁器作りが盛んになった。',
+  },
+  tours: {
+    population: 137_000,
+    description: 'フランス中部、ロワール川に面した都市。ロワール渓谷の古城めぐりの拠点。',
+    history: '732年、近くのトゥール・ポワティエ間の戦いで、フランク王国の軍がウマイヤ朝の軍を破った。',
+  },
+  orleans: {
+    population: 117_000,
+    description: 'フランス中部、ロワール川に面した都市。',
+    history: '1429年、ジャンヌ・ダルクがイングランド軍の包囲を解き、「オルレアンの乙女」と呼ばれるようになった。',
+  },
+  'le-mans': {
+    population: 145_000,
+    description: 'フランス西部の都市。自動車レースのル・マン24時間レースで知られる。',
+    history: '1923年、ル・マン24時間レースが初めて開かれた。',
+  },
+  'la-rochelle': {
+    population: 78_000,
+    description: 'フランス西部、大西洋に面した港町。',
+    history: '1627〜1628年、プロテスタントの拠点だったこの町は、リシュリューが率いる国王の軍に包囲され、降伏した。',
+  },
+  bayonne: {
+    population: 52_000,
+    description: 'フランス南西部、バスク地方の都市。生ハムとチョコレートで知られる。',
+    history: '1451年、百年戦争の終わりに、フランス軍がイングランドから町を奪った。',
+  },
+  lourdes: {
+    population: 13_000,
+    description: 'フランス南西部、ピレネー山脈のふもとの町。カトリックの巡礼地として知られる。',
+    history: '1858年、少女ベルナデッタが町の洞窟で聖母マリアを見たと語り、巡礼地になった。',
+  },
+  carcassonne: {
+    population: 46_000,
+    description: 'フランス南部の都市。城壁に囲まれた中世の城塞都市(シテ)で知られる。',
+    history: '19世紀に建築家ヴィオレ・ル・デュクが城塞を修復した。城塞都市は1997年に世界遺産になった。',
+  },
+  perpignan: {
+    population: 120_000,
+    description: 'フランス南部、スペインとの国境に近い都市。カタルーニャの文化が残る。',
+    history: '1659年のピレネー条約で、スペインからフランスの領土になった。',
+  },
+  montpellier: {
+    population: 300_000,
+    description: 'フランス南部、地中海の近くにある、古くからの大学の町。',
+    history: '大学の医学部は12世紀にさかのぼり、今も続く医学部として世界で最も古いものの1つとされる。',
+  },
+  nimes: {
+    population: 148_000,
+    description: 'フランス南部の都市。デニムの名前は、この町の織物「セルジュ・ド・ニーム」に由来するとされる。',
+    history: '古代ローマの神殿メゾン・カレは、2023年に世界遺産になった。',
+  },
+  avignon: {
+    population: 91_000,
+    description: 'フランス南部、ローヌ川に面した都市。',
+    history: '1309年から1377年まで、ローマ教皇がこの町に住んだ(アヴィニョン捕囚)。',
+  },
+  toulon: {
+    population: 180_000,
+    description: 'フランス南部、地中海に面した都市。フランス海軍の大きな軍港がある。',
+    history: '1793年のトゥーロン攻囲戦で、若い砲兵士官のナポレオン・ボナパルトが活躍した。',
+  },
+  ajaccio: {
+    population: 73_000,
+    description: 'コルシカ島の西岸にある港町で、コルシカの中心の都市。',
+    history: '1769年、のちのフランス皇帝ナポレオン・ボナパルトがこの町で生まれた。',
+  },
+  bastia: {
+    population: 49_000,
+    description: 'コルシカ島の北東岸にある港町。',
+    history: 'ジェノヴァの人々が岩の上に築いた塔(バスティーリア)が、町の名前の由来になった。',
+  },
+  chamonix: {
+    population: 8_600,
+    description: 'フランス南東部、モンブランのふもとにあるアルプスの町。',
+    history: '1924年、第1回の冬季オリンピックが開かれた。',
+  },
+  cognac: {
+    population: 18_500,
+    description: 'フランス西部、シャラント川に面した町。ブランデーのコニャックの産地。',
+    history: '1494年、のちのフランス王フランソワ1世が、この町の城で生まれた。',
+  },
+  ghent: {
+    population: 265_000,
+    description: 'ベルギー北西部、フランドル地方の都市。中世には毛織物で栄えた。',
+    history: '1500年、のちの神聖ローマ皇帝カール5世がこの町で生まれた。',
+  },
+  bruges: {
+    population: 119_000,
+    description: 'ベルギー北西部の都市。運河と中世の町並みが残る歴史地区は世界遺産。',
+    history: '中世に北ヨーロッパの交易の中心として栄えたが、海へ通じる水路ズウィンに土砂がたまり、1500年ごろから衰えた。',
+  },
+  liege: {
+    population: 197_000,
+    description: 'ベルギー東部、ムーズ川に面した、ワロン地方の大きな都市。鉄鋼業で栄えた。',
+    history: '980年から1795年まで、司教が治めるリエージュ司教領の都だった。',
+  },
+  namur: {
+    population: 113_000,
+    description: 'ベルギー南部、ムーズ川とサンブル川が合流する所にある都市。ワロン地域の首府。',
+    history: '1692年、ルイ14世のフランス軍がナミュールを包囲し、城塞を攻め落とした。',
+  },
+  charleroi: {
+    population: 203_000,
+    description: 'ベルギー南部、サンブル川に面した工業都市。炭鉱と鉄鋼業で栄えた。',
+    history: '1666年、スペイン王カルロス2世にちなんで名付けられた要塞として築かれた。',
+  },
+  leuven: {
+    population: 102_000,
+    description: 'ベルギー中部の大学の町。世界最大のビール会社の本社がある。',
+    history: '1425年、大学(今のルーヴェン・カトリック大学のもと)ができた。',
+  },
+  'the-hague': {
+    population: 550_000,
+    description: 'オランダの政府や国会が置かれる都市。国際司法裁判所がある。',
+    history: '1899年、第1回のハーグ平和会議が開かれた。',
+  },
+  utrecht: {
+    population: 370_000,
+    description: 'オランダ中部の都市。オランダの鉄道網の中心。',
+    history: '1579年、ネーデルラント北部の州がこの町でユトレヒト同盟を結び、オランダの独立の基礎になった。',
+  },
+  eindhoven: {
+    population: 240_000,
+    description: 'オランダ南部の都市。電機会社フィリップスが創業した、技術産業の町。',
+    history: '1891年、フィリップス家がこの町で電球の工場を開いた。',
+  },
+  groningen: {
+    population: 240_000,
+    description: 'オランダ北部の中心の都市。大学の町。',
+    history: '1959年、近くでヨーロッパ最大の天然ガス田が見つかった。',
+  },
+  maastricht: {
+    population: 120_000,
+    description: 'オランダ南東部、マース川に面した都市。',
+    history: '1992年、この町でマーストリヒト条約が調印され、欧州連合(EU)が生まれるもとになった。',
+  },
+  arnhem: {
+    population: 165_000,
+    description: 'オランダ東部、ライン川に面した都市。',
+    history: '1944年、連合軍のマーケット・ガーデン作戦で、ライン川の橋をめぐる激しい戦い(アーネムの戦い)があった。',
+  },
+  monaco: {
+    population: 38_000,
+    description: '地中海に面した小さな公国。カジノと自動車レースのモナコ・グランプリで知られる。',
+    history: '1297年、グリマルディ家が岩山の砦を奪い、今まで続くグリマルディ家の支配の始まりになった。',
+  },
+  birmingham: {
+    population: 1_150_000,
+    description: 'イングランド中部の都市で、ロンドンに次ぐイギリスで2番目に大きい都市。',
+    history: '18世紀の後半、マシュー・ボールトンとジェームズ・ワットがこの町で蒸気機関を作り、産業革命を進めた。',
+  },
+  glasgow: {
+    population: 630_000,
+    description: 'スコットランドで最も大きい都市。クライド川に面している。',
+    history: '19世紀から20世紀にかけて、クライド川の造船業で栄えた。',
+  },
+  leeds: {
+    population: 810_000,
+    description: 'イングランド北部、ヨークシャーの都市。毛織物工業で栄えた。',
+    history: '1884年、マークス&スペンサーが、この町の市場の露店から始まった。',
+  },
+  newcastle: {
+    population: 300_000,
+    description: 'イングランド北東部、タイン川に面した都市。',
+    history: '1080年、ノルマン人が新しい城を築き、それが町の名前(ニューカッスル)の由来になった。',
+  },
+  york: {
+    population: 200_000,
+    description: 'イングランド北部の古都。大聖堂ヨーク・ミンスターがある。',
+    history: '866年、デーン人(ヴァイキング)の大軍が町を奪い、町はヨールヴィークと呼ばれるようになった。',
+  },
+  sheffield: {
+    population: 560_000,
+    description: 'イングランド北部の工業都市。鉄鋼と刃物で知られる。',
+    history: '20世紀の初め、ハリー・ブレアリーがこの町でステンレス鋼を発明した。',
+  },
+  nottingham: {
+    population: 320_000,
+    description: 'イングランド中部の都市。ロビン・フッドの伝説で知られる。',
+    history: '1642年、国王チャールズ1世がこの町で挙兵し、イングランド内戦が始まった。',
+  },
+  bristol: {
+    population: 470_000,
+    description: 'イングランド南西部の港町。航空機産業が盛ん。',
+    history: '1497年、ジョン・カボットがこの港から船出し、北アメリカに着いた。',
+  },
+  oxford: {
+    population: 160_000,
+    description: 'イングランド南部の都市。英語圏で最も古い大学、オックスフォード大学がある。',
+    history: '1096年には、すでにこの町で教育が行われていた。',
+  },
+  cambridge: {
+    population: 145_000,
+    description: 'イングランド東部の都市。ケンブリッジ大学がある。',
+    history: '1209年、オックスフォードから逃れてきた学者たちが、この町で大学を始めた。',
+  },
+  southampton: {
+    population: 250_000,
+    description: 'イングランド南部の港町。大型の客船が発着する。',
+    history: '1912年、タイタニック号がこの港からニューヨークへ向けて出港し、途中で沈んだ。',
+  },
+  dover: {
+    population: 44_000,
+    description: 'イングランド南東部の港町。白い崖で知られ、フランスのカレーとフェリーで結ばれている。',
+    history: '1940年、ダンケルクからの撤退作戦(ダイナモ作戦)は、ドーヴァー城の地下の司令部から指揮された。',
+  },
+  plymouth: {
+    population: 265_000,
+    description: 'イングランド南西部の港町。海軍の基地がある。',
+    history: '1620年、メイフラワー号がこの港から北アメリカへ向けて出航した。',
+  },
+  penzance: {
+    population: 21_000,
+    description: 'イングランド南西部、コーンウォール地方の西の端に近い港町。',
+    history: '1595年、スペインの軍に襲われ、町が焼かれた。',
+  },
+  aberdeen: {
+    population: 230_000,
+    description: 'スコットランド北東部の港町。北海油田の基地になっている。',
+    history: '1495年、大学(キングス・カレッジ)ができた。',
+  },
+  inverness: {
+    population: 48_000,
+    description: 'スコットランド北部、ハイランド地方の中心の町。近くにネス湖がある。',
+    history: '1746年、近くのカロデンの戦いで、ジャコバイトの軍が政府の軍に敗れた。',
+  },
+  swansea: {
+    population: 240_000,
+    description: 'ウェールズ南部の港町で、ウェールズで2番目に大きい都市。',
+    history: '19世紀、銅の製錬で栄え、「コッパーオポリス」と呼ばれた。',
+  },
+  holyhead: {
+    population: 11_000,
+    description: 'ウェールズ北西部、アングルシー島の隣のホーリー島にある港町。ダブリンとフェリーで結ばれている。',
+    history: '4世紀ごろ、ローマ帝国がこの地に砦(カエル・ギビ)を築いた。',
+  },
+  norwich: {
+    population: 145_000,
+    description: 'イングランド東部、イースト・アングリアの中心の都市。中世には羊毛で栄えた。',
+    history: '1096年、ノリッジ大聖堂の建設が始まった。',
+  },
+  carlisle: {
+    population: 75_000,
+    description: 'イングランド北西部、スコットランドとの境に近い都市。ハドリアヌスの長城の沿いにある。',
+    history: '1092年、イングランド王ウィリアム2世がこの町に城を築いた。',
+  },
+  derry: {
+    population: 85_000,
+    description: '北アイルランド北西部の都市。17世紀の城壁がほぼ完全に残っている。',
+    history: '1972年1月30日、デモの参加者がイギリス軍に撃たれる「血の日曜日事件」が起きた。',
+  },
+  stoke: {
+    population: 260_000,
+    description: 'イングランド中部の都市。陶磁器産業の中心で「ザ・ポッタリーズ」と呼ばれる。',
+    history: '1759年、ジョサイア・ウェッジウッドがこの地(バースラム)で陶器の工房を開いた。',
+  },
+  galway: {
+    population: 85_000,
+    description: 'アイルランド西部、ゴールウェイ湾に面した港町。',
+    history: '中世には、14の商人の一族(「ゴールウェイの部族」)が町を治めた。',
+  },
+  limerick: {
+    population: 100_000,
+    description: 'アイルランド西部、シャノン川に面した都市。',
+    history: '1691年、リムリック条約が結ばれ、ウィリアマイト戦争が終わった。',
+  },
+  waterford: {
+    population: 60_000,
+    description: 'アイルランド南東部の港町。ガラス器のウォーターフォード・クリスタルで知られる。',
+    history: '914年、ヴァイキングが町を築いた。アイルランドで最も古い都市とされる。',
+  },
+  seydisfjordur: {
+    population: 700,
+    description: 'アイスランド東部、フィヨルドの奥にある小さな町。デンマークとフェロー諸島からのフェリーが着く。',
+    history: '1906年、ヨーロッパとアイスランドを結ぶ海底電信ケーブルが、この町に陸揚げされた。',
+  },
 };
 
 /**
@@ -1079,10 +1439,10 @@ function toQuiz([topic, question, correct, wrong]: QuizDef): Quiz {
   return { question, choices, answer, topic };
 }
 
-/** 同梱の駅の解説とクイズ。データのない駅では、どちらも undefined。 */
+/** 同梱の駅の解説とクイズ。データのない駅では、どちらも undefined。クイズのない新しい駅では、quizzes が undefined。 */
 export function bundledInfoOf(id: SquareId): { info?: StationInfo; quizzes?: Quiz[] } {
   const def = INFO[id];
   if (!def) return {};
   const { quizzes, ...info } = def;
-  return { info, quizzes: quizzes.map(toQuiz) };
+  return quizzes ? { info, quizzes: quizzes.map(toQuiz) } : { info };
 }
