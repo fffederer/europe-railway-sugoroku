@@ -6,7 +6,7 @@
 - 照合: 下書きとは別の AI(4つのサブエージェントが17〜18駅ずつ担当)が、英語版 Wikipedia の記事を開いて照合した(2026-11-29)。人口は、記事の市(コミューン・自治体)の人口と ±10% 以内かを見た。
 - 結果: 一致205件、一致しない8件(食い違い8件、出典が開けない0件)
 
-一致しなかった8件は、照合した AI が出した直す案を、下書きにもう反映してある。人は下の表の「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。直す・消す場合は、データを直してからこの表に書く。
+一致しなかった8件は、照合した AI が出した直す案を下書きに反映し、人が8件とも確認した(2026-11-29)。
 
 ## 食い違い(8件)
 
@@ -14,14 +14,14 @@
 
 | 確認 | 駅 | 項目 | 記事の記述 | 反映した内容 |
 |---|---|---|---|---|
-| | nantes | 歴史上の出来事 | Edict of Nantes: "granted certain religious tolerance to the Protestant Huguenots"(公の礼拝は決められた場所に限られた) | 「プロテスタントに信仰の自由を認めた」を「一定の信仰の自由」に直した |
-| | rennes | 歴史上の出来事 | Rennes: "destroyed most of the timber-framed houses in the northern part of the city" | 「町の中心の大部分」を「町の北部に並んでいた木組みの家の大部分」に直した |
-| | reims | 一言の解説 | Reims: "lies on the northern edge of the Champagne wine region" / "one of the centres of champagne production"(地方の中心の都市という記述はない) | 「シャンパーニュ地方の北の端にある都市。シャンパン作りの中心地の1つ。」に直した |
-| | bastia | 歴史上の出来事 | Bastia: "originated on the rock where a tower was built (a bastiglia, hence its name)"。注に "The foundation of Bastia is generally fixed on the year 1378"。1380年と「総督」は記事にない | 年と築いた人を消し、「ジェノヴァの人々が岩の上に築いた塔(バスティーリア)が、町の名前の由来になった。」に直した |
-| | sheffield | 歴史上の出来事 | Sheffield: "Stainless steel was invented by Harry Brearley in 1912." / Harry Brearley: "produced by Brearley in an electric furnace on 13 August 1913"(記事どうしで年が違う) | 年を「20世紀の初め」に直した |
-| | dover | 人口 | Dover: "In 2024 it had an estimated population of 44,209." | 32,000 を 44,000 に直した |
-| | aberdeen | 人口 | Aberdeen: "For Aberdeen City council area, the population estimate is 230,180 (2025)."(市街地だけなら 198,590) | 200,000 を自治体の 230,000 に直した |
-| | carlisle | 一言の解説 | Carlisle: "founded as a Roman settlement called Luguvalium to serve forts along Hadrian's Wall"(「西の端に近い」とは書かれていない) | 「ハドリアヌスの長城の西の端に近い」を「長城の沿いにある」に直した |
+|✓| nantes | 歴史上の出来事 | Edict of Nantes: "granted certain religious tolerance to the Protestant Huguenots"(公の礼拝は決められた場所に限られた) | 「プロテスタントに信仰の自由を認めた」を「一定の信仰の自由」に直した |
+|✓| rennes | 歴史上の出来事 | Rennes: "destroyed most of the timber-framed houses in the northern part of the city" | 「町の中心の大部分」を「町の北部に並んでいた木組みの家の大部分」に直した |
+|✓| reims | 一言の解説 | Reims: "lies on the northern edge of the Champagne wine region" / "one of the centres of champagne production"(地方の中心の都市という記述はない) | 「シャンパーニュ地方の北の端にある都市。シャンパン作りの中心地の1つ。」に直した |
+|✓| bastia | 歴史上の出来事 | Bastia: "originated on the rock where a tower was built (a bastiglia, hence its name)"。注に "The foundation of Bastia is generally fixed on the year 1378"。1380年と「総督」は記事にない | 年と築いた人を消し、「ジェノヴァの人々が岩の上に築いた塔(バスティーリア)が、町の名前の由来になった。」に直した |
+|✓| sheffield | 歴史上の出来事 | Sheffield: "Stainless steel was invented by Harry Brearley in 1912." / Harry Brearley: "produced by Brearley in an electric furnace on 13 August 1913"(記事どうしで年が違う) | 年を「20世紀の初め」に直した |
+|✓| dover | 人口 | Dover: "In 2024 it had an estimated population of 44,209." | 32,000 を 44,000 に直した |
+|✓| aberdeen | 人口 | Aberdeen: "For Aberdeen City council area, the population estimate is 230,180 (2025)."(市街地だけなら 198,590) | 200,000 を自治体の 230,000 に直した |
+|✓| carlisle | 一言の解説 | Carlisle: "founded as a Roman settlement called Luguvalium to serve forts along Hadrian's Wall"(「西の端に近い」とは書かれていない) | 「ハドリアヌスの長城の西の端に近い」を「長城の沿いにある」に直した |
 
 ## 一致としたが、見ておくとよい項目
 
