@@ -1,0 +1,285 @@
+/* 物件の表の編集画面(開発用、property-editor.html)。見出しの欄を上に固定し、表だけをスクロールする。 */
+
+:root {
+  --ink: #1f2933;
+  --muted: #52606d;
+  --line: #cbd2d9;
+  --accent: #15803d;
+  --error: #b91c1c;
+  --error-bg: #fde2e2;
+  --rule: #c2410c;
+  --rule-bg: #ffedd5;
+  --warning: #a16207;
+  --warning-bg: #fef9c3;
+  font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #e9eef2;
+}
+
+.property-editor {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+.pe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  background: #14213d;
+  color: #ffffff;
+}
+
+.pe-bar h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.pe-summary.is-dirty {
+  color: #fde68a;
+}
+
+.pe-add-station {
+  max-width: 340px;
+}
+
+.pe-bar button {
+  padding: 4px 12px;
+  border: 1px solid #ffffff;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.pe-bar .pe-save {
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: bold;
+}
+
+.pe-bar button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.pe-status.is-error {
+  color: #fecaca;
+  font-weight: bold;
+}
+
+.pe-global {
+  margin: 0;
+  padding: 6px 12px;
+  list-style: none;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+}
+
+.pe-table-wrap {
+  overflow: auto;
+}
+
+.pe-table {
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.pe-table th {
+  position: sticky;
+  z-index: 1;
+  background: #f1f5f9;
+  border: 1px solid var(--line);
+  padding: 2px 4px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pe-table thead tr:first-child th {
+  top: 0;
+}
+
+.pe-table .pe-filters th {
+  top: 26px;
+}
+
+.pe-table td {
+  border: 1px solid var(--line);
+  padding: 1px 3px;
+  vertical-align: top;
+}
+
+.pe-table input,
+.pe-table select {
+  width: 100%;
+  font: inherit;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 2px;
+}
+
+.pe-table td input:focus,
+.pe-table td select:focus {
+  border-color: #2563eb;
+  background: #ffffff;
+}
+
+.pe-filters input,
+.pe-filters select {
+  border: 1px solid var(--line);
+  background: #ffffff;
+}
+
+.pe-sort {
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.pe-sort[data-sort='asc']::after {
+  content: ' ▲';
+}
+
+.pe-sort[data-sort='desc']::after {
+  content: ' ▼';
+}
+
+/* 列の幅 */
+.pe-col-station {
+  min-width: 150px;
+}
+.pe-col-region {
+  min-width: 110px;
+  max-width: 160px;
+}
+.pe-col-country {
+  min-width: 70px;
+}
+.pe-col-name {
+  min-width: 180px;
+}
+.pe-col-industry,
+.pe-col-fame {
+  min-width: 64px;
+}
+.pe-col-tags {
+  min-width: 110px;
+}
+.pe-col-price {
+  min-width: 110px;
+}
+.pe-col-rate,
+.pe-col-count {
+  min-width: 72px;
+}
+.pe-col-description {
+  min-width: 320px;
+}
+.pe-col-issues {
+  min-width: 260px;
+  max-width: 420px;
+}
+
+.pe-station-name,
+.pe-money {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pe-tags {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pe-tags:hover {
+  border-color: var(--line);
+}
+
+.pe-remove {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--error);
+  cursor: pointer;
+}
+
+/* 問題の重さ: 読めない値(赤)・ルール違反(橙)・目安から外れた値(黄)。 */
+.pe-table td.is-error {
+  background: var(--error-bg);
+  outline: 2px solid var(--error);
+  outline-offset: -2px;
+}
+.pe-table td.is-rule {
+  background: var(--rule-bg);
+  outline: 2px solid var(--rule);
+  outline-offset: -2px;
+}
+.pe-table td.is-warning {
+  background: var(--warning-bg);
+}
+
+.pe-table tr.is-error > td:first-child {
+  box-shadow: inset 4px 0 var(--error);
+}
+.pe-table tr.is-rule > td:first-child {
+  box-shadow: inset 4px 0 var(--rule);
+}
+.pe-table tr.is-warning > td:first-child {
+  box-shadow: inset 4px 0 var(--warning);
+}
+
+.pe-issue {
+  font-size: 11px;
+}
+.pe-issue.is-error {
+  color: var(--error);
+  font-weight: bold;
+}
+.pe-issue.is-rule {
+  color: var(--rule);
+  font-weight: bold;
+}
+.pe-issue.is-warning {
+  color: var(--warning);
+}
+
+.pe-tag-picker {
+  position: absolute;
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+
+.pe-tag-picker label {
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pe-tag-picker label.is-error {
+  color: var(--error);
+}

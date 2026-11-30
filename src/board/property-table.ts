@@ -137,6 +137,35 @@ function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { pr
   };
 }
 
+/**
+ * 表の行を、物件データの表(TSV)に書き出す。parsePropertyTable の逆で、行の順はそのまま。
+ * 改行は LF で、最後の行にも付ける(git の差分で1行ずつ追えるように)。
+ * 文字の列にタブや改行があれば、列がずれないよう空白にする。
+ */
+export function serializePropertyTable(rows: readonly PropertyRow[]): string {
+  const lines = rows.map((row) =>
+    [
+      row.station,
+      row.name,
+      INDUSTRY_NAMES[row.industry],
+      row.tags.map((tag) => PROPERTY_TAG_NAMES[tag]).join(','),
+      String(row.fame),
+      String(row.price / MAN),
+      String(row.ratePercent),
+      String(row.count),
+      row.description,
+    ]
+      .map(tsvCellText)
+      .join('\t'),
+  );
+  return [PROPERTY_TABLE_HEADER, ...lines].map((line) => line + '\n').join('');
+}
+
+/** TSV の1つの列に書ける文字列にする: タブと改行を空白にする。 */
+export function tsvCellText(text: string): string {
+  return text.replace(/[\t\r\n]+/g, ' ');
+}
+
 /** 整数の文字列(先頭に - を付けてよい)なら、その数。 */
 function integerOf(text: string): number | undefined {
   return /^-?\d+$/.test(text) ? Number(text) : undefined;

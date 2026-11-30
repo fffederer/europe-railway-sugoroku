@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPriceStep, isRateStep, propertyRuleProblems } from './property-rules';
+import { PRICE_STEPS, RATE_STEPS, isPriceStep, isRateStep, propertyRuleProblems, propertyWarnings } from './property-rules';
 import type { PropertyRow } from './property-table';
 
 const MAN = 10_000;
@@ -63,5 +63,88 @@ describe('表全体のルールの検査', () => {
     expect(propertyRuleProblems(ten)).toEqual([]);
     const eleven = ten.map((r, i) => (i === 3 ? { ...r, ratePercent: 0 } : r));
     expect(propertyRuleProblems(eleven).map((p) => p.kind)).toEqual(['nonPositiveRates']);
+  });
+});
+
+describe('目安から外れた値への警告', () => {
+  const columns = (r: PropertyRow) => propertyWarnings(r).map((w) => w.column);
+
+  it('目安どおりの物件には、警告を出さない', () => {
+    expect(propertyWarnings(row())).toEqual([]);
+  });
+
+  it('1000万の店で収益率5%なら、収益率に警告を出す', () => {
+    const warnings = propertyWarnings(row({ ratePercent: 5 }));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({ column: '収益率(%)' });
+    expect(warnings[0]!.message).toContain('50');
+  });
+
+  it('文化の施設で収益率10%なら、収益率に警告を出す', () => {
+    expect(columns(row({ industry: 'culture', price: 5 * OKU, ratePercent: 10 }))).toEqual(['収益率(%)']);
+    expect(columns(row({ industry: 'culture', price: 5 * OKU, ratePercent: 2 }))).toEqual([]);
+  });
+
+  it('1000万で150%以上は、話題性のある珍しい名物だけなので警告を出す', () => {
+    expect(columns(row({ ratePercent: 100 }))).toEqual([]);
+    expect(columns(row({ ratePercent: 150 }))).toEqual(['収益率(%)']);
+  });
+
+  it('3000万〜1億で15%以上は、店(50〜100%)か4件以上の同一物件でなければ警告を出す', () => {
+    const farm = { industry: 'agriculture' as const, price: 8000 * MAN };
+    expect(columns(row({ ...farm, ratePercent: 10 }))).toEqual([]);
+    expect(columns(row({ ...farm, ratePercent: 20 }))).toEqual(['収益率(%)']);
+    expect(columns(row({ ...farm, ratePercent: 20, count: 4 }))).toEqual([]);
+    expect(columns(row({ price: 3000 * MAN, ratePercent: 80 }))).toEqual([]);
+  });
+
+  it('1億を超え10億までは15%以上(観光は10%以上)、20億以上は10%以上に警告を出す', () => {
+    expect(columns(row({ industry: 'manufacturing', price: 5 * OKU, ratePercent: 10 }))).toEqual([]);
+    expect(columns(row({ industry: 'manufacturing', price: 5 * OKU, ratePercent: 15 }))).toEqual(['収益率(%)']);
+    expect(columns(row({ industry: 'tourism', price: 5 * OKU, ratePercent: 8 }))).toEqual([]);
+    expect(columns(row({ industry: 'tourism', price: 5 * OKU, ratePercent: 10 }))).toEqual(['収益率(%)']);
+    expect(columns(row({ industry: 'commerce', price: 200 * OKU, ratePercent: 5 }))).toEqual([]);
+    expect(columns(row({ industry: 'commerce', price: 200 * OKU, ratePercent: 10 }))).toEqual(['収益率(%)']);
+  });
+
+  it('0%とマイナスの収益率は演出なので、目安の警告を出さない', () => {
+    expect(columns(row({ ratePercent: 0 }))).toEqual([]);
+    expect(columns(row({ industry: 'commerce', price: 200 * OKU, ratePercent: -30 }))).toEqual([]);
+  });
+
+  it('食品で1億を超える価格と、100億以上の同一物件には、価格・件数に警告を出す', () => {
+    expect(columns(row({ price: OKU, ratePercent: 5 }))).toEqual([]);
+    expect(columns(row({ price: 2 * OKU, ratePercent: 5 }))).toEqual(['価格(万円)']);
+    expect(columns(row({ industry: 'tourism', price: 80 * OKU, ratePercent: 3, count: 2 }))).toEqual([]);
+    expect(columns(row({ industry: 'tourism', price: 100 * OKU, ratePercent: 3, count: 2 }))).toEqual(['件数']);
+  });
+});
+
+describe('入力の候補にする刻みと段の一覧', () => {
+  it('価格は1000万から5000億まで、収益率は −50% から 300% まで、どれも刻み・段の値で、安い(低い)順に並ぶ', () => {
+    expect(PRICE_STEPS.slice(0, 10)).toEqual([1000, 3000, 5000, 8000, 10000, 20000, 30000, 50000, 80000, 100000].map((man) => man * MAN));
+    expect(PRICE_STEPS.at(-1)).toBe(5000 * OKU);
+    expect(PRICE_STEPS.every(isPriceStep)).toBe(true);
+    expect(RATE_STEPS.slice(0, 7)).toEqual([-50, -40, -30, -20, -10, 0, 1]);
+    expect(RATE_STEPS.at(-1)).toBe(300);
+    expect(RATE_STEPS.every(isRateStep)).toBe(true);
+    for (const steps of [PRICE_STEPS, RATE_STEPS]) expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+  });
+});
+
+describe('目安の警告: 同一物件と店の例外', () => {
+  const columns = (r: PropertyRow) => propertyWarnings(r).map((w) => w.column);
+
+  it('1億〜10億でも、4件以上の同一物件(漁・市場など)は50%まで警告を出さない', () => {
+    const fishery = { industry: 'fishery' as const, price: 3 * OKU };
+    expect(columns(row({ ...fishery, ratePercent: 20, count: 4 }))).toEqual([]);
+    expect(columns(row({ ...fishery, ratePercent: 50, count: 4 }))).toEqual([]);
+    expect(columns(row({ ...fishery, ratePercent: 60, count: 4 }))).toEqual(['収益率(%)']);
+    expect(columns(row({ ...fishery, ratePercent: 20, count: 3 }))).toEqual(['収益率(%)']);
+  });
+
+  it('3000万〜1億の50〜100%は、店(食品・商業)だけに認める', () => {
+    expect(columns(row({ industry: 'commerce', price: 5000 * MAN, ratePercent: 80 }))).toEqual([]);
+    expect(columns(row({ industry: 'manufacturing', price: 5000 * MAN, ratePercent: 80 }))).toEqual(['収益率(%)']);
   });
 });

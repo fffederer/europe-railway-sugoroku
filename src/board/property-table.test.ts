@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROPERTY_TABLE_HEADER, parsePropertyTable, propertiesByStation } from './property-table';
+import { PROPERTY_TABLE_HEADER, parsePropertyTable, propertiesByStation, serializePropertyTable } from './property-table';
 
 const MAN = 10_000;
 
@@ -109,5 +109,31 @@ describe('表の行を、駅ごとの物件にする', () => {
   it('同一物件のタグは、物件ごとに別の配列になる', () => {
     const [a, b] = propertiesByStation(parsed(table(row({ count: '2' })))).get('bordeaux')!;
     expect(a!.tags).not.toBe(b!.tags);
+  });
+});
+
+describe('表の行を、物件データの表(TSV)に書き出す', () => {
+  it('見出しの行と、1行1物件を LF でつなぎ、最後に改行を付ける。読み直すと同じ行になる', () => {
+    const rows = parsed(table(row({ tags: 'ワイン、祭り', rate: '-20' }), row({ station: 'lyon', name: 'ソーセージの店', tags: '', price: '1000', count: '3' })));
+    const text = serializePropertyTable(rows);
+    expect(text).toBe(
+      [
+        PROPERTY_TABLE_HEADER,
+        'bordeaux\tワインの醸造所\t食品\tワイン,祭り\t5\t8000\t-20\t1\tボルドーはワインの産地。',
+        'lyon\tソーセージの店\t食品\t\t5\t1000\t10\t3\tボルドーはワインの産地。',
+        '',
+      ].join('\n'),
+    );
+    expect(parsed(text)).toEqual(rows);
+  });
+
+  it('物件名や解説にタブや改行があれば、空白に置き換える(列がずれないように)', () => {
+    const [r] = parsed(table(row()));
+    const text = serializePropertyTable([{ ...r!, name: 'ワイン\tの店', description: '1文目。\r\n2文目。' }]);
+    expect(parsed(text)[0]).toMatchObject({ name: 'ワイン の店', description: '1文目。 2文目。' });
+  });
+
+  it('行がなければ、見出しの行だけになる', () => {
+    expect(serializePropertyTable([])).toBe(PROPERTY_TABLE_HEADER + '\n');
   });
 });
