@@ -1,0 +1,177 @@
+import {
+  FAMES,
+  INDUSTRIES,
+  INDUSTRY_NAMES,
+  MAN,
+  MIN_RATE_PERCENT,
+  MONEY_UNIT,
+  PROPERTY_TAGS,
+  PROPERTY_TAG_NAMES,
+  type Fame,
+  type Industry,
+  type Property,
+  type PropertyTag,
+  type SquareId,
+} from './types';
+
+/**
+ * 物件データの表: 全物件を1つの表にした UTF-8 の TSV(1行1物件)。格子の盤面の物件は、これで持つ。
+ *
+ * - 1行目は見出し(PROPERTY_TABLE_HEADER)。空の行は読み飛ばす。改行は LF でも CRLF でもよい。
+ * - 種別とタグは名前(食品・ワインなど)で書く。タグは「,」か「、」で区切り、なければ空にする。
+ * - 価格は万円、収益率は%の整数で書く。
+ * - 同一物件は1行にまとめ、件数の列で表す(価格・収益率・解説は同一物件どうしで必ず同じ)。
+ * - 表の行の順は自由。駅の中の並び順は、読み込むときに決める(propertiesByStation)。
+ */
+
+/** 表の列の名前(見出しの行に並べるもの)。 */
+export const PROPERTY_TABLE_COLUMNS = [
+  '駅ID',
+  '物件名',
+  '種別',
+  'タグ',
+  '知名度',
+  '価格(万円)',
+  '収益率(%)',
+  '件数',
+  '解説',
+] as const;
+
+export type PropertyTableColumn = (typeof PROPERTY_TABLE_COLUMNS)[number];
+
+/** 見出しの行。 */
+export const PROPERTY_TABLE_HEADER = PROPERTY_TABLE_COLUMNS.join('\t');
+
+/** 表の1行: 1件の物件か、件数ぶんの同一物件。 */
+export type PropertyRow = {
+  station: SquareId;
+  name: string;
+  industry: Industry;
+  tags: PropertyTag[];
+  fame: Fame;
+  /** 定価(円)。 */
+  price: number;
+  ratePercent: number;
+  /** 同一物件の件数(1以上)。 */
+  count: number;
+  description: string;
+};
+
+/** 表の不正な箇所。line は表の行番号(見出しが1)、column は列の名前(行の形が違うときは「行全体」)。 */
+export type PropertyTableProblem = { line: number; column: PropertyTableColumn | '行全体'; message: string };
+
+export type PropertyTableResult = { ok: true; rows: PropertyRow[] } | { ok: false; problems: PropertyTableProblem[] };
+
+const INDUSTRY_BY_NAME = new Map(INDUSTRIES.map((industry) => [INDUSTRY_NAMES[industry], industry]));
+const TAG_BY_NAME = new Map(PROPERTY_TAGS.map((tag) => [PROPERTY_TAG_NAMES[tag], tag]));
+
+/** 表(TSV)を読む。不正な箇所があれば、行は返さず、不正な箇所をすべて返す。 */
+export function parsePropertyTable(text: string): PropertyTableResult {
+  const lines = text.split(/\r?\n/);
+  if (lines[0] !== PROPERTY_TABLE_HEADER) {
+    return { ok: false, problems: [{ line: 1, column: '行全体', message: `見出しの行は「${PROPERTY_TABLE_COLUMNS.join('・')}」をタブで区切ったものにしてください。` }] };
+  }
+  const rows: PropertyRow[] = [];
+  const problems: PropertyTableProblem[] = [];
+  lines.slice(1).forEach((line, index) => {
+    if (line.trim() === '') return;
+    const parsed = parseRow(line, index + 2);
+    if ('problems' in parsed) problems.push(...parsed.problems);
+    else rows.push(parsed.row);
+  });
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, rows };
+}
+
+function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { problems: PropertyTableProblem[] } {
+  const cells = line.split('\t');
+  if (cells.length !== PROPERTY_TABLE_COLUMNS.length) {
+    return {
+      problems: [{ line: lineNumber, column: '行全体', message: `列は ${PROPERTY_TABLE_COLUMNS.length} 個にしてください(いまは ${cells.length} 個)。` }],
+    };
+  }
+  const problems: PropertyTableProblem[] = [];
+  const problem = (column: PropertyTableColumn, message: string): void => void problems.push({ line: lineNumber, column, message });
+  const [station, name, industryName, tagText, fameText, priceText, rateText, countText, description] = cells.map((c) => c.trim()) as [
+    string, string, string, string, string, string, string, string, string,
+  ];
+
+  if (station === '') problem('駅ID', '駅の ID を書いてください。');
+  if (name === '') problem('物件名', '物件名を書いてください。');
+  const industry = INDUSTRY_BY_NAME.get(industryName);
+  if (!industry) problem('種別', `種別は ${[...INDUSTRY_BY_NAME.keys()].join('・')} のどれかにしてください。`);
+
+  const tagNames = tagText === '' ? [] : tagText.split(/[,、]/).map((t) => t.trim());
+  const tags = tagNames.map((t) => TAG_BY_NAME.get(t));
+  if (tags.some((t) => t === undefined)) {
+    problem('タグ', `タグは一覧(${[...TAG_BY_NAME.keys()].join('・')})から選んでください。`);
+  } else if (new Set(tags).size !== tags.length) {
+    problem('タグ', '同じタグを2度書かないでください。');
+  }
+
+  const fame = integerOf(fameText);
+  if (fame === undefined || !FAMES.includes(fame as Fame)) problem('知名度', '知名度は 1〜5 の整数にしてください。');
+  const priceInMan = integerOf(priceText);
+  const price = priceInMan === undefined ? NaN : priceInMan * MAN;
+  if (!(price > 0 && Number.isInteger(price / MONEY_UNIT))) problem('価格(万円)', '価格は10万円単位の正の金額(万円)にしてください。');
+  const ratePercent = integerOf(rateText);
+  if (ratePercent === undefined || ratePercent < MIN_RATE_PERCENT) {
+    problem('収益率(%)', `収益率は ${MIN_RATE_PERCENT} 以上の整数(%)にしてください。`);
+  }
+  const count = integerOf(countText);
+  if (count === undefined || count < 1) problem('件数', '件数は1以上の整数にしてください。');
+  if (description === '') problem('解説', '解説を書いてください。');
+
+  if (problems.length > 0) return { problems };
+  return {
+    row: {
+      station,
+      name,
+      industry: industry!,
+      tags: tags as PropertyTag[],
+      fame: fame as Fame,
+      price,
+      ratePercent: ratePercent!,
+      count: count!,
+      description,
+    },
+  };
+}
+
+/** 整数の文字列(先頭に - を付けてよい)なら、その数。 */
+function integerOf(text: string): number | undefined {
+  return /^-?\d+$/.test(text) ? Number(text) : undefined;
+}
+
+/**
+ * 表の行を、駅ごとの物件にする。件数 n の行は、n 件の同一物件になる。
+ * 駅の中は、価格の安い順、同じ価格なら収益率の低い順に並べる(同じなら表の行の順)。
+ * ID は「駅の ID - 駅の中での番号(1始まり)」。駅は、表に初めて出てきた順に並ぶ。
+ */
+export function propertiesByStation(rows: readonly PropertyRow[]): Map<SquareId, Property[]> {
+  const grouped = new Map<SquareId, PropertyRow[]>();
+  for (const row of rows) {
+    const list = grouped.get(row.station);
+    if (list) list.push(row);
+    else grouped.set(row.station, [row]);
+  }
+  const stations = new Map<SquareId, Property[]>();
+  for (const [station, stationRows] of grouped) {
+    const sorted = [...stationRows].sort((a, b) => a.price - b.price || a.ratePercent - b.ratePercent);
+    const properties = sorted.flatMap((row) =>
+      Array.from({ length: row.count }, () => ({
+        name: row.name,
+        industry: row.industry,
+        tags: [...row.tags],
+        fame: row.fame,
+        price: row.price,
+        ratePercent: row.ratePercent,
+        description: row.description,
+      })),
+    );
+    stations.set(
+      station,
+      properties.map((property, index) => ({ id: `${station}-${index + 1}`, ...property })),
+    );
+  }
+  return stations;
+}

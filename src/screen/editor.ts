@@ -1,16 +1,7 @@
 import { countryOf } from '../board/countries';
-import {
-  MAN,
-  QUIZ_CHOICES,
-  QUIZ_TOPICS,
-  type Board,
-  type Property,
-  type Quiz,
-  type StationSquare,
-} from '../board/types';
+import { QUIZ_CHOICES, QUIZ_TOPICS, type Board, type Quiz, type StationSquare } from '../board/types';
 import {
   checkEdits,
-  editProperty,
   editQuizzes,
   exportEdits,
   importEdits,
@@ -21,13 +12,13 @@ import {
   type DataEdits,
   type EditProblem,
   type EditStorage,
-  type PropertyEdit,
 } from '../edit/edits';
-import { actionButton, element, INDUSTRY_NAMES } from './assets';
+import { actionButton, element } from './assets';
 import { choiceMark, QUIZ_TOPIC_NAMES } from './learning';
 
 /**
- * 編集画面(PC のブラウザ向け): 駅を選んで、物件(名称・価格・収益率・解説文)とクイズ(問題文・選択肢・正解)を編集する。
+ * 編集画面(PC のブラウザ向け): 駅を選んで、クイズ(問題文・選択肢・正解)を編集する。
+ * 物件はここでは直さない(物件データの表 src/board/properties.tsv をソースで直す)。
  * 編集結果は、入力に不正な箇所がなければ、そのたびにブラウザ内に保存し、次に始めるゲームに反映する。
  * JSON ファイルへの書き出しと読み込み、同梱のデータへの戻しもここで行う。
  */
@@ -83,12 +74,12 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
     'header',
     'editor-header',
     back,
-    element('h1', '', '物件とクイズの編集'),
+    element('h1', '', 'クイズの編集'),
     element(
       'p',
       'editor-lead',
-      '駅を選んで、物件とクイズを直します。編集結果はこのブラウザ内に自動で保存され、次に始めるゲームに反映されます。' +
-        '駅・マス・路線・航路は、ここでは直せません。',
+      '駅を選んで、クイズを直します。編集結果はこのブラウザ内に自動で保存され、次に始めるゲームに反映されます。' +
+        '物件・駅・マス・路線・航路は、ここでは直せません。',
     ),
     toolbar,
   );
@@ -168,12 +159,8 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
   }
 
   function renderStatus(): void {
-    const propertyCount = Object.keys(edits.properties).length;
     const quizStations = Object.keys(edits.quizzes).length;
-    const summary =
-      propertyCount === 0 && quizStations === 0
-        ? '同梱のデータのままです。'
-        : `物件 ${propertyCount} 件と、${quizStations} 駅のクイズを編集しています。`;
+    const summary = quizStations === 0 ? '同梱のデータのままです。' : `${quizStations} 駅のクイズを編集しています。`;
     if (problems.length > 0) {
       status.className = 'editor-status is-error';
       status.textContent = `${summary}入力に不正な箇所が ${problems.length} か所あります。直すまで、ブラウザ内には保存しません。`;
@@ -197,12 +184,6 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
       const station = stations.find((s) => s.id === quiz[1]);
       return `${station?.nameKana ?? quiz[1]}のクイズ ${Number(quiz[2]) + 1}`;
     }
-    const property = /^properties\.([^.]+)/.exec(at);
-    if (property) {
-      const owner = stations.find((s) => s.properties.some((p) => p.id === property[1]));
-      const name = owner?.properties.find((p) => p.id === property[1])?.name;
-      return `${owner?.nameKana ?? ''}の物件「${name ?? property[1]}」`;
-    }
     return at;
   }
 
@@ -216,16 +197,11 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
     }
   }
 
-  /** 同梱から変えた物件と、編集した駅に印を付ける。 */
+  /** 編集した駅に印を付ける。 */
   function markEdited(): void {
     for (const station of stations) {
-      const edited =
-        station.id in edits.quizzes || station.properties.some((p) => p.id in edits.properties);
-      stationButtons.get(station.id)!.classList.toggle('is-edited', edited);
+      stationButtons.get(station.id)!.classList.toggle('is-edited', station.id in edits.quizzes);
       stationButtons.get(station.id)!.classList.toggle('is-selected', station === selected);
-    }
-    for (const card of panel.querySelectorAll<HTMLElement>('[data-property]')) {
-      card.classList.toggle('is-edited', card.dataset.property! in edits.properties);
     }
     panel.querySelector('.editor-quizzes')?.classList.toggle('is-edited', selected.id in edits.quizzes);
   }
@@ -234,10 +210,6 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
     const station = selected;
     const heading = element('h2', '', station.nameKana, element('span', 'editor-name-en', station.nameEn));
     const parts: Node[] = [heading];
-
-    // 物件
-    parts.push(element('h3', '', '物件'));
-    for (const property of station.properties) parts.push(propertyCard(property));
 
     // クイズ
     const quizzes = element('div', 'editor-quizzes');
@@ -267,48 +239,6 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
     panel.replaceChildren(...parts);
     markFields();
     markEdited();
-  }
-
-  function propertyCard(property: Property): HTMLElement {
-    const value = (): Required<PropertyEdit> => ({ ...property, ...edits.properties[property.id] });
-    const set = (change: PropertyEdit): void => commit(editProperty(edits, bundled, property.id, change));
-    const at = (field: string): string => `properties.${property.id}.${field}`;
-
-    const name = element('input', '');
-    name.value = value().name;
-    name.addEventListener('input', () => set({ name: name.value }));
-    const price = element('input', '');
-    price.type = 'number';
-    price.min = '10';
-    price.step = '10';
-    price.value = String(value().price / MAN);
-    price.addEventListener('input', () => set({ price: price.value === '' ? NaN : Number(price.value) * MAN }));
-    const rate = element('input', '');
-    rate.type = 'number';
-    rate.min = '0';
-    rate.step = '1';
-    rate.value = String(value().ratePercent);
-    rate.addEventListener('input', () => set({ ratePercent: rate.value === '' ? NaN : Number(rate.value) }));
-    const description = element('textarea', '');
-    description.rows = 2;
-    description.value = value().description;
-    description.addEventListener('input', () => set({ description: description.value }));
-
-    const card = element(
-      'div',
-      'editor-card',
-      element('p', 'editor-card-kind', `${INDUSTRY_NAMES[property.industry]}`, element('span', 'editor-edited-mark', '編集済み')),
-      field('名称', at('name'), [name]),
-      element(
-        'div',
-        'editor-row',
-        field('価格(万円)', at('price'), [price]),
-        field('収益率(%)', at('ratePercent'), [rate]),
-      ),
-      field('解説文', at('description'), [description]),
-    );
-    card.dataset.property = property.id;
-    return card;
   }
 
   function quizCard(

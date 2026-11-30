@@ -399,6 +399,39 @@ describe('決算', () => {
     expect(settlements(events)).toMatchObject([{ year: 2 }]);
   });
 
+  describe('収益率が0%やマイナスの物件', () => {
+    /** U の物件を、u1(300万円・50%)・u2(1000万円・−20%)・u3(500万円・0%)にした盤面。 */
+    const withNonPositiveRates: Board = {
+      ...board,
+      squares: board.squares.map((s) =>
+        s.id === 'U' && s.kind === 'station'
+          ? { ...s, properties: [property('u1', 300 * MAN, 50), property('u2', 1000 * MAN, -20), property('u3', 500 * MAN, 0)] }
+          : s,
+      ),
+    };
+    const settle = (owners: Record<string, number>) =>
+      play(dice, finishMonth, after(11, { ...newGame(twoPresidents, 0, withNonPositiveRates), owners }), withNonPositiveRates);
+
+    it('マイナスの物件の分だけ、持ち主の所持金が減る(0%の物件は何も変えない)', () => {
+      // 1人目: 1000万円×−20% = −200万円。2人目: 500万円×0% = 0円。
+      const { state, events } = settle({ u2: 0, u3: 1 });
+      expect(state.presidents.map((p) => p.money)).toEqual([800 * MAN, 1000 * MAN]);
+      expect(settlements(events)).toMatchObject([{ results: [{ president: 0, income: -200 * MAN }, { president: 1, income: 0 }] }]);
+    });
+
+    it('独占の2倍は、プラスの収益にだけかける', () => {
+      // 300万円×50%×2 = 300万円、1000万円×−20% = −200万円(2倍にしない)、0%は0円。
+      const { state } = settle({ u1: 0, u2: 0, u3: 0 });
+      expect(state.presidents[0]!.money).toBe(1100 * MAN);
+    });
+
+    it('収益が足りなければ、決算のあとの所持金はマイナス(借金)になる', () => {
+      const from = withMoney(after(11, { ...newGame(twoPresidents, 0, withNonPositiveRates), owners: { u2: 0 } }), 100 * MAN);
+      const { state } = play(dice, finishMonth, from, withNonPositiveRates);
+      expect(state.presidents[0]!.money).toBe(-100 * MAN);
+    });
+  });
+
   it('収益は10万円未満を四捨五入する', () => {
     // 250万円×6% = 15万円で、20万円になる。
     const odd: Board = {

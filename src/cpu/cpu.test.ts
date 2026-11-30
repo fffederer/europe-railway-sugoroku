@@ -192,6 +192,20 @@ describe('CPU の物件の購入', () => {
     expect(state.presidents[0]!.money).toBe(400 * MAN);
   });
 
+  it('収益率が0%やマイナスの物件も、ほかの物件と同じ基準で(収益率の高い順に、使える金額の範囲で)買う', () => {
+    const onBoard: Board = {
+      ...board,
+      squares: board.squares.map((s) =>
+        s.id === 'H'
+          ? station('H', [property('minus', 300 * MAN, -20), property('zero', 300 * MAN, 0), property('plus', 300 * MAN, 10)])
+          : s,
+      ),
+    };
+    const { state, commands } = playTurn(onBoard, game({ position: 'T' }), diceSequence(1), plain);
+    expect(commands).toContainEqual({ type: 'buyProperties', properties: ['plus', 'zero', 'minus'] });
+    expect(state.presidents[0]!.money).toBe(100 * MAN);
+  });
+
   it('買える物件がなければ、何も買わずに番を終える', () => {
     const { state, commands } = playTurn(
       board,

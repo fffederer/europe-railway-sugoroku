@@ -1,5 +1,5 @@
 import { countryOf } from '../board/countries';
-import type { Board, Industry, Property, StationSquare } from '../board/types';
+import { INDUSTRY_NAMES, type Board, type Property, type StationSquare } from '../board/types';
 import {
   buyingPriceOf,
   currentPresident,
@@ -16,15 +16,6 @@ import {
 } from '../engine/engine';
 import { colorCode } from './colors';
 import { formatMoney, moneyElement } from './money';
-
-/** 物件の業種の呼び名。 */
-export const INDUSTRY_NAMES: Record<Industry, string> = {
-  food: '農業・食品',
-  manufacturing: '工業',
-  commerce: '商業',
-  tourism: '観光・名所',
-  culture: '文化・芸術',
-};
 
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -70,7 +61,7 @@ function stationsOf(board: Board): StationSquare[] {
 type PropertyRow = { property: Property; row: HTMLTableRowElement; toggle: HTMLButtonElement | null };
 
 /**
- * 駅の物件の一覧。名称・業種・価格・収益率・所有者・解説を出す。
+ * 駅の物件の一覧。名称・種別・価格・収益率・所有者・解説を出す。
  * 持ち主のいない物件には「選ぶ」のボタンを付け、押されたら onToggle に物件を渡す。
  * 割引のカードで買う段階では、持ち主のいない物件の価格を、定価を消して割引の価格で出す。
  */
@@ -80,7 +71,7 @@ function propertyTable(
   onToggle: (property: Property) => void,
 ): { table: HTMLTableElement; rows: PropertyRow[] } {
   const head = element('tr', '');
-  for (const title of ['物件', '業種', '価格', '収益率', '所有者']) {
+  for (const title of ['物件', '種別', '価格', '収益率', '所有者']) {
     head.append(element('th', '', title));
   }
   head.append(element('th', '', ''));

@@ -163,7 +163,7 @@ const SAVE_FAILED_MESSAGE =
 function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void {
   let board: Board;
   try {
-    // 編集画面で直した物件とクイズ(ブラウザ内の編集結果)を、同梱の盤面に反映する。読めなければ同梱のまま。
+    // 編集画面で直したクイズ(ブラウザ内の編集結果)を、同梱の盤面に反映する。読めなければ同梱のまま。
     const bundled = loadBundledBoard();
     board = applyEdits(bundled, loadEdits(storage, bundled).edits);
   } catch (error) {

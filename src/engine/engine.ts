@@ -757,16 +757,18 @@ export function standings(board: Board, state: GameState): Standing[] {
 }
 
 /**
- * 社長が決算で受け取る収益。物件ごとの価格×収益率の合計で、独占している駅の分は2倍になる。
+ * 社長が決算で受け取る収益。物件ごとの価格×収益率の合計で、独占している駅のプラスの収益は2倍になる。
+ * 収益率がマイナスの物件の分は、2倍にせずに差し引く(合計がマイナスなら、所持金が減る)。
  * 10万円未満は四捨五入する。
  */
 function settlementIncome(board: Board, state: GameState, president: number): number {
   let income = 0;
   for (const square of board.squares) {
     if (square.kind !== 'station') continue;
-    const factor = monopolistOf(board, state, square.id) === president ? MONOPOLY_FACTOR : 1;
+    const monopolized = monopolistOf(board, state, square.id) === president;
     for (const property of square.properties) {
       if (ownerOf(state, property.id) !== president) continue;
+      const factor = monopolized && property.ratePercent > 0 ? MONOPOLY_FACTOR : 1;
       income += ((property.price * property.ratePercent) / 100) * factor;
     }
   }

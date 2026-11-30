@@ -8,7 +8,6 @@ import { loadBundledBoard } from './bundled';
 import { countryOf } from './countries';
 import { BUNDLED_NATURAL_FEATURES } from './natural-features';
 import {
-  INDUSTRIES,
   MONTHS,
   neighborsOf,
   QUIZ_TOPICS,
@@ -16,9 +15,11 @@ import {
   squaresWithin,
   type Board,
   type CardDefinition,
+  type Fame,
   type Month,
   type MischiefDefinition,
   type Property,
+  type PropertyTag,
   type Quiz,
   type RandomEventDefinition,
   type Square,
@@ -250,17 +251,42 @@ describe('物件の検証', () => {
     }
   });
 
-  it('収益率が 0 以上の整数でない物件を報告する', () => {
-    for (const ratePercent of [-10, 2.5, Number.NaN, Infinity]) {
+  it('収益率は 0 とマイナス(下限 −50%)も認める', () => {
+    for (const ratePercent of [0, -10, -50]) {
+      expect(validateBoard(withProperties({ ...property, ratePercent }))).toEqual([]);
+    }
+  });
+
+  it('収益率が −50 以上の整数でない物件を報告する', () => {
+    for (const ratePercent of [-60, 2.5, Number.NaN, Infinity]) {
       expect(validateBoard(withProperties({ ...property, ratePercent }))).toEqual([
         { code: 'invalidProperty', subject: 'a1' },
       ]);
     }
   });
 
-  it('業種が5区分のどれでもない物件を報告する', () => {
+  it('種別が7区分のどれでもない物件を報告する', () => {
     const board = withProperties({ ...property, industry: 'mining' as Property['industry'] });
     expect(validateBoard(board)).toEqual([{ code: 'invalidProperty', subject: 'a1' }]);
+  });
+
+  it('分類タグと知名度のある物件を認める', () => {
+    const board = withProperties({ ...property, industry: 'agriculture', tags: ['wine', 'festival'], fame: 5 });
+    expect(validateBoard(board)).toEqual([]);
+  });
+
+  it('一覧にない分類タグ・重なったタグ・1〜5でない知名度の物件を報告する', () => {
+    const broken: Partial<Property>[] = [
+      { tags: ['railway' as PropertyTag] },
+      { tags: ['wine', 'wine'] },
+      { fame: 0 as Fame },
+      { fame: 2.5 as Fame },
+    ];
+    for (const change of broken) {
+      expect(validateBoard(withProperties({ ...property, ...change })), JSON.stringify(change)).toEqual([
+        { code: 'invalidProperty', subject: 'a1' },
+      ]);
+    }
   });
 });
 
@@ -896,11 +922,11 @@ describe('同梱の盤面データ', () => {
     }
   });
 
-  it('物件の業種は、5区分のすべてが使われている', () => {
+  it('旧盤面の物件の種別は、作り直す前の5区分(食品・製造・商業・観光・文化)のすべてが使われている', () => {
     const used = new Set(
       stations.flatMap((s) => (s.kind === 'station' ? s.properties.map((p) => p.industry) : [])),
     );
-    expect([...used].sort()).toEqual([...INDUSTRIES].sort());
+    expect([...used].sort()).toEqual(['commerce', 'culture', 'food', 'manufacturing', 'tourism']);
   });
 
   it('陸の路線のマスは、海の上にない(海峡を鉄道のトンネルや橋で渡る区間を除く)', () => {

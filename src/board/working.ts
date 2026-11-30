@@ -2,7 +2,7 @@ import { SQUARE_AMOUNTS } from './bundled';
 import { BUNDLED_CARDS } from './cards';
 import { latLonOfGridPoint, type GridPoint } from './grid';
 import { BUNDLED_KOBOLD } from './kobold';
-import { bundledPropertiesOf } from './properties';
+import { gridPropertiesOf } from './grid-properties';
 import { bundledInfoOf } from './station-info';
 import type { Board, Link, PlainSquare, Square, StationSquare } from './types';
 import { validateBoard, type BoardProblem } from './validate';
@@ -19,7 +19,7 @@ export type WorkingBoardData = {
   links: Link[];
 };
 
-/** 駅: 置く格子点と、実際の位置(緯度経度)を持つ。物件・解説・クイズは、同梱の駅にあればそれを使う。 */
+/** 駅: 置く格子点と、実際の位置(緯度経度)を持つ。物件は物件データの表(grid-properties.ts)から、解説・クイズは同梱の駅にあればそれを使う。 */
 export type WorkingStation = GridPoint &
   Pick<StationSquare, 'id' | 'lat' | 'lon' | 'nameKana' | 'nameEn' | 'country' | 'port' | 'cardShop' | 'island'>;
 
@@ -65,7 +65,7 @@ function buildWorkingBoard(data: WorkingBoardData): Board {
     ...station,
     kind: 'station',
     gridPoint: { col, row },
-    properties: bundledPropertiesOf(station.id),
+    properties: gridPropertiesOf(station.id),
     ...bundledInfoOf(station.id),
   }));
   const plains: Square[] = data.squares.map(({ col, row, ...square }) => ({

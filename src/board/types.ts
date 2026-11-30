@@ -4,19 +4,87 @@ import type { GridPoint } from './grid';
 export type SquareId = string;
 export type PropertyId = string;
 
-/** 物件の業種(5区分)。 */
-export const INDUSTRIES = ['food', 'manufacturing', 'commerce', 'tourism', 'culture'] as const;
+/**
+ * 物件の種別(7区分): 食品・農林・水産・製造・商業・観光・文化。収益率の目安と、種別イベントの対象を決める。
+ * 観光は名所(広場・塔・城など)、文化は博物館・美術館・大聖堂・劇場などの文化の施設。
+ */
+export const INDUSTRIES = [
+  'food',
+  'agriculture',
+  'fishery',
+  'manufacturing',
+  'commerce',
+  'tourism',
+  'culture',
+] as const;
 export type Industry = (typeof INDUSTRIES)[number];
+
+/** 種別の名前。画面と物件データの表(TSV)で使う。 */
+export const INDUSTRY_NAMES: Record<Industry, string> = {
+  food: '食品',
+  agriculture: '農林',
+  fishery: '水産',
+  manufacturing: '製造',
+  commerce: '商業',
+  tourism: '観光',
+  culture: '文化',
+};
+
+/**
+ * 分類タグの一覧: 種別の下の細かい分類。物件イベントの対象を決める。
+ * 物件はこの一覧から0個以上を選ぶ(誤記でイベントの対象から外れるのを防ぐため)。増やすときはここに足す。
+ */
+export const PROPERTY_TAGS = [
+  'wine',
+  'beer',
+  'port',
+  'mine',
+  'footballClub',
+  'festival',
+  'christmasMarket',
+  'volcano',
+  'internationalOrganization',
+] as const;
+export type PropertyTag = (typeof PROPERTY_TAGS)[number];
+
+/** 分類タグの名前。物件データの表(TSV)と編集画面で使う。 */
+export const PROPERTY_TAG_NAMES: Record<PropertyTag, string> = {
+  wine: 'ワイン',
+  beer: 'ビール',
+  port: '港',
+  mine: '鉱山',
+  footballClub: 'サッカークラブ',
+  festival: '祭り',
+  christmasMarket: 'クリスマスマーケット',
+  volcano: '火山',
+  internationalOrganization: '国際機関',
+};
+
+/** 知名度: 物件の題材がどの範囲で知られているか。5 世界的・4 ヨーロッパ中で有名・3 国内で有名・2 地元の名物・1 一般名。 */
+export type Fame = 1 | 2 | 3 | 4 | 5;
+
+export const FAMES: readonly Fame[] = [1, 2, 3, 4, 5];
+
+/** 収益率の下限(%)。マイナスの物件は、決算で持ち主の所持金を減らす。 */
+export const MIN_RATE_PERCENT = -50;
 
 /** 物件: 駅に属し、社長が購入して所有できるもの。実在の特産品・産業・名所を題材にする。 */
 export type Property = {
   /** 盤面の中で重複しない ID。 */
   id: PropertyId;
   name: string;
+  /** 種別。 */
   industry: Industry;
+  /** 分類タグ(一覧にあるもの、重複なし)。旧盤面(格子の盤面に切り替える前の同梱の盤面)の物件では省く。 */
+  tags?: PropertyTag[];
+  /** 知名度。データに持つが、画面には出さない。旧盤面の物件では省く。 */
+  fame?: Fame;
   /** 定価(円)。10万円単位。 */
   price: number;
-  /** 収益率(%、0 以上の整数)。決算の収益は、価格にこれを掛けた額。 */
+  /**
+   * 収益率(%、MIN_RATE_PERCENT 以上の整数)。決算の収益は、価格にこれを掛けた額。
+   * 0 なら収益はなく、マイナスなら決算で持ち主の所持金が減る。
+   */
   ratePercent: number;
   description: string;
 };
@@ -225,7 +293,7 @@ export type Section = { from: SquareId; to: SquareId };
 
 /**
  * ランダムイベントの効果で、金額が動く物件。
- * stations の駅の物件(industry があれば、その業種のものだけ)か、properties に挙げた物件。
+ * stations の駅の物件(industry があれば、その種別のものだけ)か、properties に挙げた物件。
  */
 export type EventPropertyTarget =
   | { stations: SquareId[]; industry?: Industry }

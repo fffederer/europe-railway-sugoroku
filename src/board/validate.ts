@@ -1,8 +1,11 @@
 import { countryOf } from './countries';
 import {
+  FAMES,
   INDUSTRIES,
+  MIN_RATE_PERCENT,
   MONEY_UNIT,
   MONTHS,
+  PROPERTY_TAGS,
   neighborsOf,
   QUIZ_CHOICES,
   sectionSquares,
@@ -225,16 +228,21 @@ export function validateBoard(board: Board): BoardProblem[] {
   return problems;
 }
 
-/** ID・名称・解説があり、業種が5区分のどれかで、価格が10万円単位の正の金額、収益率が 0 以上の整数か。 */
+/**
+ * ID・名称・解説があり、種別が7区分のどれかで、価格が10万円単位の正の金額、収益率が下限(−50%)以上の整数か。
+ * 分類タグがあれば一覧にあって重ならず、知名度があれば 1〜5 か。
+ */
 function isSoundProperty(property: Property): boolean {
-  const { id, name, industry, price, ratePercent, description } = property;
+  const { id, name, industry, tags, fame, price, ratePercent, description } = property;
   return (
     [id, name, description].every((text) => text.trim() !== '') &&
     INDUSTRIES.includes(industry) &&
+    (tags === undefined || (tags.every((tag) => PROPERTY_TAGS.includes(tag)) && new Set(tags).size === tags.length)) &&
+    (fame === undefined || FAMES.includes(fame)) &&
     Number.isInteger(price / MONEY_UNIT) &&
     price > 0 &&
     Number.isInteger(ratePercent) &&
-    ratePercent >= 0
+    ratePercent >= MIN_RATE_PERCENT
   );
 }
 
