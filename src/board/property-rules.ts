@@ -24,7 +24,7 @@ export function isPriceStep(price: number): boolean {
 }
 
 /** プラスの収益率の段(%)。 */
-const POSITIVE_RATE_STEPS: readonly number[] = [1, 2, 3, 5, 8, 10, 15, 25, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300];
+const POSITIVE_RATE_STEPS: readonly number[] = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300];
 
 /** マイナスの収益率の単位(%)。 */
 const NEGATIVE_RATE_UNIT = 10;
