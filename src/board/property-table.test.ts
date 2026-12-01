@@ -6,7 +6,9 @@ const MAN = 10_000;
 /** 見出しの行に、行を続けた表(TSV)。行は列をタブでつないだもの。 */
 const table = (...rows: string[][]): string => [PROPERTY_TABLE_HEADER, ...rows.map((r) => r.join('\t'))].join('\n');
 
-const row = (overrides: Partial<Record<'station' | 'name' | 'industry' | 'tags' | 'fame' | 'price' | 'rate' | 'count' | 'description', string>> = {}): string[] => {
+const row = (
+  overrides: Partial<Record<'station' | 'name' | 'industry' | 'tags' | 'fame' | 'price' | 'rate' | 'count' | 'basis' | 'basisValue' | 'description', string>> = {},
+): string[] => {
   const r = {
     station: 'bordeaux',
     name: 'ワインの醸造所',
@@ -16,10 +18,12 @@ const row = (overrides: Partial<Record<'station' | 'name' | 'industry' | 'tags' 
     price: '8000',
     rate: '10',
     count: '1',
+    basis: '',
+    basisValue: '',
     description: 'ボルドーはワインの産地。',
     ...overrides,
   };
-  return [r.station, r.name, r.industry, r.tags, r.fame, r.price, r.rate, r.count, r.description];
+  return [r.station, r.name, r.industry, r.tags, r.fame, r.price, r.rate, r.count, r.basis, r.basisValue, r.description];
 };
 
 const parsed = (text: string) => {
@@ -77,6 +81,33 @@ describe('物件データの表(TSV)を読む', () => {
     const result = parsePropertyTable('駅\t名前\n');
     expect(result.ok).toBe(false);
   });
+
+  it('根拠の指標と値の列を、価格の根拠として読む。値は小数でよい。どちらも空なら根拠なし', () => {
+    const rows = parsed(
+      table(
+        row({ name: 'コロッセオ', industry: '観光', basis: '来訪者数', basisValue: '1200' }),
+        row({ name: 'ガラス工房', industry: '製造', basis: '売上高', basisValue: '0.15' }),
+        row(),
+      ),
+    );
+    expect(rows.map((r) => r.basis)).toEqual([{ kind: 'visitors', value: 1200 }, { kind: 'revenue', value: 0.15 }, undefined]);
+    expect('basis' in rows[2]!).toBe(false);
+  });
+
+  it('根拠の指標が一覧にない、値だけ・指標だけ、値が正の数でなければ、その列を示す', () => {
+    const result = parsePropertyTable(
+      table(
+        row({ basis: '従業員数', basisValue: '100' }),
+        row({ basisValue: '100' }),
+        row({ basis: '売上高' }),
+        row({ basis: '売上高', basisValue: '0' }),
+        row({ basis: '売上高', basisValue: '1,000' }),
+      ),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems.map((p) => `${p.line}:${p.column}`)).toEqual(['2:根拠の指標', '3:根拠の指標', '4:根拠の値', '5:根拠の値', '6:根拠の値']);
+  });
 });
 
 describe('表の行を、駅ごとの物件にする', () => {
@@ -114,13 +145,13 @@ describe('表の行を、駅ごとの物件にする', () => {
 
 describe('表の行を、物件データの表(TSV)に書き出す', () => {
   it('見出しの行と、1行1物件を LF でつなぎ、最後に改行を付ける。読み直すと同じ行になる', () => {
-    const rows = parsed(table(row({ tags: 'ワイン、祭り', rate: '-20' }), row({ station: 'lyon', name: 'ソーセージの店', tags: '', price: '1000', count: '3' })));
+    const rows = parsed(table(row({ tags: 'ワイン、祭り', rate: '-20', basis: '売上高', basisValue: '2.5' }), row({ station: 'lyon', name: 'ソーセージの店', tags: '', price: '1000', count: '3' })));
     const text = serializePropertyTable(rows);
     expect(text).toBe(
       [
         PROPERTY_TABLE_HEADER,
-        'bordeaux\tワインの醸造所\t食品\tワイン,祭り\t5\t8000\t-20\t1\tボルドーはワインの産地。',
-        'lyon\tソーセージの店\t食品\t\t5\t1000\t10\t3\tボルドーはワインの産地。',
+        'bordeaux\tワインの醸造所\t食品\tワイン,祭り\t5\t8000\t-20\t1\t売上高\t2.5\tボルドーはワインの産地。',
+        'lyon\tソーセージの店\t食品\t\t5\t1000\t10\t3\t\t\tボルドーはワインの産地。',
         '',
       ].join('\n'),
     );

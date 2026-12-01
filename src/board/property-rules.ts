@@ -15,7 +15,7 @@ const SMALL_PRICE_STEPS: readonly number[] = [1000, 3000, 5000, 8000].map((man) 
 const LARGE_PRICE_UNIT = 10 * OKU;
 
 /** 価格の上限(円)。 */
-const MAX_PRICE = 5000 * OKU;
+export const MAX_PRICE = 5000 * OKU;
 
 /** 価格が刻みの値か: 1000万〜8億の決まった値か、10億以上5000億以下の10億単位。 */
 export function isPriceStep(price: number): boolean {
@@ -40,6 +40,16 @@ export const PRICE_STEPS: readonly number[] = [
   ...SMALL_PRICE_STEPS,
   ...Array.from({ length: MAX_PRICE / LARGE_PRICE_UNIT }, (_, i) => (i + 1) * LARGE_PRICE_UNIT),
 ];
+
+/** 価格(円)を、それ以下でいちばん高い刻みの値にする(切り捨て)。1000万より安ければ1000万、上限より高ければ上限。 */
+export function floorToPriceStep(price: number): number {
+  let step = PRICE_STEPS[0]!;
+  for (const candidate of PRICE_STEPS) {
+    if (candidate > price) break;
+    step = candidate;
+  }
+  return step;
+}
 
 /** 収益率の段の値(%)を、低い順にすべて並べたもの。表の編集画面の入力の候補に使う。 */
 export const RATE_STEPS: readonly number[] = [

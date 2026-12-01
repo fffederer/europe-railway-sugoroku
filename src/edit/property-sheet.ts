@@ -1,3 +1,4 @@
+import { priceScaleWarnings } from '../board/price-scale';
 import {
   MAX_NON_POSITIVE_RATE_PROPERTIES,
   POSITIVE_RATE_STEPS,
@@ -88,7 +89,7 @@ export function checkPropertySheet(rows: readonly SheetRow[], stations: Readonly
   const hasError = issues.length > 0;
   issues.push(...ruleIssues(parsedRows));
   for (const { index, row } of parsedRows) {
-    for (const warning of propertyWarnings(row)) issues.push({ row: index, level: 'warning', ...warning });
+    for (const warning of [...propertyWarnings(row), ...priceScaleWarnings(row)]) issues.push({ row: index, level: 'warning', ...warning });
   }
   return { issues, table: hasError ? null : parsedRows.map((r) => r.row) };
 }

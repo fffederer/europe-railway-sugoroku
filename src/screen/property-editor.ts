@@ -1,6 +1,6 @@
 import { PRICE_STEPS, RATE_STEPS } from '../board/property-rules';
 import { serializePropertyTable, type PropertyTableColumn } from '../board/property-table';
-import { FAMES, INDUSTRIES, INDUSTRY_NAMES, MAN, PROPERTY_TAGS, PROPERTY_TAG_NAMES } from '../board/types';
+import { FAMES, INDUSTRIES, INDUSTRY_NAMES, MAN, PRICE_BASIS_KINDS, PRICE_BASIS_NAMES, PRICE_BASIS_UNITS, PROPERTY_TAGS, PROPERTY_TAG_NAMES } from '../board/types';
 import { checkPropertySheet, sheetRowsOf, type SheetCheck, type SheetIssue, type SheetRow } from '../edit/property-sheet';
 import { formatMoney } from './money';
 
@@ -46,11 +46,16 @@ type ViewColumn = {
   filter: FilterKind;
   options?: readonly string[];
   list?: string;
+  /** 見出しに添える説明(単位など)。 */
+  hint?: string;
 };
 
 const INDUSTRY_LABELS = INDUSTRIES.map((industry) => INDUSTRY_NAMES[industry]);
 const TAG_LABELS = PROPERTY_TAGS.map((tag) => PROPERTY_TAG_NAMES[tag]);
 const FAME_LABELS = FAMES.map(String);
+/** 根拠の指標の選択肢。空は根拠なし(企業と歴史のある名所のほかの物件)。 */
+const BASIS_LABELS = ['', ...PRICE_BASIS_KINDS.map((kind) => PRICE_BASIS_NAMES[kind])];
+const BASIS_UNITS_TITLE = PRICE_BASIS_KINDS.map((kind) => `${PRICE_BASIS_NAMES[kind]}: ${PRICE_BASIS_UNITS[kind]}`).join('、');
 
 /** 価格の入力の候補(万円): 刻みの値のうち、10億以上は頭の数字が 1・2・3・5・8 のもの。 */
 const PRICE_SUGGESTIONS = PRICE_STEPS.map((price) => price / MAN).filter((man) => /^[12358]0*$/.test(String(man)));
@@ -64,6 +69,8 @@ const NEW_ROW: Omit<SheetRow, '駅ID'> = {
   '価格(万円)': '1000',
   '収益率(%)': '50',
   件数: '1',
+  根拠の指標: '',
+  根拠の値: '',
   解説: '',
 };
 
@@ -106,6 +113,8 @@ export function createPropertyEditor(options: PropertyEditorOptions): HTMLElemen
     { key: 'price', label: '価格(万円)', kind: 'number', cell: '価格(万円)', filter: 'number', numeric: true, list: 'pe-prices', value: (r) => r['価格(万円)'] },
     { key: 'rate', label: '収益率(%)', kind: 'number', cell: '収益率(%)', filter: 'number', numeric: true, list: 'pe-rates', value: (r) => r['収益率(%)'] },
     { key: 'count', label: '件数', kind: 'number', cell: '件数', filter: 'number', numeric: true, value: (r) => r.件数 },
+    { key: 'basis', label: '根拠の指標', kind: 'select', cell: '根拠の指標', filter: 'text', options: BASIS_LABELS, value: (r) => r.根拠の指標 },
+    { key: 'basis-value', label: '根拠の値', kind: 'number', cell: '根拠の値', filter: 'number', numeric: true, hint: `単位は ${BASIS_UNITS_TITLE}(小数でよい)`, value: (r) => r.根拠の値 },
     { key: 'description', label: '解説', kind: 'text', cell: '解説', filter: 'text', value: (r) => r.解説 },
     {
       key: 'issues',
@@ -170,7 +179,8 @@ export function createPropertyEditor(options: PropertyEditorOptions): HTMLElemen
       th.textContent = '';
     } else {
       const sortButton = button(column.label, 'pe-sort');
-      sortButton.title = 'クリックで並べ替え(昇順 → 降順 → 元の順)';
+      sortButton.title = `${column.hint ? `${column.hint}
+` : ''}クリックで並べ替え(昇順 → 降順 → 元の順)`;
       sortButton.addEventListener('click', () => {
         if (sort?.key !== column.key) sort = { key: column.key, direction: 1 };
         else if (sort.direction === 1) sort = { key: column.key, direction: -1 };
@@ -334,7 +344,7 @@ export function createPropertyEditor(options: PropertyEditorOptions): HTMLElemen
         case 'select': {
           const select = document.createElement('select');
           const values = column.options ?? [];
-          select.append(...values.map((o) => new Option(o, o)));
+          select.append(...values.map((o) => new Option(o || '—', o)));
           // 一覧にない値(読めない値)も、そのまま見せる。
           if (!values.includes(row[edit!])) select.prepend(new Option(row[edit!] || '(空)', row[edit!]));
           select.value = row[edit!];

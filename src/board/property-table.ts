@@ -5,10 +5,13 @@ import {
   MAN,
   MIN_RATE_PERCENT,
   MONEY_UNIT,
+  PRICE_BASIS_KINDS,
+  PRICE_BASIS_NAMES,
   PROPERTY_TAGS,
   PROPERTY_TAG_NAMES,
   type Fame,
   type Industry,
+  type PriceBasis,
   type Property,
   type PropertyTag,
   type SquareId,
@@ -21,6 +24,8 @@ import {
  * - 種別とタグは名前(食品・ワインなど)で書く。タグは「,」か「、」で区切り、なければ空にする。
  * - 価格は万円、収益率は%の整数で書く。
  * - 同一物件は1行にまとめ、件数の列で表す(価格・収益率・解説は同一物件どうしで必ず同じ)。
+ * - 根拠の指標と根拠の値は、企業と歴史のある名所の価格の根拠(来訪者数は万人/年、売上高は億ユーロ。小数でよい)。
+ *   ほかの物件は両方とも空にする。価格は価格の換算表(price-scale.ts)で出す。概数でよく、照合の対象外。
  * - 表の行の順は自由。駅の中の並び順は、読み込むときに決める(propertiesByStation)。
  */
 
@@ -34,6 +39,8 @@ export const PROPERTY_TABLE_COLUMNS = [
   '価格(万円)',
   '収益率(%)',
   '件数',
+  '根拠の指標',
+  '根拠の値',
   '解説',
 ] as const;
 
@@ -55,6 +62,8 @@ export type PropertyRow = {
   /** 同一物件の件数(1以上)。 */
   count: number;
   description: string;
+  /** 価格の根拠(企業と歴史のある名所だけ)。あれば、価格は価格の換算表(price-scale.ts)で出す。 */
+  basis?: PriceBasis;
 };
 
 /** 表の不正な箇所。line は表の行番号(見出しが1)、column は列の名前(行の形が違うときは「行全体」)。 */
@@ -64,6 +73,7 @@ export type PropertyTableResult = { ok: true; rows: PropertyRow[] } | { ok: fals
 
 const INDUSTRY_BY_NAME = new Map(INDUSTRIES.map((industry) => [INDUSTRY_NAMES[industry], industry]));
 const TAG_BY_NAME = new Map(PROPERTY_TAGS.map((tag) => [PROPERTY_TAG_NAMES[tag], tag]));
+const BASIS_BY_NAME = new Map(PRICE_BASIS_KINDS.map((kind) => [PRICE_BASIS_NAMES[kind], kind]));
 
 /** 表(TSV)を読む。不正な箇所があれば、行は返さず、不正な箇所をすべて返す。 */
 export function parsePropertyTable(text: string): PropertyTableResult {
@@ -91,9 +101,9 @@ function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { pr
   }
   const problems: PropertyTableProblem[] = [];
   const problem = (column: PropertyTableColumn, message: string): void => void problems.push({ line: lineNumber, column, message });
-  const [station, name, industryName, tagText, fameText, priceText, rateText, countText, description] = cells.map((c) => c.trim()) as [
-    string, string, string, string, string, string, string, string, string,
-  ];
+  const [station, name, industryName, tagText, fameText, priceText, rateText, countText, basisName, basisText, description] = cells.map((c) =>
+    c.trim(),
+  ) as [string, string, string, string, string, string, string, string, string, string, string];
 
   if (station === '') problem('駅ID', '駅の ID を書いてください。');
   if (name === '') problem('物件名', '物件名を書いてください。');
@@ -119,6 +129,7 @@ function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { pr
   }
   const count = integerOf(countText);
   if (count === undefined || count < 1) problem('件数', '件数は1以上の整数にしてください。');
+  const basis = basisOf(basisName, basisText, problem);
   if (description === '') problem('解説', '解説を書いてください。');
 
   if (problems.length > 0) return { problems };
@@ -133,8 +144,25 @@ function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { pr
       ratePercent: ratePercent!,
       count: count!,
       description,
+      ...(basis && { basis }),
     },
   };
+}
+
+/** 根拠の指標と値の列を読む。どちらも空なら根拠なし(undefined)。 */
+function basisOf(name: string, text: string, problem: (column: PropertyTableColumn, message: string) => void): PriceBasis | undefined {
+  if (name === '' && text === '') return undefined;
+  const kind = BASIS_BY_NAME.get(name);
+  if (!kind) {
+    problem('根拠の指標', `根拠の指標は ${[...BASIS_BY_NAME.keys()].join('・')} のどちらかにしてください(根拠がなければ値も空にします)。`);
+    return undefined;
+  }
+  const value = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
+  if (!(value > 0)) {
+    problem('根拠の値', '根拠の値は正の数(来訪者数は万人/年、売上高は億ユーロ。小数でよい)にしてください。');
+    return undefined;
+  }
+  return { kind, value };
 }
 
 /**
@@ -153,6 +181,8 @@ export function serializePropertyTable(rows: readonly PropertyRow[]): string {
       String(row.price / MAN),
       String(row.ratePercent),
       String(row.count),
+      row.basis ? PRICE_BASIS_NAMES[row.basis.kind] : '',
+      row.basis ? String(row.basis.value) : '',
       row.description,
     ]
       .map(tsvCellText)

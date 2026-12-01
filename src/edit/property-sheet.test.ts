@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROPERTY_TABLE_HEADER, parsePropertyTable, serializePropertyTable } from '../board/property-table';
+import { PRICE_SCALES } from '../board/price-scale';
 import { checkPropertySheet, sheetRowsOf, type SheetRow } from './property-sheet';
 
 const STATIONS = new Set(['bordeaux', 'lyon']);
@@ -14,6 +15,8 @@ const cells = (overrides: Partial<SheetRow> = {}): SheetRow => ({
   '価格(万円)': '1000',
   '収益率(%)': '50',
   件数: '1',
+  根拠の指標: '',
+  根拠の値: '',
   解説: 'ボルドーの菓子。',
   ...overrides,
 });
@@ -89,6 +92,17 @@ describe('表の編集画面の表を確かめる', () => {
     const check = checkPropertySheet(sheet, STATIONS);
     expect(check.issues.map((i) => `${i.level} ${i.row}:${i.column}`)).toEqual(['warning 0:収益率(%)']);
     expect(check.table).not.toBeNull();
+  });
+
+  it('根拠のある行の価格が換算表の価格と違えば、換算表の価格を示す warning になる', () => {
+    const sheet = validSheet();
+    // 大聖堂(文化・5億・1%)に、頂点の名所と同じ来訪者数を根拠として書く: 換算表では5000億。
+    sheet[2] = { ...sheet[2]!, 知名度: '5', 根拠の指標: '来訪者数', 根拠の値: String(PRICE_SCALES.visitors.apex.value) };
+    const check = checkPropertySheet(sheet, STATIONS);
+    expect(check.issues.map((i) => `${i.level} ${i.row}:${i.column}`)).toEqual(['warning 2:価格(万円)']);
+    expect(check.issues[0]!.message).toContain('5000億');
+    sheet[2] = { ...sheet[2]!, '価格(万円)': String(5000 * 10_000) };
+    expect(where(sheet)).toEqual([]);
   });
 });
 
