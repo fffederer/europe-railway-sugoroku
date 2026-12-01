@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadBundledBoard } from './bundled';
 import { gridPositionOf, latLonOfGridPoint } from './grid';
+import { gridPropertiesOf } from './grid-properties';
 import { neighborsOf } from './types';
 import { loadRegionalWorkingBoard, loadWorkingBoard, type WorkingBoardData } from './working';
 
@@ -35,14 +36,11 @@ describe('作業用の盤面の読み込み', () => {
     expect(back.col).toBeCloseTo(30, 6);
   });
 
-  it('ゲームの盤面として使える: 路線でつながり、同梱の駅の物件と、同梱のカード・金額を持つ', () => {
+  it('ゲームの盤面として使える: 路線でつながり、物件データの表の物件と、同梱のカード・金額を持つ', () => {
     expect(neighborsOf(board, 'p1')).toEqual(['paris', 'p2']);
     const bundled = loadBundledBoard();
-    const bundledParis = bundled.squares.find((s) => s.id === 'paris');
     const paris = board.squares.find((s) => s.id === 'paris');
-    expect(paris?.kind === 'station' && paris.properties).toEqual(
-      bundledParis?.kind === 'station' && bundledParis.properties,
-    );
+    expect(paris?.kind === 'station' && paris.properties).toEqual(gridPropertiesOf('paris'));
     expect(board.cards).toBe(bundled.cards);
     expect(board.squareAmounts).toEqual(bundled.squareAmounts);
     // ランダムイベントの通れない駅間は、切り替えのときに新しい盤面に合わせて付け直す。

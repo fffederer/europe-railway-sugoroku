@@ -53,7 +53,9 @@
 - [格子の盤面 14: イベリア半島・イタリア・ギリシャと周辺の新しい駅の解説](data-review/grid-14-iberia-italy-greece.md)
 - [格子の盤面 15: 北欧・バルト三国の新しい駅の解説](data-review/grid-15-nordic-baltic.md)
 - [格子の盤面 16: 東欧・バルカン・ロシア欧州部・イスタンブールの新しい駅の解説](data-review/grid-16-east-balkans-russia.md)
+- [物件の作り直し 03: フランス・ベネルクス・イギリス・アイルランド・アイスランドの物件](data-review/property-rework-03-france-benelux-british-isles.md)
 
 照合ではなく、利用者が確かめる一覧:
 
 - [物件の作り直し 09: 企業・歴史のある名所の価格の換算表](data-review/property-rework-09-price-scale.md)
+- [物件の作り直し 03: 8件に決めきれない駅の候補](data-review/property-rework-03-candidates.md)
