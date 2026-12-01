@@ -19,6 +19,7 @@ export type ScaleSample = {
   note?: string;
 };
 
+// 地域(課題 property-rework 03〜07 の分け方)
 const FB = 'フランス・ベネルクス・イギリス諸島';
 const DA = 'ドイツ・アルプス・中欧';
 const II = 'イベリア・イタリア・ギリシャ';
@@ -79,5 +80,6 @@ export const SCALE_SAMPLES: readonly ScaleSample[] = [
   company('pitesti', 'ピテシュティ', EB, 'ダチアの自動車工場', 'manufacturing', 4, 60, '工場は近くのミオヴェニ'),
   company('milan', 'ミラノ', II, 'プラダのファッションの店', 'commerce', 5, 54),
   company('madrid', 'マドリード', II, 'レアル・マドリード', 'commerce', 5, 11),
+  company('la-chaux-de-fonds', 'ラ・ショー・ド・フォン', DA, '小さな時計の工房', 'manufacturing', 2, 0.05, '地元の独立系の工房を想定した値'),
   company('karlovy-vary', 'カルロヴィ・ヴァリ', DA, 'モーゼルのガラス工房', 'manufacturing', 3, 0.2),
 ];

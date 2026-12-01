@@ -1,5 +1,5 @@
 import { PRICE_SCALES, priceStepText, scaledPrice } from '../../src/board/price-scale';
-import { FAMES, INDUSTRY_NAMES, PRICE_BASIS_NAMES, PRICE_BASIS_UNITS, type Fame, type PriceBasisKind } from '../../src/board/types';
+import { FAMES, INDUSTRY_NAMES, PRICE_BASIS_NAMES, PRICE_BASIS_UNITS, type PriceBasisKind } from '../../src/board/types';
 import type { ScaleSample } from './samples';
 
 /** 早見表に並べる根拠の値。 */
@@ -45,7 +45,7 @@ function quickTable(kind: PriceBasisKind): string[] {
   return [
     `| 売上高(${unit}) | 価格 |`,
     '|---:|---:|',
-    ...QUICK_VALUES.revenue.map((value) => `| ${value} | ${price(scaledPrice({ kind, value }, 5 as Fame))} |`),
+    ...QUICK_VALUES.revenue.map((value) => `| ${value} | ${price(scaledPrice({ kind, value }, 5))} |`),
   ];
 }
 

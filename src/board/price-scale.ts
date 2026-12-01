@@ -1,6 +1,6 @@
 import type { PropertyRow } from './property-table';
 import { MAX_PRICE, floorToPriceStep, type PropertyWarning } from './property-rules';
-import { MAN, type Fame, type PriceBasis, type PriceBasisKind, type SquareId } from './types';
+import { INDUSTRY_NAMES, MAN, type Fame, type Industry, type PriceBasis, type PriceBasisKind, type SquareId } from './types';
 
 /**
  * 価格の換算表: 企業と歴史のある名所の価格を、地域をまたいで同じ物差しで決める(docs/EUsugoroku_property_rules.md 5章)。
@@ -25,6 +25,8 @@ export type PriceScale = {
   exponent: number;
   /** 知名度ごとの、根拠の値に掛ける係数(補正しない指標は持たない)。 */
   fameFactors?: Record<Fame, number>;
+  /** この指標を使う種別(名所は観光・文化、企業は製造・商業)。 */
+  industries: readonly Industry[];
 };
 
 export const PRICE_SCALES: Record<PriceBasisKind, PriceScale> = {
@@ -34,11 +36,13 @@ export const PRICE_SCALES: Record<PriceBasisKind, PriceScale> = {
     exponent: 1,
     // 世界的(5)を基準に、知名度が1段下がるごとに来訪者数を割り引いて数える。
     fameFactors: { 5: 1, 4: 0.6, 3: 0.4, 2: 0.25, 1: 0.15 },
+    industries: ['tourism', 'culture'],
   },
   revenue: {
     // 売上高は概数(フォルクスワーゲン・グループで年約3200億ユーロ。ヨーロッパの企業で最大級)。
     apex: { station: 'wolfsburg', name: 'フォルクスワーゲンの自動車工場', value: 3200 },
     exponent: 0.7,
+    industries: ['manufacturing', 'commerce'],
   },
 };
 
@@ -57,21 +61,39 @@ export type PriceChange = { station: SquareId; name: string; from: number; to: n
 export function repriceRows(rows: readonly PropertyRow[]): { rows: PropertyRow[]; changes: PriceChange[] } {
   const changes: PriceChange[] = [];
   const repriced = rows.map((row) => {
-    if (!row.basis) return row;
-    const price = scaledPrice(row.basis, row.fame);
-    if (price === row.price) return row;
+    const price = differingScaledPrice(row);
+    if (price === undefined) return row;
     changes.push({ station: row.station, name: row.name, from: row.price, to: price });
     return { ...row, price };
   });
   return { rows: repriced, changes };
 }
 
-/** 根拠のある行の価格が換算表の価格と違えば、警告を返す(表の編集画面で示す。一括で直すのは reprice.ts)。 */
+/** 根拠のある行で、価格が換算表の価格と違えば、換算表の価格(円)。 */
+function differingScaledPrice(row: PropertyRow): number | undefined {
+  if (!row.basis) return undefined;
+  const price = scaledPrice(row.basis, row.fame);
+  return price === row.price ? undefined : price;
+}
+
+/**
+ * 根拠のある行への警告(表の編集画面で示す。価格を一括で直すのは reprice.ts)。
+ * - 根拠の指標が種別に合わない(来訪者数は観光・文化、売上高は製造・商業)。
+ * - 価格が換算表の価格と違う。
+ */
 export function priceScaleWarnings(row: PropertyRow): PropertyWarning[] {
   if (!row.basis) return [];
-  const price = scaledPrice(row.basis, row.fame);
-  if (price === row.price) return [];
-  return [{ column: '価格(万円)', message: `換算表(根拠の値と知名度から出す価格)では ${price / MAN}万円(${priceStepText(price)})です。` }];
+  const warnings: PropertyWarning[] = [];
+  const { industries } = PRICE_SCALES[row.basis.kind];
+  if (!industries.includes(row.industry)) {
+    const names = industries.map((industry) => INDUSTRY_NAMES[industry]).join('・');
+    warnings.push({ column: '根拠の指標', message: `この根拠の指標は${names}の物件に使います(ほかの種別は換算表を使わず、根拠を空にします)。` });
+  }
+  const price = differingScaledPrice(row);
+  if (price !== undefined) {
+    warnings.push({ column: '価格(万円)', message: `換算表(根拠の値と知名度から出す価格)では ${price / MAN}万円(${priceStepText(price)})です。` });
+  }
+  return warnings;
 }
 
 /** 刻みの値の価格(円)を「5000億」「8000万」の形にする(刻みの値は億か万で割り切れる)。 */

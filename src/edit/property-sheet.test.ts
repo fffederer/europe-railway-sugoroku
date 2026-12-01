@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PROPERTY_TABLE_HEADER, parsePropertyTable, serializePropertyTable } from '../board/property-table';
 import { PRICE_SCALES } from '../board/price-scale';
 import { checkPropertySheet, sheetRowsOf, type SheetRow } from './property-sheet';
+import { MAN } from '../board/types';
 
 const STATIONS = new Set(['bordeaux', 'lyon']);
 
@@ -101,8 +102,15 @@ describe('表の編集画面の表を確かめる', () => {
     const check = checkPropertySheet(sheet, STATIONS);
     expect(check.issues.map((i) => `${i.level} ${i.row}:${i.column}`)).toEqual(['warning 2:価格(万円)']);
     expect(check.issues[0]!.message).toContain('5000億');
-    sheet[2] = { ...sheet[2]!, '価格(万円)': String(5000 * 10_000) };
+    sheet[2] = { ...sheet[2]!, '価格(万円)': String(5000 * MAN) };
     expect(where(sheet)).toEqual([]);
+  });
+
+  it('根拠の指標が種別に合わなければ(来訪者数は観光・文化、売上高は製造・商業)、根拠の指標の warning になる', () => {
+    const sheet = validSheet();
+    sheet[0] = { ...sheet[0]!, 根拠の指標: '売上高', 根拠の値: '0.01' };
+    sheet[2] = { ...sheet[2]!, 根拠の指標: '売上高', 根拠の値: '0.3' };
+    expect(where(sheet).filter((w) => w.endsWith('根拠の指標'))).toEqual(['warning 0:根拠の指標', 'warning 2:根拠の指標']);
   });
 });
 
