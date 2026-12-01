@@ -116,8 +116,8 @@ export function propertyWarnings(row: PropertyRow): PropertyWarning[] {
     const shop = SHOP_INDUSTRIES.includes(industry) && ratePercent >= 50 && ratePercent <= 100;
     if (ratePercent >= 15 && !shop) rate('3000万〜1億で15%以上は、店(食品・商業で50〜100%)・4件以上の同一物件・当たり物件だけにします。');
   } else if (price <= 10 * OKU) {
-    if (industry === 'tourism' && ratePercent >= 10) rate('1億〜10億の観光は3%が目安で、10%以上は当たり物件だけにします。');
-    else if (ratePercent >= 15) rate('1億〜10億は5%が目安で、15%以上は当たり物件だけにします。');
+    if (industry === 'tourism' && ratePercent >= 10) rate('2億〜10億の観光は3%が目安で、10%以上は当たり物件だけにします。');
+    else if (ratePercent >= 15) rate('2億〜10億は5%が目安で、15%以上は当たり物件だけにします。');
   } else if (ratePercent >= 10) {
     rate('20億以上は1〜5%が目安で、10%以上は当たり物件だけにします。');
   }
