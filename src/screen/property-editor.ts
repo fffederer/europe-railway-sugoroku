@@ -71,6 +71,7 @@ const NEW_ROW: Omit<SheetRow, '駅ID'> = {
   件数: '1',
   根拠の指標: '',
   根拠の値: '',
+  言語版の数: '',
   解説: '',
 };
 
@@ -115,6 +116,16 @@ export function createPropertyEditor(options: PropertyEditorOptions): HTMLElemen
     { key: 'count', label: '件数', kind: 'number', cell: '件数', filter: 'number', numeric: true, value: (r) => r.件数 },
     { key: 'basis', label: '根拠の指標', kind: 'select', cell: '根拠の指標', filter: 'text', options: BASIS_LABELS, value: (r) => r.根拠の指標 },
     { key: 'basis-value', label: '根拠の値', kind: 'number', cell: '根拠の値', filter: 'number', numeric: true, hint: `単位は ${BASIS_UNITS_TITLE}(小数でよい)`, value: (r) => r.根拠の値 },
+    {
+      key: 'editions',
+      label: '言語版の数',
+      kind: 'number',
+      cell: '言語版の数',
+      filter: 'number',
+      numeric: true,
+      hint: '来訪者数を根拠にする名所だけ: 題材の記事がある Wikipedia の言語版の数(名所の格を決める)',
+      value: (r) => r.言語版の数,
+    },
     { key: 'description', label: '解説', kind: 'text', cell: '解説', filter: 'text', value: (r) => r.解説 },
     {
       key: 'issues',

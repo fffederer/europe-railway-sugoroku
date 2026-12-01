@@ -7,7 +7,7 @@ const MAN = 10_000;
 const table = (...rows: string[][]): string => [PROPERTY_TABLE_HEADER, ...rows.map((r) => r.join('\t'))].join('\n');
 
 const row = (
-  overrides: Partial<Record<'station' | 'name' | 'industry' | 'tags' | 'fame' | 'price' | 'rate' | 'count' | 'basis' | 'basisValue' | 'description', string>> = {},
+  overrides: Partial<Record<'station' | 'name' | 'industry' | 'tags' | 'fame' | 'price' | 'rate' | 'count' | 'basis' | 'basisValue' | 'editions' | 'description', string>> = {},
 ): string[] => {
   const r = {
     station: 'bordeaux',
@@ -20,10 +20,11 @@ const row = (
     count: '1',
     basis: '',
     basisValue: '',
+    editions: '',
     description: 'ボルドーはワインの産地。',
     ...overrides,
   };
-  return [r.station, r.name, r.industry, r.tags, r.fame, r.price, r.rate, r.count, r.basis, r.basisValue, r.description];
+  return [r.station, r.name, r.industry, r.tags, r.fame, r.price, r.rate, r.count, r.basis, r.basisValue, r.editions, r.description];
 };
 
 const parsed = (text: string) => {
@@ -85,12 +86,12 @@ describe('物件データの表(TSV)を読む', () => {
   it('根拠の指標と値の列を、価格の根拠として読む。値は小数でよい。どちらも空なら根拠なし', () => {
     const rows = parsed(
       table(
-        row({ name: 'コロッセオ', industry: '観光', basis: '来訪者数', basisValue: '1200' }),
+        row({ name: 'コロッセオ', industry: '観光', basis: '来訪者数', basisValue: '740', editions: '142' }),
         row({ name: 'ガラス工房', industry: '製造', basis: '売上高', basisValue: '0.15' }),
         row(),
       ),
     );
-    expect(rows.map((r) => r.basis)).toEqual([{ kind: 'visitors', value: 1200 }, { kind: 'revenue', value: 0.15 }, undefined]);
+    expect(rows.map((r) => r.basis)).toEqual([{ kind: 'visitors', value: 740, editions: 142 }, { kind: 'revenue', value: 0.15 }, undefined]);
     expect('basis' in rows[2]!).toBe(false);
   });
 
@@ -102,11 +103,23 @@ describe('物件データの表(TSV)を読む', () => {
         row({ basis: '売上高' }),
         row({ basis: '売上高', basisValue: '0' }),
         row({ basis: '売上高', basisValue: '1,000' }),
+        row({ basis: '来訪者数', basisValue: '100' }),
+        row({ basis: '来訪者数', basisValue: '100', editions: '1.5' }),
+        row({ basis: '売上高', basisValue: '100', editions: '30' }),
       ),
     );
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.problems.map((p) => `${p.line}:${p.column}`)).toEqual(['2:根拠の指標', '3:根拠の指標', '4:根拠の値', '5:根拠の値', '6:根拠の値']);
+    expect(result.problems.map((p) => `${p.line}:${p.column}`)).toEqual([
+      '2:根拠の指標',
+      '3:根拠の指標',
+      '4:根拠の値',
+      '5:根拠の値',
+      '6:根拠の値',
+      '7:言語版の数',
+      '8:言語版の数',
+      '9:言語版の数',
+    ]);
   });
 });
 
@@ -150,8 +163,8 @@ describe('表の行を、物件データの表(TSV)に書き出す', () => {
     expect(text).toBe(
       [
         PROPERTY_TABLE_HEADER,
-        'bordeaux\tワインの醸造所\t食品\tワイン,祭り\t5\t8000\t-20\t1\t売上高\t2.5\tボルドーはワインの産地。',
-        'lyon\tソーセージの店\t食品\t\t5\t1000\t10\t3\t\t\tボルドーはワインの産地。',
+        'bordeaux\tワインの醸造所\t食品\tワイン,祭り\t5\t8000\t-20\t1\t売上高\t2.5\t\tボルドーはワインの産地。',
+        'lyon\tソーセージの店\t食品\t\t5\t1000\t10\t3\t\t\t\tボルドーはワインの産地。',
         '',
       ].join('\n'),
     );

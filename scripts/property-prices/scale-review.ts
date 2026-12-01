@@ -1,24 +1,34 @@
-import { PRICE_SCALES, priceStepText, scaledPrice } from '../../src/board/price-scale';
-import { FAMES, INDUSTRY_NAMES, PRICE_BASIS_NAMES, PRICE_BASIS_UNITS, type PriceBasisKind } from '../../src/board/types';
+import { PRICE_SCALES, SITE_RANKS, priceStepText, scaledPrice, siteRankFactor, siteRankOf } from '../../src/board/price-scale';
+import { INDUSTRY_NAMES, PRICE_BASIS_NAMES, PRICE_BASIS_UNITS } from '../../src/board/types';
 import type { ScaleSample } from './samples';
 
 /** 早見表に並べる根拠の値。 */
-const QUICK_VALUES: Record<PriceBasisKind, readonly number[]> = {
-  visitors: [1200, 600, 300, 100, 30, 10, 3, 1],
-  revenue: [3200, 1000, 300, 100, 30, 10, 3, 1, 0.3, 0.1],
-};
+const QUICK_VISITORS: readonly number[] = [870, 600, 300, 100, 30, 10, 3, 1];
+const QUICK_REVENUES: readonly number[] = [3090, 1000, 300, 100, 30, 10, 3, 1, 0.3, 0.1];
 
-const price = priceStepText;
+/** 名所の格の高い順。 */
+const RANKS_DESC = SITE_RANKS.slice().reverse();
+
+/** その名所の格になる、いちばん少ない言語版の数(格1は0)。 */
+function minEditionsOf(rank: number): number {
+  return rank === 1 ? 0 : PRICE_SCALES.visitors.rankThresholds[rank - 2]!;
+}
+
+/** 名所の格になる言語版の数の範囲(例: 「95〜129」「130〜」「〜9」)。 */
+function editionsRange(rank: number): string {
+  const low = rank === 1 ? '' : String(minEditionsOf(rank));
+  const high = rank === 10 ? '' : String(minEditionsOf(rank + 1) - 1);
+  return `${low}〜${high}`;
+}
 
 const basisText = (sample: ScaleSample): string => `${PRICE_BASIS_NAMES[sample.basis.kind]} ${sample.basis.value}${PRICE_BASIS_UNITS[sample.basis.kind]}`;
+
+const editionsText = (sample: ScaleSample): string =>
+  sample.basis.kind === 'visitors' ? `${sample.basis.editions}(格${siteRankOf(sample.basis.editions)})` : '';
 
 /** 換算表の式と係数の説明(コードの PRICE_SCALES から)。 */
 function scaleSection(): string[] {
   const { visitors, revenue } = PRICE_SCALES;
-  const factors = FAMES.slice()
-    .reverse()
-    .map((fame) => `${fame}: ×${visitors.fameFactors![fame]}`)
-    .join('、');
   return [
     '## 換算表',
     '',
@@ -26,55 +36,58 @@ function scaleSection(): string[] {
     '',
     '| | 根拠の指標 | 頂点(5000億) | 指数 | 補正 |',
     '|---|---|---|---|---|',
-    `| 歴史のある名所(観光・文化) | 年間来訪者数(万人) | ${visitors.apex.name}(${visitors.apex.value}万人) | ${visitors.exponent}(来訪者数に比例) | 来訪者数に知名度の係数を掛ける(${factors}) |`,
-    `| 企業(製造・商業) | 年間の売上高(億ユーロ) | ${revenue.apex.name}(${revenue.apex.value}億ユーロ) | ${revenue.exponent}(差を詰める) | なし |`,
+    `| 歴史のある名所(観光・文化) | 年間来訪者数(万人) | ${visitors.apex.name}(${visitors.apex.value}万人) | ${visitors.exponent}(来訪者数に比例) | 来訪者数に名所の格の係数を掛ける(格10で×1、1段下がるごとに×${visitors.rankStep}) |`,
+    `| 企業(製造・商業) | 直近3年の平均売上高(億ユーロ) | ${revenue.apex.name}(${revenue.apex.value}億ユーロ) | ${revenue.exponent}(差を詰める) | なし |`,
+    '',
+    '### 名所の格',
+    '',
+    '題材の記事がある Wikipedia の言語版の数(Wikidata のサイトリンクのうち Wikipedia の言語版)で決める。約1.38倍ごとに区切る。',
+    '',
+    '| 名所の格 | 言語版の数 | 来訪者数に掛ける係数 |',
+    '|---:|---:|---:|',
+    ...RANKS_DESC.map((rank) => `| ${rank} | ${editionsRange(rank)} | ×${siteRankFactor(rank).toFixed(2)} |`),
     '',
   ];
 }
 
-function quickTable(kind: PriceBasisKind): string[] {
-  const unit = PRICE_BASIS_UNITS[kind];
-  if (kind === 'visitors') {
-    const fames = FAMES.slice().reverse();
-    return [
-      `| 来訪者数(${unit}) | ${fames.map((f) => `知名度${f}`).join(' | ')} |`,
-      `|---:|${fames.map(() => '---:').join('|')}|`,
-      ...QUICK_VALUES.visitors.map((value) => `| ${value} | ${fames.map((fame) => price(scaledPrice({ kind, value }, fame))).join(' | ')} |`),
-    ];
-  }
+function quickTables(): string[] {
+  const visitorsPrice = (value: number, rank: number): string =>
+    priceStepText(scaledPrice({ kind: 'visitors', value, editions: minEditionsOf(rank) }));
   return [
-    `| 売上高(${unit}) | 価格 |`,
+    '## 早見表',
+    '',
+    '### 歴史のある名所',
+    '',
+    `| 来訪者数(${PRICE_BASIS_UNITS.visitors}) | ${RANKS_DESC.map((rank) => `格${rank}`).join(' | ')} |`,
+    `|---:|${RANKS_DESC.map(() => '---:').join('|')}|`,
+    ...QUICK_VISITORS.map((value) => `| ${value} | ${RANKS_DESC.map((rank) => visitorsPrice(value, rank)).join(' | ')} |`),
+    '',
+    '### 企業',
+    '',
+    `| 売上高(${PRICE_BASIS_UNITS.revenue}) | 価格 |`,
     '|---:|---:|',
-    ...QUICK_VALUES.revenue.map((value) => `| ${value} | ${price(scaledPrice({ kind, value }, 5))} |`),
+    ...QUICK_REVENUES.map((value) => `| ${value} | ${priceStepText(scaledPrice({ kind: 'revenue', value }))} |`),
+    '',
   ];
 }
 
 /** 代表の物件を換算表で並べた一覧(Markdown)。価格の高い順。 */
 export function formatScaleReview(samples: readonly ScaleSample[]): string {
   const priced = samples
-    .map((sample) => ({ sample, price: scaledPrice(sample.basis, sample.fame) }))
-    .sort((a, b) => b.price - a.price || a.sample.name.localeCompare(b.sample.name, 'ja'));
+    .map((sample) => ({ sample, yen: scaledPrice(sample.basis) }))
+    .sort((a, b) => b.yen - a.yen || a.sample.name.localeCompare(b.sample.name, 'ja'));
   const lines = [
     ...scaleSection(),
-    '## 早見表',
-    '',
-    '### 歴史のある名所',
-    '',
-    ...quickTable('visitors'),
-    '',
-    '### 企業',
-    '',
-    ...quickTable('revenue'),
-    '',
+    ...quickTables(),
     `## 代表の物件(${samples.length}件)`,
     '',
-    '根拠の値は概数(AI の知識による 2023〜2024年ごろの目安)で、照合の対象外。',
+    '来訪者数と売上高は概数(AI の知識による目安)で、照合の対象外。言語版の数は、2026-12-02 に `scripts/property-prices/editions.ts` で数えた値。',
     '',
-    '| 価格 | 物件 | 駅 | 地域 | 種別 | 知名度 | 根拠 | 補足 |',
-    '|---:|---|---|---|---|---:|---|---|',
+    '| 価格 | 物件 | 駅 | 地域 | 種別 | 根拠 | 言語版の数(名所の格) | 補足 |',
+    '|---:|---|---|---|---|---|---:|---|',
     ...priced.map(
-      ({ sample, price: yen }) =>
-        `| ${price(yen)} | ${sample.name} | ${sample.city} | ${sample.region} | ${INDUSTRY_NAMES[sample.industry]} | ${sample.fame} | ${basisText(sample)} | ${sample.note ?? ''} |`,
+      ({ sample, yen }) =>
+        `| ${priceStepText(yen)} | ${sample.name} | ${sample.city} | ${sample.region} | ${INDUSTRY_NAMES[sample.industry]} | ${basisText(sample)} | ${editionsText(sample)} | ${sample.note ?? ''} |`,
     ),
     '',
   ];

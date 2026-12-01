@@ -39,7 +39,7 @@ describe('同梱の物件データの表(格子の盤面用)', () => {
 });
 
 describe('格子の盤面の駅の物件', () => {
-  const result = parsePropertyTable(`${PROPERTY_TABLE_HEADER}\nparis\tバゲットの店\t食品\t\t5\t1000\t100\t3\t\t\tフランスのパン。\n`);
+  const result = parsePropertyTable(`${PROPERTY_TABLE_HEADER}\nparis\tバゲットの店\t食品\t\t5\t1000\t100\t3\t\t\t\tフランスのパン。\n`);
   if (!result.ok) throw new Error('表が読めない');
   const table = propertiesByStation(result.rows);
 

@@ -185,6 +185,7 @@ body {
 }
 .pe-col-basis,
 .pe-col-basis-value,
+.pe-col-editions,
 .pe-col-rate,
 .pe-col-count {
   min-width: 72px;

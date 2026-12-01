@@ -24,8 +24,9 @@ import {
  * - 種別とタグは名前(食品・ワインなど)で書く。タグは「,」か「、」で区切り、なければ空にする。
  * - 価格は万円、収益率は%の整数で書く。
  * - 同一物件は1行にまとめ、件数の列で表す(価格・収益率・解説は同一物件どうしで必ず同じ)。
- * - 根拠の指標と根拠の値は、企業と歴史のある名所の価格の根拠(来訪者数は万人/年、売上高は億ユーロ。小数でよい)。
+ * - 根拠の指標と根拠の値は、企業と歴史のある名所の価格の根拠(来訪者数は万人/年、売上高は直近3年の平均で億ユーロ。小数でよい)。
  *   ほかの物件は両方とも空にする。価格は価格の換算表(price-scale.ts)で出す。概数でよく、照合の対象外。
+ * - 言語版の数は、来訪者数を根拠にする名所だけに書く(題材の記事がある Wikipedia の言語版の数。名所の格を決める)。ほかは空にする。
  * - 表の行の順は自由。駅の中の並び順は、読み込むときに決める(propertiesByStation)。
  */
 
@@ -41,6 +42,7 @@ export const PROPERTY_TABLE_COLUMNS = [
   '件数',
   '根拠の指標',
   '根拠の値',
+  '言語版の数',
   '解説',
 ] as const;
 
@@ -101,9 +103,8 @@ function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { pr
   }
   const problems: PropertyTableProblem[] = [];
   const problem = (column: PropertyTableColumn, message: string): void => void problems.push({ line: lineNumber, column, message });
-  const [station, name, industryName, tagText, fameText, priceText, rateText, countText, basisName, basisText, description] = cells.map((c) =>
-    c.trim(),
-  ) as [string, string, string, string, string, string, string, string, string, string, string];
+  const [station, name, industryName, tagText, fameText, priceText, rateText, countText, basisName, basisText, editionsText, description] =
+    cells.map((c) => c.trim()) as [string, string, string, string, string, string, string, string, string, string, string, string];
 
   if (station === '') problem('駅ID', '駅の ID を書いてください。');
   if (name === '') problem('物件名', '物件名を書いてください。');
@@ -129,7 +130,7 @@ function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { pr
   }
   const count = integerOf(countText);
   if (count === undefined || count < 1) problem('件数', '件数は1以上の整数にしてください。');
-  const basis = basisOf(basisName, basisText, problem);
+  const basis = basisOf(basisName, basisText, editionsText, problem);
   if (description === '') problem('解説', '解説を書いてください。');
 
   if (problems.length > 0) return { problems };
@@ -149,20 +150,34 @@ function parseRow(line: string, lineNumber: number): { row: PropertyRow } | { pr
   };
 }
 
-/** 根拠の指標と値の列を読む。どちらも空なら根拠なし(undefined)。 */
-function basisOf(name: string, text: string, problem: (column: PropertyTableColumn, message: string) => void): PriceBasis | undefined {
-  if (name === '' && text === '') return undefined;
+/** 根拠の指標・根拠の値・言語版の数の列を読む。指標と値がどちらも空なら根拠なし(undefined)。 */
+function basisOf(
+  name: string,
+  text: string,
+  editionsText: string,
+  problem: (column: PropertyTableColumn, message: string) => void,
+): PriceBasis | undefined {
+  if (name === '' && text === '') {
+    if (editionsText !== '') problem('言語版の数', '言語版の数は、来訪者数を根拠にする名所だけに書きます。');
+    return undefined;
+  }
   const kind = BASIS_BY_NAME.get(name);
   if (!kind) {
     problem('根拠の指標', `根拠の指標は ${[...BASIS_BY_NAME.keys()].join('・')} のどちらかにしてください(根拠がなければ値も空にします)。`);
     return undefined;
   }
   const value = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
-  if (!(value > 0)) {
-    problem('根拠の値', '根拠の値は正の数(来訪者数は万人/年、売上高は億ユーロ。小数でよい)にしてください。');
+  if (!(value > 0)) problem('根拠の値', '根拠の値は正の数(来訪者数は万人/年、売上高は直近3年の平均で億ユーロ。小数でよい)にしてください。');
+  if (kind === 'revenue') {
+    if (editionsText !== '') problem('言語版の数', '言語版の数は、来訪者数を根拠にする名所だけに書きます(売上高の行は空にします)。');
+    return value > 0 ? { kind, value } : undefined;
+  }
+  const editions = integerOf(editionsText);
+  if (editions === undefined || editions < 1) {
+    problem('言語版の数', '言語版の数(題材の記事がある Wikipedia の言語版の数)を、1以上の整数で書いてください。');
     return undefined;
   }
-  return { kind, value };
+  return value > 0 ? { kind, value, editions } : undefined;
 }
 
 /**
@@ -183,6 +198,7 @@ export function serializePropertyTable(rows: readonly PropertyRow[]): string {
       String(row.count),
       row.basis ? PRICE_BASIS_NAMES[row.basis.kind] : '',
       row.basis ? String(row.basis.value) : '',
+      row.basis?.kind === 'visitors' ? String(row.basis.editions) : '',
       row.description,
     ]
       .map(tsvCellText)
