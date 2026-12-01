@@ -6,7 +6,8 @@ import { MAN, MIN_RATE_PERCENT, type Industry, type SquareId } from './types';
  * 物件データの表のテストで使う。割合の目安(10億以下が約80%など)は、ここでは確かめない。
  */
 
-const OKU = 10_000 * MAN;
+/** 1億円。 */
+export const OKU = 10_000 * MAN;
 
 /** 10億までの価格の刻み(円)。10億以上は10億単位。 */
 const SMALL_PRICE_STEPS: readonly number[] = [1000, 3000, 5000, 8000].map((man) => man * MAN).concat([1, 2, 3, 5, 8].map((oku) => oku * OKU));

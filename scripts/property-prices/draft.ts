@@ -15,12 +15,11 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { scaledPrice } from '../../src/board/price-scale';
-import { propertyRuleProblems } from '../../src/board/property-rules';
+import { OKU, propertyRuleProblems } from '../../src/board/property-rules';
 import { PROPERTY_TABLE_HEADER, parsePropertyTable, serializePropertyTable, type PropertyRow } from '../../src/board/property-table';
-import { MAN, type Industry } from '../../src/board/types';
+import { PRICE_BASIS_NAMES, type Industry } from '../../src/board/types';
 
 const TABLE_FILE = new URL('../../src/board/properties.tsv', import.meta.url);
-const OKU = 10_000 * MAN;
 
 const [editionsFile, ...draftFiles] = process.argv.slice(2);
 if (!editionsFile || draftFiles.length === 0) {
@@ -36,7 +35,10 @@ for (const line of readFileSync(editionsFile, 'utf8').split(/\r?\n/)) {
   editions.set(label.replace(/\(→ .*\)$/, ''), Number(count));
 }
 
-/** 根拠のある行の収益率の目安(5章): 文化は1〜2%、観光は3%(1億以下は5%)、企業は10億以下5%・1000億未満3%・1000億以上2%。 */
+/**
+ * 根拠のある行で収益率を空にしたときに入れる値。文化は1〜2%、観光は3%(1億以下は5%)、企業は10億以下5%(5章の表)。
+ * 20億以上の企業は5章では「1〜5%」だけなので、価格が高いほど低くする区切り(1000億未満3%・1000億以上2%)は、この道具で決めたもの。
+ */
 function rateFromScale(industry: Industry, fame: number, price: number): number {
   if (industry === 'culture') return fame >= 4 ? 2 : 1;
   if (industry === 'tourism') return price <= OKU ? 5 : 3;
@@ -45,10 +47,18 @@ function rateFromScale(industry: Industry, fame: number, price: number): number 
   return 2;
 }
 
+/**
+ * 根拠のある行で空にした価格・収益率に、表の検査を通すために入れておく仮の値。
+ * 価格は換算表で、収益率は rateFromScale で、あとから置き換える。
+ */
+const PLACEHOLDER_PRICE_MAN = '1000';
+const PLACEHOLDER_RATE = '1';
+
+/** 下書きの1行: 表の行(TSV)にしたものと、収益率を空にしたか。 */
+type DraftLine = { tsv: string; rateBlank: boolean };
+
 // 下書きの行を、表の行(TSV)にしてから parsePropertyTable で読む(列の検査を表と同じにするため)。
-const lines: string[] = [];
-/** 収益率を空にした行(根拠から目安で決める)。lines と同じ順。 */
-const rateBlank: boolean[] = [];
+const lines: DraftLine[] = [];
 const errors: string[] = [];
 for (const file of draftFiles) {
   for (const [index, line] of readFileSync(file, 'utf8').split(/\r?\n/).entries()) {
@@ -63,16 +73,18 @@ for (const file of draftFiles) {
       string, string, string, string, string, string, string, string, string, string, string, string,
     ];
     let edition = '';
-    if (basisName === '来訪者数') {
+    if (basisName === PRICE_BASIS_NAMES.visitors) {
       const found = editions.get(article);
       if (found === undefined) errors.push(`${where}: 記事「${article}」の言語版の数が、一覧にありません。`);
       edition = String(found ?? 1);
     }
-    rateBlank.push(rate === '');
-    lines.push([station, name, industry, tags, fame, price || '1000', rate || '1', count, basisName, basisValue, edition, description].join('\t'));
+    const tableCells = [
+      station, name, industry, tags, fame, price || PLACEHOLDER_PRICE_MAN, rate || PLACEHOLDER_RATE, count, basisName, basisValue, edition, description,
+    ];
+    lines.push({ tsv: tableCells.join('\t'), rateBlank: rate === '' });
   }
 }
-const parsed = parsePropertyTable([PROPERTY_TABLE_HEADER, ...lines].join('\n'));
+const parsed = parsePropertyTable([PROPERTY_TABLE_HEADER, ...lines.map((l) => l.tsv)].join('\n'));
 if (!parsed.ok) for (const p of parsed.problems) errors.push(`下書きの${p.line - 1}件目の${p.column}: ${p.message}`);
 if (errors.length > 0 || !parsed.ok) {
   for (const e of errors) console.error(e);
@@ -83,7 +95,7 @@ if (errors.length > 0 || !parsed.ok) {
 const drafted: PropertyRow[] = parsed.rows.map((row, i) => {
   if (!row.basis) return row;
   const price = scaledPrice(row.basis);
-  return { ...row, price, ratePercent: rateBlank[i] ? rateFromScale(row.industry, row.fame, price) : row.ratePercent };
+  return { ...row, price, ratePercent: lines[i]!.rateBlank ? rateFromScale(row.industry, row.fame, price) : row.ratePercent };
 });
 
 const table = parsePropertyTable(readFileSync(TABLE_FILE, 'utf8'));

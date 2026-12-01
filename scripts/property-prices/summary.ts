@@ -1,5 +1,6 @@
+import { OKU } from '../../src/board/property-rules';
 import type { PropertyRow } from '../../src/board/property-table';
-import { INDUSTRIES, MAN, type Industry, type SquareId } from '../../src/board/types';
+import { INDUSTRIES, type Industry, type SquareId } from '../../src/board/types';
 
 /**
  * 物件の集計: 割合の目安(docs/EUsugoroku_property_rules.md「ルールの確かめ方」)を、報告するための数字。
@@ -24,7 +25,7 @@ export type PropertySummary = {
   stationTotals: { station: SquareId; total: number }[];
 };
 
-const ONE_BILLION = 100_000 * MAN;
+const ONE_BILLION = 10 * OKU;
 
 /** 物件データの表の行(全体でも、地域の駅だけでもよい)を集計する。 */
 export function summarizeProperties(rows: readonly PropertyRow[]): PropertySummary {
