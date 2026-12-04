@@ -19,9 +19,9 @@
 | | santander | アンチョビの店 → ソバオの菓子店(記事 Sobao) | 記事 Santoña にアンチョビの記述がなく、アンチョビの記事にもサントーニャがない。カンタブリアを代表する菓子に替えた |
 | | vigo | ムール貝の養殖いかだ → リアス・バイシャスのぶどう畑(記事 Rías Baixas DO) | 記事 Galician cuisine にムール貝もビーゴもない。ビーゴのあるポンテベドラ県のワインの産地に替えた(記事にビーゴの名はない) |
 | | burgos | ブルゴス・チーズの店を消し、モルシージャの店を1件→3件(記事 Blood sausage) | 「Burgos cheese」の英語版の記事がない。記事 Blood sausage のスペインの節に、米を入れたブルゴスのモルシージャがある |
-| | zaragoza | オペル・サラゴサ工場 → オペル・コルサの工場(根拠の値 150→40) | 記事 Figueruelas は「オペルの工場」ではなく「GM が開き、いまはステランティスの工場で、オペル・コルサを5世代造ってきた」と書いている。ブランドを表す物件名にし、根拠はコルサの売上高の推定にした |
+| | zaragoza | オペル・サラゴサ工場 → オペル・コルサ工場(根拠の値 150→40) | 記事 Figueruelas は「オペルの工場」ではなく「GM が開き、いまはステランティスの工場で、オペル・コルサを5世代造ってきた」と書いている。ブランドを表す物件名にし、根拠はコルサの売上高の推定にした |
 | | castellon | オレンジ畑 → 柑橘の畑 | 記事 Province of Castellón は「柑橘類」と書き、オレンジとは書いていない |
-| | perugia | ペルジーナの本社 → ペルジーナの工場、アッシジの聖フランチェスコ大聖堂 → 〜聖堂 | 本社は1988年からミラノ(工場がペルージャ)。アッシジの建物は cathedral ではなく basilica。記事にペルージャの名はない(アッシジはペルージャ県の町) |
+| | perugia | ペルジーナの本社 → ペルジーナ工場、アッシジの聖フランチェスコ大聖堂 → 〜聖堂 | 本社は1988年からミラノ(工場がペルージャ)。アッシジの建物は cathedral ではなく basilica。記事にペルージャの名はない(アッシジはペルージャ県の町) |
 | | taranto | ターラントの製鉄所の記事を Acciaierie d'Italia → Ilva (company) に替えた | 記事 Acciaierie d'Italia は Ilva へ転送され、本文に新しい会社名がない。製鉄所は1995年にイルヴァの手を離れている(記事)ので、解説は過去のこととして書いた。根拠の値はいまの運営会社の売上高の推定(30) |
 | | agrigento | アーモンド畑(3件)を消し、カッサータの菓子店(2件)と硫黄鉱山の跡(1件)を足した | 記事 Agrigento にアーモンドも花の祭りもない。カッサータはシチリア全体の菓子で、記事にアグリジェントの名はない |
 | | marsala | スタニョーネの塩田を消し、フローリオの醸造所(1件)を足し、マルサーラ・ワインの酒場を3件→4件 | 「Stagnone」の記事がなく、記事 Stagnone Lagoon にも塩田・風車がない。記事 Florio family に「1832年にマルサーラで創業した醸造所」がある |
@@ -41,7 +41,7 @@
 | | barcelona | サグラダ・ファミリア | "construction of Sagrada Família began under the architect Francisco de Paula del Villar. In 1883, when Villar resigned, Gaudí took over" | 1882年に建設が始まり、翌年からアントニ・ガウディが設計を引き継いだ、いまも建設中の教会。 |
 | | valencia | オレンジ畑 | "Its name refers to the orange-growing region of Valencia, Spain, although the variety was introduced to California from England" | バレンシア・オレンジは、スペインのオレンジの産地バレンシアにちなんで名付けられた、遅く熟す甘いオレンジの品種。 |
 | | zaragoza | ミガスの食堂 | "In Teruel, Aragon, migas includes chorizo and bacon"(サラゴサの名はない) | ミガスは、残ったパンを使うスペインとポルトガルの料理で、アラゴン地方にも独自の作り方がある。 |
-| | zaragoza | オペル・サラゴサ工場 | "The town is home to car factory, opened in 1982 by General Motors and later sold to the PSA Group and currently Stellantis. It has built five generations of the Opel Corsa" | サラゴサ県のフィゲルエラスには、1982年に開かれ、オペル・コルサを造ってきた自動車工場がある。(物件名を「オペル・コルサの工場」に替えた) |
+| | zaragoza | オペル・サラゴサ工場 | "The town is home to car factory, opened in 1982 by General Motors and later sold to the PSA Group and currently Stellantis. It has built five generations of the Opel Corsa" | サラゴサ県のフィゲルエラスには、1982年に開かれ、オペル・コルサを造ってきた自動車工場がある。(物件名を「オペル・コルサ工場」に替えた) |
 | | granada | シエラ・ネバダのスキー場 | "the most southerly ski resort in Europe"(「〜の1つ」ではない) | グラナダ県のシエラ・ネバダ山脈にある、ヨーロッパで最も南にあるスキー場。 |
 | | jerez | ゴンサレス・ビアスの醸造所 | "founded by Manuel María González Angel" in 1835(ヘレスは写真の説明だけ) | シェリー「ティオ・ペペ」で知られる、1835年に創業したスペインのシェリーの醸造所。 |
 | | a-coruna | エンパナーダの店 | "one of the most popular dishes of Galician cuisine" / "its current characteristic round shape"(「大きな」「切り分ける」はない) | ガリシアのエンパナーダは、魚介や肉を詰めて丸い形に焼く、ガリシアで人気の料理。 |
@@ -61,7 +61,7 @@
 | | santander | アンチョビの店 | 記事 Santoña にアンチョビの記述がない | 物件を替えた(「特に確かめてほしい項目」) |
 | | coimbra | バイラーダのぶどう畑 | "located in the Beira Litoral Province" / "includes ... some parishes in the municipalities of Vagos and Coimbra" | バイラーダは、コインブラ市の一部も含む、ベイラ・リトラル地方のワインの産地。 |
 | | braga | ヴィーニョ・ヴェルデのぶどう畑 | "a young Portuguese wine from the ... region in the far north of Portugal, which includes the original 1908 Minho Province" | ヴィーニョ・ヴェルデは、ポルトガルの北の端のミーニョ地方などで造られる若いワイン。 |
-| | setubal | アウトヨーロッパの工場 | (Volkswagen Autoeuropa へ転送)"located in the city of Palmela, near Lisbon" | リスボン近くのパルメラにある、フォルクスワーゲンの自動車工場。 |
+| | setubal | アウトヨーロッパ工場 | (Volkswagen Autoeuropa へ転送)"located in the city of Palmela, near Lisbon" | リスボン近くのパルメラにある、フォルクスワーゲンの自動車工場。 |
 | | andorra-la-vella | カルデア | "Caldea is a spa resort in Escaldes-Engordany, Andorra." / "one of Europe's largest spas" | アンドラのエスカルデス=エンゴルダニーにある、ヨーロッパ最大級のスパの施設。(タグ「温泉」を外した) |
 | | turin | ジャンドゥイオットの菓子店 | "Gianduiotti are shaped like ingots" / "The official "birth" of gianduiotti was in 1852 in Turin" | ヘーゼルナッツのペーストを混ぜた、1852年にトリノで生まれた、延べ棒の形のチョコレート。 |
 | | turin | モーレ・アントネッリアーナ | "a major landmark building in Turin" | トリノの主な名所の建物で、中に国立映画博物館がある。 |
@@ -79,7 +79,7 @@
 | | verona | ヴァルポリチェッラのぶどう畑 | "a viticultural zone of the province of Verona, Italy, east of Lake Garda" | ヴェローナ県のガルダ湖の東に広がる、アマローネなどの赤ワインの産地。 |
 | | modena | フェラーリの本社 | "based in Maranello, Italy"(モデナ県の記述はない) | エンツォ・フェラーリが創業した、マラネッロに本社を置くスポーツカーのメーカー。 |
 | | pisa | チェーチナの店 | "a type of thin, unleavened pancake or crêpe made from chickpea flour" / "in Tuscany, where it is called cecina" | ひよこ豆の粉で作る薄い焼き物「ファリナータ」は、カッラーラとマッサを除くトスカーナでは「チェーチナ」と呼ばれる。(2回目で直した) |
-| | perugia | ペルジーナの本社 | "Perugina's registered office has been in Milan since 1988, but the production plants and the Chocolate School are located in Perugia." | 物件名を「ペルジーナの工場」に替えた(解説はそのまま) |
+| | perugia | ペルジーナの本社 | "Perugina's registered office has been in Milan since 1988, but the production plants and the Chocolate School are located in Perugia." | 物件名を「ペルジーナ工場」に替えた(解説はそのまま) |
 | | perugia | アッシジの聖フランチェスコ大聖堂 | "the mother church ... in Assisi, a town in the Umbria region" / "a crypt, where the remains of the saint are interred" | 聖フランチェスコの遺骨が納められた、ウンブリア州アッシジの聖堂。(物件名を「〜聖堂」に替えた) |
 | | matera | マテーラのパン屋 | ""Pane di Matera", a type of bread recognizable for its intense flavour and conical shape" | マテーラは、強い風味と円すいの形で知られるパン「パーネ・ディ・マテーラ」で知られる。 |
 | | catania | エトナ山 | "Europe's most active volcano"(「〜の1つ」ではない) | シチリア島の東の海岸にある、ヨーロッパで最も活発な火山。 |
@@ -147,10 +147,33 @@
 2回目の AI が「一致だが駅の町とのつながりが弱い」とした行(直していない。利用者の判断に任せる):
 
 - pamplona ピキージョ・ピーマンの畑: 記事にロドサはあるが、ナバラ・パンプローナの名はない。
-- setubal アウトヨーロッパの工場: 記事はパルメラ(リスボン近く)で、セトゥーバルの名はない(パルメラはセトゥーバル県の町)。
+- setubal アウトヨーロッパ工場: 記事はパルメラ(リスボン近く)で、セトゥーバルの名はない(パルメラはセトゥーバル県の町)。
 - olbia コスタ・ズメラルダ: 本文は「サルデーニャ島北部」で、オルビアは地図の説明と参考文献の題名だけ。
 - 1回目で一致とした行のうち、記事に駅の町の名がないもの: perugia アッシジの聖フランチェスコ聖堂(アッシジはペルージャ県の町)、vigo リアス・バイシャスのぶどう畑(ポンテベドラ県)、agrigento カッサータの菓子店(シチリア全体の菓子)。
 
 ## レビューで出た判断の問題
 
-(コードレビューのあとに書く)
+コードレビュー(2026-12-04)で出た指摘。規則に明らかに反するものは直した。判断が分かれるものは直さず、ここに残す(08 で全体を見て決めてもよい)。
+
+直したもの:
+
+- 「〜の工場」を「〜工場」にした: オペル・コルサ工場(zaragoza)・アウトヨーロッパ工場(setubal)・ペルジーナ工場(perugia)。
+- 「ファドの酒場」(観光)は、「〜の酒場」が食品の店の名前なので「ファドを聴かせる店」にした。
+- 港の収益率: ナポリ港・ジェノヴァ港(3億)・ピレウス港(10億)を3%→5%にした(5章の表で、2億〜10億の3%は観光だけ)。
+- 「ペーストの店」を「ペスト・ジェノヴェーゼの店」にした(名前から題材がわかるように)。
+- スカラ座(20億)は、候補表で「C: 知名度5」としていたが、運営する財団がある事業なので B(財団の売上高 約1.3億ユーロの推定を換算表に通すと20億で同じ)と書き直した。
+
+判断が分かれるもの(直していない):
+
+| 確認 | 指摘 | いまの扱い |
+|---|---|---|
+| | 観光の物件を重ねている: オリンポス山の山小屋×4(litochoro)、洞窟住居のホテル×2(matera) | 山小屋・ホテルは B 事業の店(1000万〜3000万)として、6章の「同じ型の店が並ぶところ」の例外で重ねた |
+| | 歴史のある名所なのに換算表を使わず C: ニコシアの城壁・コロッシ城・グアイタの塔・ブオンコンシーリオ城・エヴォラのローマ神殿・ボン・ジェズス・ド・モンテ・2つの塔(bologna)・マヨール広場(salamanca)・サン・ピエトロ広場・コンチャ湾の浜・ドン・ルイス1世橋・バレッタの城塞都市・プラカ地区など | 来訪者数(無料の来訪者数)の目安が見つからなかったため C にした(04 のシュパーレンブルク城などと同じ)。広場・浜・街並みは C の例に挙がっている |
+| | B 事業を C の幅の価格にしている: シエラ・ネバダのスキー場・グランバリラのスキー場(3億)・リスボンの路面電車(10億) | スキー場は運営会社の売上高がわからず、事業の形の目安(ロープウェイ2〜5億)にした。路面電車は運営会社カリスの売上高(約0.9億ユーロの推定)を換算表に通した値 |
+| | 芸術科学都市(valencia)は A(来訪者数で換算表)ではないか | 中に博物館・水族館・劇場などがある複合施設なので、全体の来訪者数を使わず C(知名度4)にした |
+| | サン・マルコ寺院は来訪者数300をそのまま使っている(無料なら0.5を掛ける) | 入場料がある前提で「来訪者数」にした。無料とみるなら無料の来訪者数にして価格は約半分になる |
+| | フェレロのアルバ工場がフェレロ・グループ全体の売上高(165) | 物件名がブランド(ヌテラなど)でなく会社の工場なので、会社全体の売上高を使った(5章「ブランドを表さない工場しかない駅は会社全体」) |
+| | ポルトアベントゥーラ・ワールドは B(運営会社の売上高)ではないか | テーマパークは A(来訪者数で換算表)の例に挙がっているので A にした(約1520億) |
+| | 美食倶楽部(チョコ)は会員制の会で、店(食品)の形に合わない | サン・セバスティアンの食の名物として1000万の店にした。替えるなら別のピンチョスの店など |
+| | 修道院・礼拝堂の種別の揺れ: ジェロニモス修道院・骨の礼拝堂は観光、パラティーナ礼拝堂・サン・ニコラ聖堂は文化 | 既存の地域にも揺れがある。08 でそろえるなら |
+| | 照合の一覧に、一致した行の記事名がない | 一致した行の記事名は下書き(`.scratch/property-rework/drafts/05-*.txt`)にある。04 と同じ形 |

@@ -36,7 +36,7 @@
 
 ### 2026-12-04 実装(AI)
 
-- 90駅・497件(339行)を `src/board/properties.tsv` に入れた。下書きは `.scratch/property-rework/drafts/05-*.txt`、言語版の数は `05-editions.tsv`。
+- 90駅・497件(339行)を `src/board/properties.tsv` に入れた。コードレビューの指摘で、「〜の工場」の名前・食品でない「〜の酒場」・港の収益率などを直した(判断が分かれる指摘は照合の一覧の末尾)。下書きは `.scratch/property-rework/drafts/05-*.txt`、言語版の数は `05-editions.tsv`。
 - 分類タグは足していない(いまの一覧で足りた)。
 - 集計(`npx vite-node scripts/property-prices/summarize.ts iberia-italy-greece`): 3件 2駅(2%)・5件 71駅(79%)・8件 17駅(19%)、10億以下の物件 77%、同一物件 54%、0%とマイナス 0件。駅の合計額の最高はローマの約1兆3110億(2位バチカン約5720億)。
 - 照合: 1回目は一致254・食い違い60・出典が開けない26、直した92行の2回目は一致86・食い違い6、言い換えた2行の3回目も直す案を反映した。一覧は `docs/data-review/property-rework-05-iberia-italy-greece.md`(**利用者の確認待ち**)。出典で確かめられない題材(ムール貝・アンチョビ・アーモンド・塩田・イコンの店・ブルゴス・チーズなど)は替えるか消した。
