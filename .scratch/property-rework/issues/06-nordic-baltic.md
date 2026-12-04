@@ -35,8 +35,9 @@
 
 ### 2026-12-05 実装(AI)
 
-- 50駅・274件(205行)を `src/board/properties.tsv` に入れた。下書きは `.scratch/property-rework/drafts/06-*.txt`、言語版の数は `06-editions.tsv`。
+- 50駅・274件(200行)を `src/board/properties.tsv` に入れた。下書きは `.scratch/property-rework/drafts/06-*.txt`、言語版の数は `06-editions.tsv`。
 - 分類タグは足していない(いまの一覧で足りた)。
-- 集計(`npx vite-node scripts/property-prices/summarize.ts nordic-baltic`): 3件 0駅・5件 42駅(84%)・8件 8駅(16%)、10億以下の物件 79%、同一物件 42%、0%とマイナス 0件。駅の合計額の最高はコペンハーゲンの約3635億(2位ヨーテボリ約3220億)。
+- 集計(`npx vite-node scripts/property-prices/summarize.ts nordic-baltic`): 3件 0駅・5件 42駅(84%)・8件 8駅(16%)、10億以下の物件 80%、同一物件 44%、0%とマイナス 0件。駅の合計額の最高はコペンハーゲンの約3635億(2位ヨーテボリ約3220億)。
 - 照合: 1回目は一致148・食い違い58・出典が開けない1、直した59行の2回目は一致49・食い違い10(10行とも直した)。一覧は `docs/data-review/property-rework-06-nordic-baltic.md`(**利用者の確認待ち**)。町との結びつきを記事で確かめられない題材(ワルチラ・ノボネシス・ハスクバーナの本社・フェスケシェルカの魚屋など)は替えるか消した。
 - コペンハーゲン・ストックホルムの候補は `docs/data-review/property-rework-06-candidates.md`。案の8件を仮に入れた(**利用者の選択待ち**)。
+- コードレビューの指摘で、「〜の工場」の名前・知名度3以下の野外博物館・無料の名所の指標・C の価格の幅・いまは動いていない工場などを直した(照合の一覧の「コードレビューで直したこと」)。判断が分かれる指摘は一覧の末尾に残した。
