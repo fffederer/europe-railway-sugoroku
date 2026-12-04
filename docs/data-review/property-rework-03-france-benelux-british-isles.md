@@ -7,7 +7,7 @@
 - 結果: 1回目は366行(照合のあとに2行を消して1行を足し、いまは365行)のうち一致273、食い違い68、出典が開けない25。2回目(28行)は一致24、食い違い4(直す案を反映した)。
 - 下書き(記事名つき)は `.scratch/property-rework/drafts/03-*.txt`、表への書き込みは `scripts/property-prices/draft.ts`。
 
-食い違いと出典が開けない項目は、照合した AI の直す案を、下書きにもう反映してある。人は下の表の「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。直す・消す場合は、表を直してからこの一覧に書く。
+食い違いと出典が開けない項目は、照合した AI の直す案を、下書きにもう反映してある。人は下の表の「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。直す・消す場合は、表を直してからこの一覧に書く。2026-12-04 に、利用者の指示ですべてを確認済みにした(103件)。
 
 ## 食い違い(68件)
 
@@ -15,104 +15,104 @@
 
 | 確認 | 駅 | 物件名 | 記事の記述(要旨) | 反映した内容(いまの解説) |
 |---|---|---|---|---|
-| | antwerp | アントウェルペン港の倉庫 | Port of Antwerp-Bruges は港の運営会社の短い記事で、港の大きさの記述なし | アントウェルペン港は、ヨーロッパで2番目に大きい港。 記事を Port of Antwerp に替えて一致 |
-| | ghent | クーベルドンの屋台 | "a soft, raspberry-flavored filling"(赤い液の記述なし) | 円すい形で、中にラズベリー風味の柔らかい詰め物が入ったベルギーの菓子。 |
-| | bruges | チョコレートの店 | 記事に記述なし。"Choco-Story (chocolate museum)" だけ | ブルッヘには、チョコレートの博物館「チョコ・ストーリー」がある。 |
-| | bruges | 運河の遊覧船 | "The Historic Centre of Bruges has been a UNESCO World Heritage Site since 2000"(運河の町としてではない) | ブルッヘの歴史地区は、2000年に世界遺産に登録された。 |
-| | liege | リエージュ・ワッフルの店 | "a dense and heavy brioche, it contains pearl sugar"(甘いの記述なし) | 真珠のような粒状の砂糖を入れた、重く詰まったブリオッシュ生地のワッフル。 |
-| | liege | ジュピラー(ビール)の醸造所 | "in the Jupille-sur-Meuse neighbourhood of Liège"(近くではなく市内の地区) | ジュピラーは、リエージュのジュピユ地区で造られる、ベルギーで最も売れるビール。 |
-| | eindhoven | デザインウィーク | "around the last week of October ... nine-day event"(北ヨーロッパ最大の記述なし) | 毎年10月の終わりごろに、アイントホーフェンで9日間開かれるデザインの催し。 |
-| | groningen | 天然ガス田 | 本文 "would cease by 1 October 2023"、情報欄 "2024" で記事の中で年が合わない | ヨーロッパ最大の天然ガス田で、地震が続いたため生産が打ち切られた。 |
-| | arnhem | 森の国立公園 | "near ... Arnhem" / "one of the largest continuous nature reserves in the Netherlands" | アーネムの近くにある、オランダ最大級のひと続きの自然保護区の1つ。 |
-| | arnhem | オランダ野外博物館 | "antique houses, farms, and factories"(風車の記述なし) | オランダ各地の古い家や農家、工場などを移築した野外博物館。 |
-| | luxembourg | ラジオ局 RTL | "Europe's leading network of television channels and radio stations" | ルクセンブルクに本社を置く、ヨーロッパの有力な放送会社。 |
-| | monaco | モンテカルロのカジノ | 開業 1865年7月、建物の完成 1863年 | 1863年に建物が完成した、モンテカルロのカジノ。 |
-| | london | HSBC の本社 | "Europe's second-largest bank by assets" | ロンドンに本社を置く、資産額でヨーロッパ2番目の銀行。 |
-| | birmingham | バルティの食堂 | "developed in Birmingham ... in the 1970s"(広まったではなく生まれた) | バルティは、1970年代にバーミンガムで生まれたカレー。 |
-| | birmingham | キャドバリー・ワールド | "a visitor attraction in Bournville" / "not a factory tour" | バーミンガムのボーンヴィルにある、キャドバリーのチョコレートの展示施設。 |
-| | newcastle | 炭鉱 | 「イギリス有数」の記述なし。"coalfields are associated with Northumberland and Durham" | ノーサンバーランドやダラムは、イギリスの炭田のある地域の1つだった。 |
-| | york | ヨーク・ミンスター | "the second-largest Gothic cathedral of Northern Europe" | 北ヨーロッパで2番目に大きい、ゴシック様式の大聖堂。 |
-| | sheffield | シェフィールド FC | "World's oldest existing association football club"(現存するが抜けていた) | 1857年に創設された、現存する世界最古のサッカークラブ。 |
-| | bristol | クリフトン吊り橋 | "built to a design by ... Barlow and ... Hawkshaw, based on an earlier design by ... Brunel" | 技師ブルネルの設計をもとに造られた、エイヴォン峡谷に架かる吊り橋。 |
-| | bristol | ロールス・ロイスの航空エンジン工場 | フィルトン・ブリストルの工場の記述なし | ロールス・ロイスは、航空機のエンジンを作るイギリスの会社。 |
-| | oxford | アシュモレアン博物館 | "Britain's first public museum" / 大学の博物館では "world's second" | 1683年に開館した、イギリスで最初の公共の博物館。 |
-| | dover | フェリーの埠頭 | "one of the world's busiest maritime passenger ports" | ドーヴァー港は、世界で最も忙しい旅客港の1つ。 |
-| | aberdeen | 北海油田の基地 | "Aberdeen Airport is the world's busiest"(ヘリコプターの基地として) | アバディーン空港は、北海油田へ向かうヘリコプターの基地として世界で最も忙しい。(物件名を「北海油田のヘリコプター基地」に替えた) |
-| | aberdeen | アバディーン・アンガス牛の牧場 | "naturally polled and solid black or red"(黒だけではない) | 角のない、黒または赤の肉牛の品種で、スコットランド北東部で生まれた。 |
-| | inverness | 鮭の漁 | 「名産地」の記述なし。"Salmon was greatly valued in medieval Scotland" | スコットランドでは、中世からタイセイヨウサケが重んじられてきた。 |
-| | swansea | ザルガイの漁 | Common cockle にペンクレイドの記述なし | スウォンジーの近くのペンクレイドは、ザルガイの漁で知られる村。 記事を Penclawdd に替えて一致 |
-| | norwich | コールマンのマスタード工場 | 1814年に Norwich の南4マイルの Stoke Holy Cross で創業。2019年にノリッジの工場は閉鎖 | コールマンのマスタードは、1814年にノリッジの近くで作り始められ、160年にわたりノリッジで作られた。 |
-| | norwich | ターキーの牧場 | 「ノーフォークは七面鳥で知られる」の記述なし。Bernard Matthews は七面鳥の食品が専門 | ノーフォークの会社バーナード・マシューズは、七面鳥の食品を専門に作る。 |
-| | derry | 城壁 | "built ... between 1613 and 1619"(唯一完全に残るの記述なし) | 1613年から1619年に築かれた、デリーの町を囲む城壁。 |
-| | derry | ハロウィンの祭り | "the first and longest-running Halloween carnival in the whole of Ireland"(ヨーロッパ最大級の記述なし) | デリーのハロウィンの祭りは、アイルランドで最初の、最も長く続くハロウィンのカーニバルとされる。 |
-| | limerick | シャノン空港の免税店 | "became the world's first duty-free airport in 1947" | シャノン空港は、1947年に世界で最初の免税空港になった。 |
-| | waterford | ウォーターフォード・クリスタルの工房 | いまの会社は1947年創業。1783年の会社は1851年に閉鎖 | ウォーターフォードのガラス作りは1783年にさかのぼり、いまの会社は1947年に創業した。 |
-| | reykjavik | ハットルグリムス教会 | "the largest church in Iceland and second tallest building in the country" | 玄武岩の柱を思わせる形の、アイスランド最大の教会。 |
-| | reykjavik | ブルーラグーン | "man-made" / "rich in salts"(海水の記述なし) | 近くの地熱発電所から出る、塩分を含んだ温かい水を使った人工の温泉。 |
-| | belfast | リネンの店 | Irish linen の本文にベルファストの記述なし | アイリッシュ・リネンは、アイルランドと北アイルランドで作られる亜麻の織物。 |
-| | marseille | カランクの遊覧船 | 石灰岩の入り江の記述なし。"between Marseille's southern arrondissements, Cassis and La Ciotat" | マルセイユ南部からカシ、ラ・シオタにかけての海岸に、2012年に設けられた国立公園。 |
-| | lyon | ブションの食堂 | Bouchon (restaurant) は米国のレストランの記事(別の題材) | ブションは、ソーセージや豚肉などのリヨンの郷土料理を出す、リヨン独特の食堂。 記事を Bouchon に替えて一致 |
-| | lyon | リュミエール研究所 | 「邸宅」の記述なし。"honours the contribution to filmmaking by Auguste and Louis Lumière" | 映画を発明したリュミエール兄弟の功績をたたえる、リヨンの映画の博物館。 |
-| | lille | ブラドリーの露店 | "the largest flea market in Europe"(最大級ではなく最大) | 毎年9月の第1日曜日を含む週末に開かれる、ヨーロッパ最大の蚤の市。 |
-| | lille | デカトロンの本社 | "started with a store in Lille"(リール近郊ではない) | デカトロンは、1976年にリールで1号店を開いた、スポーツ用品の小売りの会社。 |
-| | strasbourg | クリスマスマーケットの屋台 | "one of the oldest Christmas markets in Europe"(フランスではなくヨーロッパ) | 1570年に始まった、ヨーロッパで最も古いクリスマスマーケットの1つ。 |
-| | bordeaux | ボルドーワインのシャトー | "the second largest wine-growing area in France"(世界有数の産地の表現なし) | ボルドーは、フランスで2番目に大きなワインの産地で、世界で最も高価で名高いワインのいくつかを生む。 |
-| | bordeaux | ブルス広場の水鏡 | 水を張って建物を映すという説明なし("with the Miroir d'eau" だけ) | ブルス広場の前には「水の鏡(ミロワール・ドー)」がある。 |
-| | toulouse | トゥールーズ・ソーセージの店 | "a fresh sausage ... made from pork"(粗挽きの記述なし) | カスレにも使われる、トゥールーズ生まれの豚肉の生ソーセージ。 |
-| | toulouse | サン・セルナン聖堂 | 「最大」の記述なし。"noted for the quality and quantity of its Romanesque sculpture" | ロマネスク様式の彫刻の質と量で知られる、トゥールーズの大きな聖堂。 |
-| | nice | ソッカの屋台 | Socca はサッカーの一種の記事(別の題材) | ひよこ豆の粉で作る薄焼きの生地で、ニースではソッカと呼ばれる。 記事を Farinata に替えて一致 |
-| | brest | 海軍の工廠 | "the second French naval base after the Toulon arsenal"(大西洋の拠点の記述なし) | ブレストの軍港は、トゥーロンに次ぐフランス第2の海軍基地。 |
-| | le-havre | コンテナ港の埠頭 | "the largest container port"(最大級ではなく最大) | ル・アーヴル港は、フランス最大のコンテナ港。 |
-| | le-havre | ル・アーヴル AC | "Le Havre AC was not founded in 1872" / サッカー部は1894年 | 1884年に創設されたスポーツクラブのサッカー部として、1894年に生まれたクラブ。 |
-| | metz | ミラベルの果樹園 | "80% of global commercial production" | ロレーヌ地方は、黄色い小さなすもも「ミラベル」の、世界の商業生産の約8割を占める産地。 |
-| | metz | メス大聖堂 | "the largest expanse of stained glass in the world"(ヨーロッパ最大級ではなく世界最大) | ステンドグラスの面積が世界最大の大聖堂。 |
-| | nancy | ナンシー派美術館 | 家具・ガラスの記述なし。"works by all the major Art Nouveau artists of Nancy" | アール・ヌーヴォーの「ナンシー派」の芸術家たちの作品を集めた美術館。 |
-| | besancon | 時計の工房 | 「19世紀」の記述なし。"the historical capital of watchmaking in France" | ブザンソンは、フランスの時計作りの歴史的な中心地。 |
-| | grenoble | シュネデール・エレクトリックの工場 | Schneider Electric の記事にグルノーブルの記述なし | グルノーブルには、電気機器のシュネデール・エレクトリックの大きな拠点がある。 記事を Grenoble に替えて一致 |
-| | clermont-ferrand | ミシュランのタイヤ工場 | 1832年創業の Barbier-Daubrée を1889年にミシュラン兄弟が引き継いだ | タイヤのミシュランは、1889年にミシュラン兄弟がクレルモン=フェランの会社を引き継いで始まった。 |
-| | tours | ヴィランドリー城 | "Renaissance gardens"(フランス式の記述なし) | ルネサンス様式の庭園で知られる、ロワール渓谷の城。 |
-| | bayonne | チョコレートの店 | 17世紀・フランスで初めての記述なし。ユダヤ人の共同体がチョコレート作りを伝えた | バイヨンヌは、スペインを追われたユダヤ人がチョコレート作りを伝えた、チョコレートで知られる町。 |
-| | carcassonne | コルビエールのぶどう畑 | カルカソンヌの南東の記述なし。"this region's largest AOC"、赤が約95% | コルビエールは、ラングドック=ルションで最大の AOC で、ほとんどが赤ワイン。 |
-| | perpignan | カタルーニャのアンチョビ | ペルピニャンの近く・塩漬けの記述なし。"famous for its anchovies" | コリウールは、アンチョビで知られる港町。(物件名を「コリウールのアンチョビ漁」に替えた) |
-| | perpignan | バニュルスのぶどう畑 | 地中海沿いの記述なし。"terraces on the slopes of the Catalan Pyrenees" | カタルーニャのピレネー山脈の斜面の段々畑で造られる、甘口のワイン。 |
-| | perpignan | マヨルカ王の宮殿 | "completing it in 1309" | 13世紀の終わりに建て始め、1309年に完成した、マヨルカ王の宮殿。 |
-| | montpellier | ラングドックのぶどう畑 | "the single biggest wine-producing region in the world ... more than a third of France's total" | ラングドックは、フランスのワインの3分の1以上を造る、世界最大のワインの産地。 |
-| | montpellier | モンペリエ大学の医学部 | "the world's oldest medical school still in operation"(1つではなく最古) | モンペリエの医学部は、現在も続く世界で最も古い医学部。 |
-| | nimes | ペリエの工場 | ニームの近くの記述なし。"Vergèze, located in the Gard department" | 炭酸の入ったミネラルウォーター「ペリエ」は、ガール県のヴェルジェーズの泉の水。 |
-| | toulon | ムール貝の養殖 | Mussel の記事にトゥーロンの記述なし | プロヴァンスは、ロゼワインを主に造るワインの産地。(物件名を「プロヴァンスのロゼのぶどう畑」に替えた) 題材をプロヴァンスのロゼ(Provence wine)に替えて一致 |
-| | toulon | ファロン山のロープウェイ | 北にの記述なし。"overlooking the city and roadstead of Toulon ... 584m" | トゥーロンの町と湾を見下ろす、標高584mの山。 |
-| | ajaccio | 栗の林 | 栗の粉の記述なし。"Chestnuts are the main ingredient in ... pulenta castagnina and cakes" | コルシカ島には栗の林が多く、栗はポレンタや菓子の材料になる。 |
-| | chamonix | メール・ド・グラス氷河の登山鉄道 | "the longest and largest glacier in France"(支流を含めて) | 支流の氷河を含めると、フランスで最も長く大きいとされる氷河。 |
+| ✓ | antwerp | アントウェルペン港の倉庫 | Port of Antwerp-Bruges は港の運営会社の短い記事で、港の大きさの記述なし | アントウェルペン港は、ヨーロッパで2番目に大きい港。 記事を Port of Antwerp に替えて一致 |
+| ✓ | ghent | クーベルドンの屋台 | "a soft, raspberry-flavored filling"(赤い液の記述なし) | 円すい形で、中にラズベリー風味の柔らかい詰め物が入ったベルギーの菓子。 |
+| ✓ | bruges | チョコレートの店 | 記事に記述なし。"Choco-Story (chocolate museum)" だけ | ブルッヘには、チョコレートの博物館「チョコ・ストーリー」がある。 |
+| ✓ | bruges | 運河の遊覧船 | "The Historic Centre of Bruges has been a UNESCO World Heritage Site since 2000"(運河の町としてではない) | ブルッヘの歴史地区は、2000年に世界遺産に登録された。 |
+| ✓ | liege | リエージュ・ワッフルの店 | "a dense and heavy brioche, it contains pearl sugar"(甘いの記述なし) | 真珠のような粒状の砂糖を入れた、重く詰まったブリオッシュ生地のワッフル。 |
+| ✓ | liege | ジュピラー(ビール)の醸造所 | "in the Jupille-sur-Meuse neighbourhood of Liège"(近くではなく市内の地区) | ジュピラーは、リエージュのジュピユ地区で造られる、ベルギーで最も売れるビール。 |
+| ✓ | eindhoven | デザインウィーク | "around the last week of October ... nine-day event"(北ヨーロッパ最大の記述なし) | 毎年10月の終わりごろに、アイントホーフェンで9日間開かれるデザインの催し。 |
+| ✓ | groningen | 天然ガス田 | 本文 "would cease by 1 October 2023"、情報欄 "2024" で記事の中で年が合わない | ヨーロッパ最大の天然ガス田で、地震が続いたため生産が打ち切られた。 |
+| ✓ | arnhem | 森の国立公園 | "near ... Arnhem" / "one of the largest continuous nature reserves in the Netherlands" | アーネムの近くにある、オランダ最大級のひと続きの自然保護区の1つ。 |
+| ✓ | arnhem | オランダ野外博物館 | "antique houses, farms, and factories"(風車の記述なし) | オランダ各地の古い家や農家、工場などを移築した野外博物館。 |
+| ✓ | luxembourg | ラジオ局 RTL | "Europe's leading network of television channels and radio stations" | ルクセンブルクに本社を置く、ヨーロッパの有力な放送会社。 |
+| ✓ | monaco | モンテカルロのカジノ | 開業 1865年7月、建物の完成 1863年 | 1863年に建物が完成した、モンテカルロのカジノ。 |
+| ✓ | london | HSBC の本社 | "Europe's second-largest bank by assets" | ロンドンに本社を置く、資産額でヨーロッパ2番目の銀行。 |
+| ✓ | birmingham | バルティの食堂 | "developed in Birmingham ... in the 1970s"(広まったではなく生まれた) | バルティは、1970年代にバーミンガムで生まれたカレー。 |
+| ✓ | birmingham | キャドバリー・ワールド | "a visitor attraction in Bournville" / "not a factory tour" | バーミンガムのボーンヴィルにある、キャドバリーのチョコレートの展示施設。 |
+| ✓ | newcastle | 炭鉱 | 「イギリス有数」の記述なし。"coalfields are associated with Northumberland and Durham" | ノーサンバーランドやダラムは、イギリスの炭田のある地域の1つだった。 |
+| ✓ | york | ヨーク・ミンスター | "the second-largest Gothic cathedral of Northern Europe" | 北ヨーロッパで2番目に大きい、ゴシック様式の大聖堂。 |
+| ✓ | sheffield | シェフィールド FC | "World's oldest existing association football club"(現存するが抜けていた) | 1857年に創設された、現存する世界最古のサッカークラブ。 |
+| ✓ | bristol | クリフトン吊り橋 | "built to a design by ... Barlow and ... Hawkshaw, based on an earlier design by ... Brunel" | 技師ブルネルの設計をもとに造られた、エイヴォン峡谷に架かる吊り橋。 |
+| ✓ | bristol | ロールス・ロイスの航空エンジン工場 | フィルトン・ブリストルの工場の記述なし | ロールス・ロイスは、航空機のエンジンを作るイギリスの会社。 |
+| ✓ | oxford | アシュモレアン博物館 | "Britain's first public museum" / 大学の博物館では "world's second" | 1683年に開館した、イギリスで最初の公共の博物館。 |
+| ✓ | dover | フェリーの埠頭 | "one of the world's busiest maritime passenger ports" | ドーヴァー港は、世界で最も忙しい旅客港の1つ。 |
+| ✓ | aberdeen | 北海油田の基地 | "Aberdeen Airport is the world's busiest"(ヘリコプターの基地として) | アバディーン空港は、北海油田へ向かうヘリコプターの基地として世界で最も忙しい。(物件名を「北海油田のヘリコプター基地」に替えた) |
+| ✓ | aberdeen | アバディーン・アンガス牛の牧場 | "naturally polled and solid black or red"(黒だけではない) | 角のない、黒または赤の肉牛の品種で、スコットランド北東部で生まれた。 |
+| ✓ | inverness | 鮭の漁 | 「名産地」の記述なし。"Salmon was greatly valued in medieval Scotland" | スコットランドでは、中世からタイセイヨウサケが重んじられてきた。 |
+| ✓ | swansea | ザルガイの漁 | Common cockle にペンクレイドの記述なし | スウォンジーの近くのペンクレイドは、ザルガイの漁で知られる村。 記事を Penclawdd に替えて一致 |
+| ✓ | norwich | コールマンのマスタード工場 | 1814年に Norwich の南4マイルの Stoke Holy Cross で創業。2019年にノリッジの工場は閉鎖 | コールマンのマスタードは、1814年にノリッジの近くで作り始められ、160年にわたりノリッジで作られた。 |
+| ✓ | norwich | ターキーの牧場 | 「ノーフォークは七面鳥で知られる」の記述なし。Bernard Matthews は七面鳥の食品が専門 | ノーフォークの会社バーナード・マシューズは、七面鳥の食品を専門に作る。 |
+| ✓ | derry | 城壁 | "built ... between 1613 and 1619"(唯一完全に残るの記述なし) | 1613年から1619年に築かれた、デリーの町を囲む城壁。 |
+| ✓ | derry | ハロウィンの祭り | "the first and longest-running Halloween carnival in the whole of Ireland"(ヨーロッパ最大級の記述なし) | デリーのハロウィンの祭りは、アイルランドで最初の、最も長く続くハロウィンのカーニバルとされる。 |
+| ✓ | limerick | シャノン空港の免税店 | "became the world's first duty-free airport in 1947" | シャノン空港は、1947年に世界で最初の免税空港になった。 |
+| ✓ | waterford | ウォーターフォード・クリスタルの工房 | いまの会社は1947年創業。1783年の会社は1851年に閉鎖 | ウォーターフォードのガラス作りは1783年にさかのぼり、いまの会社は1947年に創業した。 |
+| ✓ | reykjavik | ハットルグリムス教会 | "the largest church in Iceland and second tallest building in the country" | 玄武岩の柱を思わせる形の、アイスランド最大の教会。 |
+| ✓ | reykjavik | ブルーラグーン | "man-made" / "rich in salts"(海水の記述なし) | 近くの地熱発電所から出る、塩分を含んだ温かい水を使った人工の温泉。 |
+| ✓ | belfast | リネンの店 | Irish linen の本文にベルファストの記述なし | アイリッシュ・リネンは、アイルランドと北アイルランドで作られる亜麻の織物。 |
+| ✓ | marseille | カランクの遊覧船 | 石灰岩の入り江の記述なし。"between Marseille's southern arrondissements, Cassis and La Ciotat" | マルセイユ南部からカシ、ラ・シオタにかけての海岸に、2012年に設けられた国立公園。 |
+| ✓ | lyon | ブションの食堂 | Bouchon (restaurant) は米国のレストランの記事(別の題材) | ブションは、ソーセージや豚肉などのリヨンの郷土料理を出す、リヨン独特の食堂。 記事を Bouchon に替えて一致 |
+| ✓ | lyon | リュミエール研究所 | 「邸宅」の記述なし。"honours the contribution to filmmaking by Auguste and Louis Lumière" | 映画を発明したリュミエール兄弟の功績をたたえる、リヨンの映画の博物館。 |
+| ✓ | lille | ブラドリーの露店 | "the largest flea market in Europe"(最大級ではなく最大) | 毎年9月の第1日曜日を含む週末に開かれる、ヨーロッパ最大の蚤の市。 |
+| ✓ | lille | デカトロンの本社 | "started with a store in Lille"(リール近郊ではない) | デカトロンは、1976年にリールで1号店を開いた、スポーツ用品の小売りの会社。 |
+| ✓ | strasbourg | クリスマスマーケットの屋台 | "one of the oldest Christmas markets in Europe"(フランスではなくヨーロッパ) | 1570年に始まった、ヨーロッパで最も古いクリスマスマーケットの1つ。 |
+| ✓ | bordeaux | ボルドーワインのシャトー | "the second largest wine-growing area in France"(世界有数の産地の表現なし) | ボルドーは、フランスで2番目に大きなワインの産地で、世界で最も高価で名高いワインのいくつかを生む。 |
+| ✓ | bordeaux | ブルス広場の水鏡 | 水を張って建物を映すという説明なし("with the Miroir d'eau" だけ) | ブルス広場の前には「水の鏡(ミロワール・ドー)」がある。 |
+| ✓ | toulouse | トゥールーズ・ソーセージの店 | "a fresh sausage ... made from pork"(粗挽きの記述なし) | カスレにも使われる、トゥールーズ生まれの豚肉の生ソーセージ。 |
+| ✓ | toulouse | サン・セルナン聖堂 | 「最大」の記述なし。"noted for the quality and quantity of its Romanesque sculpture" | ロマネスク様式の彫刻の質と量で知られる、トゥールーズの大きな聖堂。 |
+| ✓ | nice | ソッカの屋台 | Socca はサッカーの一種の記事(別の題材) | ひよこ豆の粉で作る薄焼きの生地で、ニースではソッカと呼ばれる。 記事を Farinata に替えて一致 |
+| ✓ | brest | 海軍の工廠 | "the second French naval base after the Toulon arsenal"(大西洋の拠点の記述なし) | ブレストの軍港は、トゥーロンに次ぐフランス第2の海軍基地。 |
+| ✓ | le-havre | コンテナ港の埠頭 | "the largest container port"(最大級ではなく最大) | ル・アーヴル港は、フランス最大のコンテナ港。 |
+| ✓ | le-havre | ル・アーヴル AC | "Le Havre AC was not founded in 1872" / サッカー部は1894年 | 1884年に創設されたスポーツクラブのサッカー部として、1894年に生まれたクラブ。 |
+| ✓ | metz | ミラベルの果樹園 | "80% of global commercial production" | ロレーヌ地方は、黄色い小さなすもも「ミラベル」の、世界の商業生産の約8割を占める産地。 |
+| ✓ | metz | メス大聖堂 | "the largest expanse of stained glass in the world"(ヨーロッパ最大級ではなく世界最大) | ステンドグラスの面積が世界最大の大聖堂。 |
+| ✓ | nancy | ナンシー派美術館 | 家具・ガラスの記述なし。"works by all the major Art Nouveau artists of Nancy" | アール・ヌーヴォーの「ナンシー派」の芸術家たちの作品を集めた美術館。 |
+| ✓ | besancon | 時計の工房 | 「19世紀」の記述なし。"the historical capital of watchmaking in France" | ブザンソンは、フランスの時計作りの歴史的な中心地。 |
+| ✓ | grenoble | シュネデール・エレクトリックの工場 | Schneider Electric の記事にグルノーブルの記述なし | グルノーブルには、電気機器のシュネデール・エレクトリックの大きな拠点がある。 記事を Grenoble に替えて一致 |
+| ✓ | clermont-ferrand | ミシュランのタイヤ工場 | 1832年創業の Barbier-Daubrée を1889年にミシュラン兄弟が引き継いだ | タイヤのミシュランは、1889年にミシュラン兄弟がクレルモン=フェランの会社を引き継いで始まった。 |
+| ✓ | tours | ヴィランドリー城 | "Renaissance gardens"(フランス式の記述なし) | ルネサンス様式の庭園で知られる、ロワール渓谷の城。 |
+| ✓ | bayonne | チョコレートの店 | 17世紀・フランスで初めての記述なし。ユダヤ人の共同体がチョコレート作りを伝えた | バイヨンヌは、スペインを追われたユダヤ人がチョコレート作りを伝えた、チョコレートで知られる町。 |
+| ✓ | carcassonne | コルビエールのぶどう畑 | カルカソンヌの南東の記述なし。"this region's largest AOC"、赤が約95% | コルビエールは、ラングドック=ルションで最大の AOC で、ほとんどが赤ワイン。 |
+| ✓ | perpignan | カタルーニャのアンチョビ | ペルピニャンの近く・塩漬けの記述なし。"famous for its anchovies" | コリウールは、アンチョビで知られる港町。(物件名を「コリウールのアンチョビ漁」に替えた) |
+| ✓ | perpignan | バニュルスのぶどう畑 | 地中海沿いの記述なし。"terraces on the slopes of the Catalan Pyrenees" | カタルーニャのピレネー山脈の斜面の段々畑で造られる、甘口のワイン。 |
+| ✓ | perpignan | マヨルカ王の宮殿 | "completing it in 1309" | 13世紀の終わりに建て始め、1309年に完成した、マヨルカ王の宮殿。 |
+| ✓ | montpellier | ラングドックのぶどう畑 | "the single biggest wine-producing region in the world ... more than a third of France's total" | ラングドックは、フランスのワインの3分の1以上を造る、世界最大のワインの産地。 |
+| ✓ | montpellier | モンペリエ大学の医学部 | "the world's oldest medical school still in operation"(1つではなく最古) | モンペリエの医学部は、現在も続く世界で最も古い医学部。 |
+| ✓ | nimes | ペリエの工場 | ニームの近くの記述なし。"Vergèze, located in the Gard department" | 炭酸の入ったミネラルウォーター「ペリエ」は、ガール県のヴェルジェーズの泉の水。 |
+| ✓ | toulon | ムール貝の養殖 | Mussel の記事にトゥーロンの記述なし | プロヴァンスは、ロゼワインを主に造るワインの産地。(物件名を「プロヴァンスのロゼのぶどう畑」に替えた) 題材をプロヴァンスのロゼ(Provence wine)に替えて一致 |
+| ✓ | toulon | ファロン山のロープウェイ | 北にの記述なし。"overlooking the city and roadstead of Toulon ... 584m" | トゥーロンの町と湾を見下ろす、標高584mの山。 |
+| ✓ | ajaccio | 栗の林 | 栗の粉の記述なし。"Chestnuts are the main ingredient in ... pulenta castagnina and cakes" | コルシカ島には栗の林が多く、栗はポレンタや菓子の材料になる。 |
+| ✓ | chamonix | メール・ド・グラス氷河の登山鉄道 | "the longest and largest glacier in France"(支流を含めて) | 支流の氷河を含めると、フランスで最も長く大きいとされる氷河。 |
 
 ## 出典が開けない(25件)
 
 | 確認 | 駅 | 物件名 | 状況 | 反映した内容(いまの解説) |
 |---|---|---|---|---|
-| | brussels | プラリネのチョコレート店 | Praline (chocolate) の記事がない | 1912年に、ブリュッセルのジャン・ノイハウス2世が、中に詰め物をしたチョコレート「プラリネ」を考えた。 記事を Neuhaus (chocolatier) に替え、ノイハウス2世と直して一致 |
-| | ghent | ゲント祭り | Ghent Festival の記事がない | 毎年7月に10日間開かれる、ヨーロッパ最大級の街の祭り。 記事を Gentse Feesten に替えて一致("one of the biggest ... festivals in Europe") |
-| | charleroi | 写真美術館 | Musée de la Photographie (Charleroi) の記事がない | シャルルロワには、写真の美術館がある。 記事を Charleroi に替え、「写真の美術館がある」として一致 |
-| | leuven | ルーヴェン・カトリック大学 | 曖昧さ回避のページへ転送 | ルーヴェンの大学は、1425年に創立された。 物件名を「ルーヴェン大学」、記事を Old University of Leuven に替え、「1425年に創立」だけにして一致 |
-| | utrecht | ミッフィーの博物館 | Nijntje Museum の記事がない | うさぎのミッフィーは、ユトレヒト生まれの絵本作家ディック・ブルーナが生んだ。 記事を Dick Bruna に替えて一致 |
-| | maastricht | 書店になった教会 | Dominicanen Bookstore の記事がない | マーストリヒトには、13世紀のドミニコ会の教会を使った書店がある。 記事を Maastricht に替えて一致 |
-| | cardiff | 石炭の取引所 | Coal Exchange, Cardiff の記事がない | カーディフの石炭取引所は、石炭の取引のために1888年に建てられた。 記事を Coal Exchange に替え、建てた年を1886年→1888年に直して一致 |
-| | glasgow | 造船所 | Shipbuilding on the River Clyde の記事がない | クライド川の岸は、かつて造船で栄えた。 記事を River Clyde に替え、「世界有数」を消して一致 |
-| | nottingham | ノッティンガム・レースの工場 | Nottingham lace の記事がない | ノッティンガムのレース・マーケットは、かつてレース産業の中心だった地区。 記事を Lace Market に替えて一致 |
-| | oxford | マーマレードの店 | Frank Cooper's Oxford Marmalade の記事がない | オックスフォード・マーマレードは、1874年にフランク・クーパーの妻が作り始めた。 記事を Frank Cooper's に替えて一致 |
-| | plymouth | 国立海洋水族館 | 曖昧さ回避のページ | イギリス最大の水族館。 記事を National Marine Aquarium, Plymouth に替えた("the largest aquarium in the UK" で一致) |
-| | derry | ピース・ブリッジ | Peace Bridge (Derry) の記事がない | 2011年に開通した、フォイル川に架かる歩行者と自転車の橋。 記事を Peace Bridge (Foyle) に替えて一致 |
-| | cork | バターの取引所 | Cork Butter Exchange の記事がない | コークは、バター取引所が栄えた19世紀に、世界最大のバターの輸出地だった。 記事を Cork Butter Museum に替え、「世界最大のバターの輸出地」に直して一致 |
-| | toulouse | スミレの砂糖漬けの店 | Violette de Toulouse の記事がない | (消した) 物件を消し、トゥールーズ FC(記事 Toulouse FC)を足して一致 |
-| | nantes | ブール・ナンテ(バタービスケット)の菓子店 | LU (biscuit) の記事がない | ビスケットの「LU」は、1846年にナントで創業した菓子の会社に始まる。 物件名を「LU のビスケットの店」、記事を LU (biscuits) に替えて一致 |
-| | rennes | リス市場の朝市 | Marché des Lices の記事がない | (消した) 物件を消し、ガレットの店を3件→4件にした |
-| | brest | オセアノポリス | Océanopolis の記事がない | ブレストには、海をテーマにした水族館オセアノポリスがある。 記事を Brest, France に替えて一致 |
-| | calais | レースの工場 | Calais lace の記事がない | カレーは、レースの産業で知られる。 記事を Calais に替えて一致 |
-| | amiens | 浮き庭園の畑 | Hortillonnages の記事がない | アミアンには、運河が縦横に走る湿地の菜園「オルティヨナージュ」がある。 記事を Amiens に替え、物件名を「オルティヨナージュの菜園」、「浮き島」を「運河が縦横に走る湿地」に直して一致 |
-| | nancy | ベルガモットの飴の店 | Bergamote de Nancy の記事がない | ベルガモットの飴は、ナンシーの名物の菓子。 記事を Nancy, France に替えて一致 |
-| | nancy | ガラス工芸の工房 | Daum (company) の記事がない | ガラス工芸のドームは、1878年からナンシーでガラスを作る会社。 記事を Daum (studio) に替えて一致 |
-| | grenoble | クルミの果樹園 | Noix de Grenoble の記事がない | グルノーブルのクルミは、AOC に認められた名産品。 記事を Grenoble に替えて一致 |
-| | la-rochelle | 牡蠣の養殖 | Marennes-Oléron oyster の記事がない | オレロン島は、質の良い牡蠣の産地として知られる。 Marennes-Hiers-Brouage でも確かめられず、物件名を「オレロン島の牡蠣の養殖」、記事を Oléron に替えて一致 |
-| | la-rochelle | ラ・ロシェル水族館 | Aquarium La Rochelle の記事がない | ラ・ロシェルには、大きな水族館がある。 記事を La Rochelle に替えて一致。ただし記事の文 "a very big aquarium" には出典の要求({{cn}})が付いている |
-| | bastia | カップ・コルスの酒蔵 | Cap Corse (apéritif) の記事がない | 「カップ・コルス」は、マテイ社が造るコルシカ島の有名な食前酒。 記事を Corsica に替え、"the famous Cap Corse apéritif produced by Mattei" にそって直した(キナの皮の記述は消した) |
+| ✓ | brussels | プラリネのチョコレート店 | Praline (chocolate) の記事がない | 1912年に、ブリュッセルのジャン・ノイハウス2世が、中に詰め物をしたチョコレート「プラリネ」を考えた。 記事を Neuhaus (chocolatier) に替え、ノイハウス2世と直して一致 |
+| ✓ | ghent | ゲント祭り | Ghent Festival の記事がない | 毎年7月に10日間開かれる、ヨーロッパ最大級の街の祭り。 記事を Gentse Feesten に替えて一致("one of the biggest ... festivals in Europe") |
+| ✓ | charleroi | 写真美術館 | Musée de la Photographie (Charleroi) の記事がない | シャルルロワには、写真の美術館がある。 記事を Charleroi に替え、「写真の美術館がある」として一致 |
+| ✓ | leuven | ルーヴェン・カトリック大学 | 曖昧さ回避のページへ転送 | ルーヴェンの大学は、1425年に創立された。 物件名を「ルーヴェン大学」、記事を Old University of Leuven に替え、「1425年に創立」だけにして一致 |
+| ✓ | utrecht | ミッフィーの博物館 | Nijntje Museum の記事がない | うさぎのミッフィーは、ユトレヒト生まれの絵本作家ディック・ブルーナが生んだ。 記事を Dick Bruna に替えて一致 |
+| ✓ | maastricht | 書店になった教会 | Dominicanen Bookstore の記事がない | マーストリヒトには、13世紀のドミニコ会の教会を使った書店がある。 記事を Maastricht に替えて一致 |
+| ✓ | cardiff | 石炭の取引所 | Coal Exchange, Cardiff の記事がない | カーディフの石炭取引所は、石炭の取引のために1888年に建てられた。 記事を Coal Exchange に替え、建てた年を1886年→1888年に直して一致 |
+| ✓ | glasgow | 造船所 | Shipbuilding on the River Clyde の記事がない | クライド川の岸は、かつて造船で栄えた。 記事を River Clyde に替え、「世界有数」を消して一致 |
+| ✓ | nottingham | ノッティンガム・レースの工場 | Nottingham lace の記事がない | ノッティンガムのレース・マーケットは、かつてレース産業の中心だった地区。 記事を Lace Market に替えて一致 |
+| ✓ | oxford | マーマレードの店 | Frank Cooper's Oxford Marmalade の記事がない | オックスフォード・マーマレードは、1874年にフランク・クーパーの妻が作り始めた。 記事を Frank Cooper's に替えて一致 |
+| ✓ | plymouth | 国立海洋水族館 | 曖昧さ回避のページ | イギリス最大の水族館。 記事を National Marine Aquarium, Plymouth に替えた("the largest aquarium in the UK" で一致) |
+| ✓ | derry | ピース・ブリッジ | Peace Bridge (Derry) の記事がない | 2011年に開通した、フォイル川に架かる歩行者と自転車の橋。 記事を Peace Bridge (Foyle) に替えて一致 |
+| ✓ | cork | バターの取引所 | Cork Butter Exchange の記事がない | コークは、バター取引所が栄えた19世紀に、世界最大のバターの輸出地だった。 記事を Cork Butter Museum に替え、「世界最大のバターの輸出地」に直して一致 |
+| ✓ | toulouse | スミレの砂糖漬けの店 | Violette de Toulouse の記事がない | (消した) 物件を消し、トゥールーズ FC(記事 Toulouse FC)を足して一致 |
+| ✓ | nantes | ブール・ナンテ(バタービスケット)の菓子店 | LU (biscuit) の記事がない | ビスケットの「LU」は、1846年にナントで創業した菓子の会社に始まる。 物件名を「LU のビスケットの店」、記事を LU (biscuits) に替えて一致 |
+| ✓ | rennes | リス市場の朝市 | Marché des Lices の記事がない | (消した) 物件を消し、ガレットの店を3件→4件にした |
+| ✓ | brest | オセアノポリス | Océanopolis の記事がない | ブレストには、海をテーマにした水族館オセアノポリスがある。 記事を Brest, France に替えて一致 |
+| ✓ | calais | レースの工場 | Calais lace の記事がない | カレーは、レースの産業で知られる。 記事を Calais に替えて一致 |
+| ✓ | amiens | 浮き庭園の畑 | Hortillonnages の記事がない | アミアンには、運河が縦横に走る湿地の菜園「オルティヨナージュ」がある。 記事を Amiens に替え、物件名を「オルティヨナージュの菜園」、「浮き島」を「運河が縦横に走る湿地」に直して一致 |
+| ✓ | nancy | ベルガモットの飴の店 | Bergamote de Nancy の記事がない | ベルガモットの飴は、ナンシーの名物の菓子。 記事を Nancy, France に替えて一致 |
+| ✓ | nancy | ガラス工芸の工房 | Daum (company) の記事がない | ガラス工芸のドームは、1878年からナンシーでガラスを作る会社。 記事を Daum (studio) に替えて一致 |
+| ✓ | grenoble | クルミの果樹園 | Noix de Grenoble の記事がない | グルノーブルのクルミは、AOC に認められた名産品。 記事を Grenoble に替えて一致 |
+| ✓ | la-rochelle | 牡蠣の養殖 | Marennes-Oléron oyster の記事がない | オレロン島は、質の良い牡蠣の産地として知られる。 Marennes-Hiers-Brouage でも確かめられず、物件名を「オレロン島の牡蠣の養殖」、記事を Oléron に替えて一致 |
+| ✓ | la-rochelle | ラ・ロシェル水族館 | Aquarium La Rochelle の記事がない | ラ・ロシェルには、大きな水族館がある。 記事を La Rochelle に替えて一致。ただし記事の文 "a very big aquarium" には出典の要求({{cn}})が付いている |
+| ✓ | bastia | カップ・コルスの酒蔵 | Cap Corse (apéritif) の記事がない | 「カップ・コルス」は、マテイ社が造るコルシカ島の有名な食前酒。 記事を Corsica に替え、"the famous Cap Corse apéritif produced by Mattei" にそって直した(キナの皮の記述は消した) |
 
 ## 照合したあとに直した物件(照合の対象外の変更)
 
@@ -176,16 +176,16 @@
 
 | 確認 | 駅 | 物件 | 食い違い | 反映した内容 |
 |---|---|---|---|---|
-| | toulouse | パステル(大青)の染物の店 | 栄えたのは「16世紀」でなく中世 | 「中世に〜栄えた」に直した |
-| | le-havre | ホタテ貝の漁 | Pecten maximus にノルマンディーの記述がない | 記事を Normandy に替え「フランスで最大のホタテ貝の輸出地」 |
-| | calais | カレー・レースの店 | Calais に「19世紀・機械編み」の記述がない | 記事を Cité de la Dentelle et de la Mode に替えた(1816年にリバーズ編み機が来た) |
-| | clermont-ferrand | トリュファードの食堂 | トム・チーズでなくトム・フレッシュ。炒め合わせでなく、ガチョウの脂で焼く | 記事どおりに直した |
-| | le-mans | ルエの地鶏の農場 | Loué に鶏の記述がない | 記事を Poularde に替え「ラベル・ルージュの肥育鶏(プラルド)」 |
-| | arnhem | アルネムセ・メイスイェスの菓子店 | 「砂糖をまぶした楕円形」が英語版で確かめられない | 記事を Dutch cuisine に替え「アーネムの郷土の焼き菓子」 |
-| | seydisfjordur | トナカイ肉の店 | Fauna of Iceland にトナカイの記述がない | 記事を Icelandic cuisine に替え「18世紀末に持ち込まれたトナカイが東部の高地にだけ野生ですむ」 |
-| | london | バッキンガム宮殿 | チャールズ3世は住んでいない(クラレンス・ハウス) | 「君主のロンドンでの公邸とされてきた」 |
-| | limerick | アイリッシュ・コーヒーの店 | フォインズは諸説の1つ | 「生まれたとされる」 |
-| | monaco | バルバジュアンの店 | 記事名は Barbajuan。リヴィエラ・リグーリアにもある | 「モナコでは建国記念日(11月19日)に特に食べられる」 |
+| ✓ | toulouse | パステル(大青)の染物の店 | 栄えたのは「16世紀」でなく中世 | 「中世に〜栄えた」に直した |
+| ✓ | le-havre | ホタテ貝の漁 | Pecten maximus にノルマンディーの記述がない | 記事を Normandy に替え「フランスで最大のホタテ貝の輸出地」 |
+| ✓ | calais | カレー・レースの店 | Calais に「19世紀・機械編み」の記述がない | 記事を Cité de la Dentelle et de la Mode に替えた(1816年にリバーズ編み機が来た) |
+| ✓ | clermont-ferrand | トリュファードの食堂 | トム・チーズでなくトム・フレッシュ。炒め合わせでなく、ガチョウの脂で焼く | 記事どおりに直した |
+| ✓ | le-mans | ルエの地鶏の農場 | Loué に鶏の記述がない | 記事を Poularde に替え「ラベル・ルージュの肥育鶏(プラルド)」 |
+| ✓ | arnhem | アルネムセ・メイスイェスの菓子店 | 「砂糖をまぶした楕円形」が英語版で確かめられない | 記事を Dutch cuisine に替え「アーネムの郷土の焼き菓子」 |
+| ✓ | seydisfjordur | トナカイ肉の店 | Fauna of Iceland にトナカイの記述がない | 記事を Icelandic cuisine に替え「18世紀末に持ち込まれたトナカイが東部の高地にだけ野生ですむ」 |
+| ✓ | london | バッキンガム宮殿 | チャールズ3世は住んでいない(クラレンス・ハウス) | 「君主のロンドンでの公邸とされてきた」 |
+| ✓ | limerick | アイリッシュ・コーヒーの店 | フォインズは諸説の1つ | 「生まれたとされる」 |
+| ✓ | monaco | バルバジュアンの店 | 記事名は Barbajuan。リヴィエラ・リグーリアにもある | 「モナコでは建国記念日(11月19日)に特に食べられる」 |
 
 ほかに、記事名だけ替えたもの: Worstenbroodje → Brabantian worstenbroodje、Zuurvlees → Zoervleis(解説も「もとは馬肉」「アップルバター」に合わせた)。
 
@@ -200,6 +200,40 @@
 | 種別 | 食品 169、農林 56、水産 16、製造 73、商業 37、観光 97、文化 42 | — |
 | 0%とマイナス | 1件 | 全体で10件以下 |
 | 駅ごとの合計額 | 最高 18620億(パリ)、上位25% 413億、中央 104億、下位25% 21億、最低 3000万 | — |
+
+## 提案の採用と8件の駅を増やしたあとの変更(2026-12-04)
+
+- パリ: ルイ・ヴィトンの本店・ロレアルの本社を外し、ディズニーランド・パリ(来訪者数 約1040万、ディズニーランド・パーク単独)とヴェルサイユ宮殿(約820万)を入れた。
+- 無料の名所(美術館・博物館を除く)20件を「無料の来訪者数」にした(換算表で0.5を掛ける)。例: ノートルダム大聖堂 5000億→3100億、ストラスブール大聖堂 1500億→750億、グラン=プラス 1250億→620億。
+- 換算表を使わない観光・文化の物件を A・B・C で決め直した(上の「近年の施設の建設費」は使わなくなった)。
+  - A(来訪者数で換算表。概数): モハーの断崖 160万、ブルーラグーン 130万、バーガーズ動物園 150万、タイタニック・ベルファスト 80万、ラ・ロシェル水族館 80万、機械仕掛けの象 60万、キャドバリー・ワールド 50万、オセアノポリス 40万、シテ・ド・レスパス 30万、国立海洋水族館 30万、ビートルズ・ストーリー 25万、ミッフィーの博物館 15万、プリンシパリティ・スタジアム(見学の推定) 10万。英語版の記事がないミッフィーの博物館・オセアノポリス・ラ・ロシェル水族館は格1(解説は前の記事で照合したもの)。
+  - B(運営会社の売上高): モンテカルロのカジノ(SBM 約7億ユーロ、70億)、モンブランのロープウェイ(モンブラン社 約1億ユーロの推定、10億。観光の物件なので根拠の列には書かない)。
+  - C(知名度に応じた幅): ゲント祭り・デザインウィーク・ピース・ブリッジ 1億、キューブハウス・エンジェル・オブ・ザ・ノース・メイフラワー号の出港の階段 1億、国際司法裁判所・欧州司法裁判所 10億、オックスフォード大学・ケンブリッジ大学 30億。
+- 30駅を5件→8件にした。名物の店などを51件足し、既にある安い物件を重ねた。リバプールは、やむなく外したアルバート・ドックの倉庫を戻した。
+
+### 8件の駅を増やしたあとの照合
+
+足した51件を、下書きとは別の AI が英語版 Wikipedia と照合した: 一致48件、出典不足3件。出典不足は修正案どおり直した。
+
+| 確認 | 駅 | 物件 | 食い違い | 反映した内容 |
+|---|---|---|---|---|
+| | avignon | ラベンダーの畑 | Lavandula にプロヴァンスの畑の記述がない | 記事を Sault, Vaucluse に替え「アヴィニョンの東のソーは、アルビオン高原に広がるラベンダー畑で知られる」 |
+| | nimes | ブランダードの食堂 | 記事はニームでなくルシヨン・ラングドック・プロヴァンスの名物とする | 「ラングドック地方やプロヴァンス地方の名物料理」 |
+| | the-hague | シェフェニンゲンのニシン漁 | Scheveningen にニシンの記述がない | 記事を The Hague に替え「シェフェニンゲンには、毎年その年の初物のニシンが水揚げされる」 |
+
+ほかに補足を受けて直したもの: マーフィーズのスタウトの記事を Murphy's Brewery に(1856年の創業はこちらにある)、ドリシーンの血を「牛・豚・羊など」に。
+
+### 集計(8件の駅を増やしたあと)
+
+| 項目 | 数字 | 目安 |
+|---|---|---|
+| 駅・物件 | 93駅・580件(403行) | — |
+| 件数 | 3件 7駅(8%)、5件 43駅(46%)、8件 43駅(46%) | 5件と8件は同じくらい |
+| 10億以下の物件 | 77% | 約80% |
+| 同一物件 | 50% | — |
+| 種別 | 食品 230、農林 66、水産 19、製造 77、商業 47、観光 99、文化 42 | — |
+| 0%とマイナス | 1件 | 全体で10件以下 |
+| 駅ごとの合計額 | 最高 22910億(パリ)、上位25% 503億、中央 113億、下位25% 22億、最低 3000万 | — |
 
 ## 照合に使った記事
 

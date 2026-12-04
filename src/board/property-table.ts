@@ -163,7 +163,7 @@ function basisOf(
   }
   const kind = BASIS_BY_NAME.get(name);
   if (!kind) {
-    problem('根拠の指標', `根拠の指標は ${[...BASIS_BY_NAME.keys()].join('・')} のどちらかにしてください(根拠がなければ値も空にします)。`);
+    problem('根拠の指標', `根拠の指標は ${[...BASIS_BY_NAME.keys()].join('・')} のどれかにしてください(根拠がなければ値も空にします)。`);
     return undefined;
   }
   const value = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
@@ -198,7 +198,7 @@ export function serializePropertyTable(rows: readonly PropertyRow[]): string {
       String(row.count),
       row.basis ? PRICE_BASIS_NAMES[row.basis.kind] : '',
       row.basis ? String(row.basis.value) : '',
-      row.basis?.kind === 'visitors' ? String(row.basis.editions) : '',
+      row.basis && 'editions' in row.basis ? String(row.basis.editions) : '',
       row.description,
     ]
       .map(tsvCellText)

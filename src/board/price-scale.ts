@@ -34,6 +34,8 @@ export type SiteScale = PriceScale & {
   rankThresholds: readonly number[];
   /** 名所の格が1段下がるごとに、係数に掛ける割合。 */
   rankStep: number;
+  /** 無料の名所の来訪者数に掛ける係数。通り抜け・礼拝・くり返しの訪問を含み、有料の入場者数と同じ重みにならないため。 */
+  freeFactor: number;
 };
 
 /** 名所の格: 1〜10。 */
@@ -48,6 +50,7 @@ export const PRICE_SCALES: { visitors: SiteScale; revenue: PriceScale } = {
     // 言語版の数は、世界的な名所(エッフェル塔・ルーヴル美術館で約160〜180)から地元の名所(10〜20)まで約1.38倍ごとに区切る。
     rankThresholds: [10, 14, 19, 26, 36, 50, 70, 95, 130],
     rankStep: 0.9,
+    freeFactor: 0.5,
   },
   revenue: {
     // 売上高は概数(フォルクスワーゲン・グループの2022〜2024年の平均で約3090億ユーロ。ヨーロッパの企業で最大級)。
@@ -69,10 +72,18 @@ export function siteRankFactor(rank: number): number {
 
 /** 根拠の値から、換算表の価格(円、刻みの値)を出す。 */
 export function scaledPrice(basis: PriceBasis): number {
-  const scale = PRICE_SCALES[basis.kind];
-  const value = basis.kind === 'visitors' ? basis.value * siteRankFactor(siteRankOf(basis.editions)) : basis.value;
+  const scale = scaleOf(basis);
+  const value =
+    basis.kind === 'revenue'
+      ? basis.value
+      : basis.value * (basis.kind === 'freeVisitors' ? PRICE_SCALES.visitors.freeFactor : 1) * siteRankFactor(siteRankOf(basis.editions));
   const ratio = Math.min(1, value / scale.apex.value);
   return floorToPriceStep(MAX_PRICE * ratio ** scale.exponent);
+}
+
+/** 根拠に使う換算表(無料の来訪者数は名所の換算表)。 */
+function scaleOf(basis: PriceBasis): PriceScale {
+  return basis.kind === 'revenue' ? PRICE_SCALES.revenue : PRICE_SCALES.visitors;
 }
 
 /** 換算表で価格を変えた行。from / to は円。 */
@@ -105,7 +116,7 @@ function differingScaledPrice(row: PropertyRow): number | undefined {
 export function priceScaleWarnings(row: PropertyRow): PropertyWarning[] {
   if (!row.basis) return [];
   const warnings: PropertyWarning[] = [];
-  const { industries } = PRICE_SCALES[row.basis.kind];
+  const { industries } = scaleOf(row.basis);
   if (!industries.includes(row.industry)) {
     const names = industries.map((industry) => INDUSTRY_NAMES[industry]).join('・');
     warnings.push({ column: '根拠の指標', message: `この根拠の指標は${names}の物件に使います(ほかの種別は換算表を使わず、根拠を空にします)。` });

@@ -72,23 +72,24 @@ export const FAMES: readonly Fame[] = [1, 2, 3, 4, 5];
 /**
  * 価格の根拠の指標: 企業と歴史のある名所の価格を、価格の換算表(price-scale.ts)で出すための値の種類。
  * - visitors: 歴史のある名所の年間来訪者数(万人)。名所の格(言語版の数から10段階)で補正する。
+ * - freeVisitors: 無料の名所(美術館・博物館を除く)の年間来訪者数(万人)。換算表では係数(0.5)を掛けてから visitors と同じに扱う。
  * - revenue: 企業の直近3年の平均売上高(億ユーロ)。
  */
-export type PriceBasisKind = 'visitors' | 'revenue';
+export type PriceBasisKind = 'visitors' | 'freeVisitors' | 'revenue';
 
-export const PRICE_BASIS_KINDS: readonly PriceBasisKind[] = ['visitors', 'revenue'];
+export const PRICE_BASIS_KINDS: readonly PriceBasisKind[] = ['visitors', 'freeVisitors', 'revenue'];
 
 /** 根拠の指標の名前(物件データの表に書くもの)。 */
-export const PRICE_BASIS_NAMES: Record<PriceBasisKind, string> = { visitors: '来訪者数', revenue: '売上高' };
+export const PRICE_BASIS_NAMES: Record<PriceBasisKind, string> = { visitors: '来訪者数', freeVisitors: '無料の来訪者数', revenue: '売上高' };
 
 /** 根拠の値の単位。 */
-export const PRICE_BASIS_UNITS: Record<PriceBasisKind, string> = { visitors: '万人/年', revenue: '億ユーロ' };
+export const PRICE_BASIS_UNITS: Record<PriceBasisKind, string> = { visitors: '万人/年', freeVisitors: '万人/年', revenue: '億ユーロ' };
 
 /**
  * 価格の根拠: 指標と値(単位は PRICE_BASIS_UNITS)。概数でよく、照合の対象外。画面には出さない。
  * 名所は、題材の記事がある Wikipedia の言語版の数(editions)も持つ。名所の格を決める。
  */
-export type PriceBasis = { kind: 'visitors'; value: number; editions: number } | { kind: 'revenue'; value: number };
+export type PriceBasis = { kind: 'visitors' | 'freeVisitors'; value: number; editions: number } | { kind: 'revenue'; value: number };
 
 /** 収益率の下限(%)。マイナスの物件は、決算で持ち主の所持金を減らす。 */
 export const MIN_RATE_PERCENT = -50;

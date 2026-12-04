@@ -95,6 +95,13 @@ describe('物件データの表(TSV)を読む', () => {
     expect('basis' in rows[2]!).toBe(false);
   });
 
+  it('無料の名所は「無料の来訪者数」として、言語版の数と一緒に読み書きする', () => {
+    const text = table(row({ name: 'ノートルダム大聖堂', industry: '文化', basis: '無料の来訪者数', basisValue: '1200', editions: '116' }));
+    const rows = parsed(text);
+    expect(rows[0]!.basis).toEqual({ kind: 'freeVisitors', value: 1200, editions: 116 });
+    expect(serializePropertyTable(rows)).toContain('\t無料の来訪者数\t1200\t116\t');
+  });
+
   it('根拠の指標が一覧にない、値だけ・指標だけ、値が正の数でなければ、その列を示す', () => {
     const result = parsePropertyTable(
       table(

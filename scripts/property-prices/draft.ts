@@ -8,7 +8,7 @@
 //   駅|物件名|種別|タグ(「,」区切り)|知名度|価格(万円)|収益率(%)|件数|根拠の指標|根拠の値|記事|解説
 // - 記事は、照合に使う英語版 Wikipedia の記事名(表には入れない)。
 // - 根拠のある行(企業と歴史のある名所)は、価格を空にし、価格の換算表(price-scale.ts)で出す。
-//   来訪者数の行の言語版の数は、言語版の数の一覧(editions.ts の出力を保存したもの)から記事名で引く。
+//   来訪者数・無料の来訪者数の行の言語版の数は、言語版の数の一覧(editions.ts の出力を保存したもの)から記事名で引く。
 // - 根拠のある行で収益率を空にしたときは、5章の目安で決める(rateFromScale)。
 //
 // 表が読めないか、下書きに読めない行があれば、何も書かずに終了コード 1 で終わる。
@@ -73,7 +73,7 @@ for (const file of draftFiles) {
       string, string, string, string, string, string, string, string, string, string, string, string,
     ];
     let edition = '';
-    if (basisName === PRICE_BASIS_NAMES.visitors) {
+    if (basisName === PRICE_BASIS_NAMES.visitors || basisName === PRICE_BASIS_NAMES.freeVisitors) {
       const found = editions.get(article);
       if (found === undefined) errors.push(`${where}: 記事「${article}」の言語版の数が、一覧にありません。`);
       edition = String(found ?? 1);

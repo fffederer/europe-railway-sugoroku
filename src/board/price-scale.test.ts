@@ -69,6 +69,13 @@ describe('価格の換算表: 歴史のある名所(来訪者数と名所の格)
     expect(scaledPrice(site(value, editions))).toBe(floorToPriceStep(TOP * (0.5 * siteRankFactor(5)) ** visitors.exponent));
     expect(scaledPrice(site(value, editions))).toBeLessThan(scaledPrice(site(value)));
   });
+
+  it('無料の名所は、来訪者数を半分にして換算する(頂点の2倍の無料の来訪者数で、頂点と同じ5000億)', () => {
+    const free = (value: number, editions = RANK10) => ({ kind: 'freeVisitors', value, editions }) as const;
+    expect(scaledPrice(free(visitors.apex.value * 2))).toBe(TOP);
+    expect(scaledPrice(free(400, 50))).toBe(scaledPrice(site(200, 50)));
+    expect(scaledPrice(free(400))).toBeLessThan(scaledPrice(site(400)));
+  });
 });
 
 describe('価格の換算表: 企業(直近3年の平均売上高)', () => {
