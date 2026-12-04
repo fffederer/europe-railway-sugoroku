@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROPERTY_TABLE_HEADER, parsePropertyTable, propertiesByStation, serializePropertyTable } from './property-table';
+import { PROPERTY_TAG_NAMES } from './types';
 
 const MAN = 10_000;
 
@@ -54,6 +55,12 @@ describe('物件データの表(TSV)を読む', () => {
   it('タグの列は空でよく、読点でも区切れる。改行が CRLF でも読める', () => {
     const text = table(row({ tags: '' }), row({ tags: 'ワイン、 港' })).replace(/\n/g, '\r\n') + '\r\n';
     expect(parsed(text).map((r) => r.tags)).toEqual([[], ['wine', 'port']]);
+  });
+
+  it('タグの一覧のどの名前も、そのタグとして読む', () => {
+    for (const [tag, name] of Object.entries(PROPERTY_TAG_NAMES)) {
+      expect(parsed(table(row({ tags: name }))).map((r) => r.tags)).toEqual([[tag]]);
+    }
   });
 
   it('不正な値を、行番号と列名で示す', () => {

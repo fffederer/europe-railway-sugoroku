@@ -46,6 +46,8 @@ export const PROPERTY_TAGS = [
   'internationalOrganization',
   'cheese',
   'spirits',
+  'spa',
+  'automobile',
 ] as const;
 export type PropertyTag = (typeof PROPERTY_TAGS)[number];
 
@@ -62,6 +64,8 @@ export const PROPERTY_TAG_NAMES: Record<PropertyTag, string> = {
   internationalOrganization: '国際機関',
   cheese: 'チーズ',
   spirits: '蒸留酒',
+  spa: '温泉',
+  automobile: '自動車',
 };
 
 /** 知名度: 物件の題材がどの範囲で知られているか。5 世界的・4 ヨーロッパ中で有名・3 国内で有名・2 地元の名物・1 一般名。 */
