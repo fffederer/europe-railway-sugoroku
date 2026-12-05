@@ -57,6 +57,7 @@
 - [物件の作り直し 04: ドイツ・スイス・オーストリア・リヒテンシュタイン・中欧の物件](data-review/property-rework-04-germany-alps-central.md)
 - [物件の作り直し 05: イベリア半島・イタリア・ギリシャ・マルタ・キプロスと周辺の小国の物件](data-review/property-rework-05-iberia-italy-greece.md)
 - [物件の作り直し 06: 北欧・バルト三国の物件](data-review/property-rework-06-nordic-baltic.md)
+- [物件の作り直し 07: 東欧・バルカン・ロシア欧州部・イスタンブールの物件](data-review/property-rework-07-east-balkans-russia.md)
 
 照合ではなく、利用者が確かめる一覧:
 
@@ -65,3 +66,4 @@
 - [物件の作り直し 04: 8件に決めきれない駅の候補(ミュンヘン)](data-review/property-rework-04-candidates.md)
 - [物件の作り直し 05: 8件に決めきれない駅の候補(バルセロナ・ミラノ・ローマ)](data-review/property-rework-05-candidates.md)
 - [物件の作り直し 06: 8件に決めきれない駅の候補(コペンハーゲン・ストックホルム)](data-review/property-rework-06-candidates.md)
+- [物件の作り直し 07: 8件に決めきれない駅の候補(イスタンブール・モスクワ・サンクトペテルブルク)](data-review/property-rework-07-candidates.md)
