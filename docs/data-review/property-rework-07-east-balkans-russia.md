@@ -2,12 +2,12 @@
 
 手順は [盤面データの作り方と照合の手順](../data-workflow.md) のとおり。ルールは `docs/EUsugoroku_property_rules.md`。
 
-- 対象: 格子の盤面の76駅(クロアチア6・ボスニア・ヘルツェゴビナ3・セルビア5・モンテネグロ1・コソボ1・北マケドニア2・アルバニア3・ブルガリア7・ルーマニア10・モルドバ2・ウクライナ12・ベラルーシ5・ロシア17・トルコ2)の物件 279 行(同一物件をまとめた行。物件は387件)。照合したのは物件の題材と解説(価格・収益率・知名度・根拠の値はゲームの調整値で、照合の対象外)。
+- 対象: 格子の盤面の76駅(クロアチア6・ボスニア・ヘルツェゴビナ3・セルビア5・モンテネグロ1・コソボ1・北マケドニア2・アルバニア3・ブルガリア7・ルーマニア10・モルドバ2・ウクライナ12・ベラルーシ5・ロシア17・トルコ2)の物件 269 行(同一物件をまとめた行。物件は385件。利用者の判断を反映する前は279行・387件)。照合したのは物件の題材と解説(価格・収益率・知名度・根拠の値はゲームの調整値で、照合の対象外)。
 - 照合: 下書きとは別の AI(4つのサブエージェントが下書きのファイルごとに担当)が、英語版 Wikipedia の記事の本文を開いて照合した(2026-12-05)。題材を替えた行などは、別のサブエージェントがもう一度照合した(下の「2回目の照合」)。
 - 結果: 1回目は282行を照合に出し、一致194、食い違い83、出典が開けない5(どれも別の記事名への転送。ロシアの担当は58行を57行と数え、カルーガの森を一致に数えていなかったので、合計を直した)。照合のあとに8行を消して7行を足し(下の「特に確かめてほしい項目」)、いまは279行。題材を替えた行など16行を2回目に照合し(一致14、食い違い2)、2回目のあとに足したヴィボルグの2行は3回目に照合した(一致2)。
 - 下書きの前に記事がないとわかった題材(Ohrid pearl 以外に、Dubrovnik Cable Car・Dajti Ekspres・Polar-alpine Botanical Garden・Nikola-Lenivets・Gomselmash・Santa Bremor・Antoniev Caves・Kristall など)は、記事のある題材に替えるか消してから照合に出した。
 - 下書き(記事名つき)は `.scratch/property-rework/drafts/07-*.txt`、言語版の数は `07-editions.tsv`、表への書き込みは `scripts/property-prices/draft.ts`。
-- イスタンブール・モスクワ・サンクトペテルブルクは8件に決めきれず、候補を [property-rework-07-candidates.md](property-rework-07-candidates.md) に置いた(案の8件を仮に入れてある)。
+- イスタンブール・モスクワ・サンクトペテルブルクは8件に決めきれず、候補を [property-rework-07-candidates.md](property-rework-07-candidates.md) に置いた。2026-12-06 に利用者が8件を選んだ。
 
 食い違いと出典が開けない項目は、照合した AI の直す案を、下書きにもう反映してある。人は下の表の「反映した内容」を確かめ、よければ「確認」に ✓ を付ける。直す・消す場合は、表を直してからこの一覧に書く。
 
@@ -17,20 +17,33 @@
 
 | 確認 | 駅 | 変えたこと | 理由 |
 |---|---|---|---|
-| | dubrovnik | ストンの牡蠣の養殖場 → ストンの貝の養殖場(2件のまま) | 記事 Ston の本文に牡蠣がなく、"the shellfish farm" だけがある |
-| | ohrid | オフリド真珠の工房(3件)→ オフリド湖のマスの漁(3件、記事 Lake Ohrid) | 記事 Ohrid pearl がなく、Ohrid・Lake Ohrid にも真珠の記述がない。Lake Ohrid に固有のマスの禁漁(2004年から7年)と2012年の漁の再開がある |
-| | smederevo | スメデレフカのワイン畑の記事を Dimiat → Smederevo に替えた | 記事 Dimiat にスメデレヴォとの結びつきがない。記事 Smederevo に "The grape variety known as Smederevka is named after the city" がある |
-| | craiova | ホレズの陶器の工房(3件)はそのまま | 解説は一致。ただホレズはヴルチャ県の町で、クラヨーヴァとはオルテニア地方でつながるだけ(課題06のビルンと同じく、地方の名物として駅に置いた) |
-| | dnipro | インターパイプの本社 → インターパイプ工場 | 記事 Interpipe Group では本社はニコポリ。ドニプロには工場(Interpipe NTZ)がある。根拠の値は会社全体の売上高のまま |
-| | chernivtsi | 劇場広場を消し、バノシュの店を2件 → 3件 | 劇場が広場に建つことが記事にない。劇場(文化)は知名度3以下で物件にできない |
-| | uzhhorod | ザカルパッチャのワイン畑(3件)と菩提樹の並木道を消し、ザカルパッチャの木工の工房(4件、記事 Zakarpattia Oblast の "The oblast's main industry includes woodworking")を足した | ワインの産地であることと並木道が、どの記事でも確かめられない |
-| | chernihiv | チェルニーヒウの城壁を消し、ポリーシャの森を3件 → 4件 | 城壁の跡が記事にない。照合の AI の案の救世主変容大聖堂は文化の施設で、知名度3以下のため使わなかった |
-| | kryvyi-rih | アルセロール・ミッタル・クルィヴィー・リフの製鉄所を消し、鉄鉱山を3件 → 4件 | 記事に "an idled Ukrainian steelworks"(操業停止中)とある(課題06の、いまは動いていない工場を消した扱いと同じ) |
-| | zaporizhzhia | ザポリージスタリ製鉄所を消し、小麦畑を3件 → 4件 | 解説は一致したが、記事に "operations were stopped in 2026 due to the ongoing Russian war" とある |
-| | vitebsk | 亜麻畑(3件)→ ライ麦畑(2件、記事 Belarusian cuisine)とシャガール祭り(記事 Vitebsk の "In January 1991, Vitebsk celebrated the first Marc Chagall Festival") | ベラルーシの亜麻の記述が、Linen・Vitebsk のどちらにもない |
-| | hrodna | ライ麦畑の記事を Rye → Belarusian cuisine に替えた | 記事 Rye の主な生産国にベラルーシがない |
-| | smolensk | 亜麻畑(4件)→ 小麦畑(4件) | 記事 Smolensk Oblast に亜麻の記述がなく、"exports large amounts of ... wheat, and wood" がある |
-| | vyborg | ヴィボルグのクリンゲルの店(3件)→ 製紙工場(2件)と造船所(記事 Vyborg の "Vyborg is an important industrial producer of paper" と "It is home to the Vyborg Shipyard") | 記事 Kringle のヴィボルグの記述は写真の説明 "The Vyborg Kringle (Viipurinrinkeli)" だけで、記事 Vyborg にもクリンゲルの記述がない(2回目の照合) |
+| ✓ | dubrovnik | ストンの牡蠣の養殖場 → ストンの貝の養殖場(2件のまま) | 記事 Ston の本文に牡蠣がなく、"the shellfish farm" だけがある。**利用者の判断(2026-12-06): ストンの牡蠣の養殖場(2件)を戻し、ストンの貝の養殖場を消した** |
+| ✓ | ohrid | オフリド真珠の工房(3件)→ オフリド湖のマスの漁(3件、記事 Lake Ohrid) | 記事 Ohrid pearl がなく、Ohrid・Lake Ohrid にも真珠の記述がない。Lake Ohrid に固有のマスの禁漁(2004年から7年)と2012年の漁の再開がある |
+| ✓ | smederevo | スメデレフカのワイン畑の記事を Dimiat → Smederevo に替えた | 記事 Dimiat にスメデレヴォとの結びつきがない。記事 Smederevo に "The grape variety known as Smederevka is named after the city" がある |
+| ✓ | craiova | ホレズの陶器の工房(3件)はそのまま | 解説は一致。ただホレズはヴルチャ県の町で、クラヨーヴァとはオルテニア地方でつながるだけ(課題06のビルンと同じく、地方の名物として駅に置いた) |
+| ✓ | dnipro | インターパイプの本社 → インターパイプ工場 | 記事 Interpipe Group では本社はニコポリ。ドニプロには工場(Interpipe NTZ)がある。根拠の値は会社全体の売上高のまま。**利用者の判断: インターパイプ工場を消し、ヒマワリ畑を3件 → 4件にした(駅は5件のまま)** |
+| ✓ | chernivtsi | 劇場広場を消し、バノシュの店を2件 → 3件 | 劇場が広場に建つことが記事にない。劇場(文化)は知名度3以下で物件にできない |
+| ✓ | uzhhorod | ザカルパッチャのワイン畑(3件)と菩提樹の並木道を消し、ザカルパッチャの木工の工房(4件、記事 Zakarpattia Oblast の "The oblast's main industry includes woodworking")を足した | ワインの産地であることと並木道が、どの記事でも確かめられない |
+| ✓ | chernihiv | チェルニーヒウの城壁を消し、ポリーシャの森を3件 → 4件 | 城壁の跡が記事にない。照合の AI の案の救世主変容大聖堂は文化の施設で、知名度3以下のため使わなかった |
+| ✓ | kryvyi-rih | アルセロール・ミッタル・クルィヴィー・リフの製鉄所を消し、鉄鉱山を3件 → 4件 | 記事に "an idled Ukrainian steelworks"(操業停止中)とある(課題06の、いまは動いていない工場を消した扱いと同じ)。**利用者の判断: アルセロール・ミッタル・クルィヴィー・リフの製鉄所を戻し、メトロトラムを消した(鉄鉱山は4件のまま)** |
+| ✓ | zaporizhzhia | ザポリージスタリ製鉄所を消し、小麦畑を3件 → 4件 | 解説は一致したが、記事に "operations were stopped in 2026 due to the ongoing Russian war" とある |
+| ✓ | vitebsk | 亜麻畑(3件)→ ライ麦畑(2件、記事 Belarusian cuisine)とシャガール祭り(記事 Vitebsk の "In January 1991, Vitebsk celebrated the first Marc Chagall Festival") | ベラルーシの亜麻の記述が、Linen・Vitebsk のどちらにもない。**利用者の判断: ヴィーツェプスクの市庁舎とスラヴャンスキー・バザールを消した(駅は3件)** |
+| ✓ | hrodna | ライ麦畑の記事を Rye → Belarusian cuisine に替えた | 記事 Rye の主な生産国にベラルーシがない。**利用者の判断: ライ麦畑だけの駅にした(フロドナの旧城・アウグストゥフ運河・フロドナ・アゾト工場を消し、ライ麦畑を2件 → 5件、収益率8% → 15%)** |
+| ✓ | smolensk | 亜麻畑(4件)→ 小麦畑(4件) | 記事 Smolensk Oblast に亜麻の記述がなく、"exports large amounts of ... wheat, and wood" がある。**利用者の判断: 亜麻畑を戻し、亜麻畑だけの駅にした(小麦畑とスモレンスクの城壁を消し、亜麻畑を5件、収益率15%)** |
+| ✓ | vyborg | ヴィボルグのクリンゲルの店(3件)→ 製紙工場(2件)と造船所(記事 Vyborg の "Vyborg is an important industrial producer of paper" と "It is home to the Vyborg Shipyard") | 記事 Kringle のヴィボルグの記述は写真の説明 "The Vyborg Kringle (Viipurinrinkeli)" だけで、記事 Vyborg にもクリンゲルの記述がない(2回目の照合)。**利用者の判断: ヴィボルグのクリンゲルの店を戻し、クリンゲルの店だけの駅にした(製紙工場・造船所・モンレポ公園・ヴィボルグ城を消し、クリンゲルの店を5件、収益率50%)** |
+
+## 利用者の判断の反映(2026-12-06)
+
+上の表で利用者の判断で戻した題材と、候補から選ばれた・利用者が足した物件の6行を、別の AI が照合した(一致2、食い違い4)。直す案を反映した。駅の件数は、物件を消した駅も5件のまま(ヴィーツェプスクだけ3件)にし、残す物件の件数を増やした。題材と町の結びつきを英語版の記事の本文で確かめられない行が2つあり、利用者の判断で残した。
+
+| 確認 | 駅 | 物件名 | 照合の結果 | いまの解説(記事) |
+|---|---|---|---|---|
+| | dubrovnik | ストンの牡蠣の養殖場 | 食い違い: 記事 Ston に牡蠣の養殖がない。記事 Bay of Mali Ston に "The bay hosts the largest oyster cultivation facilities in the Adriatic"(記事 Mali Ston・Oyster festival にもストンの牡蠣の記述がある) | ストンの近くのマリ・ストン湾には、アドリア海で最大の牡蠣の養殖の施設がある。(Bay of Mali Ston) |
+| | kryvyi-rih | アルセロール・ミッタル・クルィヴィー・リフの製鉄所 | 一致。ただ記事に "an idled Ukrainian steelworks"(2026年10月から操業を止めている)とある。**利用者の判断で残した** | クルィヴィーイ・リフにある、アルセロール・ミッタルのウクライナの製鉄所。(ArcelorMittal Kryvyi Rih) |
+| | moscow | ロスネフチの本社 | 一致("based in Moscow"、"state-controlled company in Russia")。「国営」を「国の管理下にある」に弱めた。売上高(1000億ユーロ)は推定の概数 | モスクワに本社を置く、ロシアの国の管理下にある石油の会社。(Rosneft) |
+| | saint-petersburg | ビーフストロガノフの店 | 食い違い: 料理は「煮込む」でなく "sautéed pieces of beef in a sauce of mustard and smetana"。町との結びつきは "In 1891, the French chef Charles Brière, who was working in Saint Petersburg, submitted a recipe for beef Stroganoff to a competition" だけ(記事は、それより前からレシピも名前もあったとする) | 1891年に、サンクトペテルブルクで働いていたフランス人の料理人が、料理の競技会にビーフストロガノフのレシピを出した。(Beef Stroganoff) |
+| | smolensk | 亜麻畑 | 食い違い: 記事 Smolensk Oblast に亜麻がない。記事 Rudnyansky District, Smolensk Oblast に "There is also growing of flax." **州全体で亜麻の栽培が盛んだという記述は、どの英語版の記事にもない** | スモレンスク州のルドニャ地区では、亜麻も栽培されている。(Rudnyansky District, Smolensk Oblast) |
+| | vyborg | ヴィボルグのクリンゲルの店 | 食い違い: 「8の字」「甘い」「名物」はどの記事にもない。記事 Pretzel の画像の説明 "Viipurinrinkeli, a pretzel from Vyborg, Russia" と、記事 Kringle の画像の説明 "The Vyborg Kringle (Viipurinrinkeli)" だけ。**ヴィボルグの名物であることは、英語版の記事の本文では確かめられない**(記事 Viipurinrinkeli はない) | ヴィボルグのプレッツェル(ヴィープリンリンケリ)は、北ヨーロッパのパンのクリンゲルの一種。(Pretzel) |
 
 ## 食い違い(1回目 83件)と出典が開けない(5件)
 
