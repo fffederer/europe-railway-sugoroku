@@ -105,9 +105,9 @@ export type Property = {
   name: string;
   /** 種別。 */
   industry: Industry;
-  /** 分類タグ(一覧にあるもの、重複なし)。旧盤面(格子の盤面に切り替える前の同梱の盤面)の物件では省く。 */
+  /** 分類タグ(一覧にあるもの、重複なし)。テスト用の小さな盤面では省ける。 */
   tags?: PropertyTag[];
-  /** 知名度。データに持つが、画面には出さない。旧盤面の物件では省く。 */
+  /** 知名度。データに持つが、画面には出さない。テスト用の小さな盤面では省ける。 */
   fame?: Fame;
   /** 定価(円)。10万円単位。 */
   price: number;
@@ -159,7 +159,7 @@ export type StationSquare = {
   country?: CountryCode;
   /** 港のある駅。航路は港のある駅どうしをつなぐ。 */
   port?: true;
-  /** 格子の盤面で、駅を置く格子点。lat・lon は実際の位置のまま。同梱の盤面(格子の盤面に切り替える前)では省く。 */
+  /** 駅を置く格子点。lat・lon は実際の位置のまま。地図に描かないテスト用の小さな盤面では省ける。 */
   gridPoint?: GridPoint;
   /** 小さな島(格子点が陸にない島)の駅。格子点が海にあってよく、島の絵を格子点まで大きく描く。 */
   island?: true;
@@ -171,7 +171,7 @@ export type StationSquare = {
   cardShop?: true;
   /** 都市の解説。テスト用の小さな盤面では省ける。 */
   info?: StationInfo;
-  /** その駅のクイズ(同梱の盤面では3問)。テスト用の小さな盤面では省ける。省くか空なら、出題しない。 */
+  /** その駅のクイズ(あれば3問)。クイズの作り直しまで、新しい駅では省く。省くか空なら、出題しない。 */
   quizzes?: Quiz[];
 };
 
@@ -181,7 +181,7 @@ export type PlainSquare = {
   kind: 'plus' | 'minus' | 'card';
   lat: number;
   lon: number;
-  /** 格子の盤面で、マスを置く格子点。同梱の盤面(格子の盤面に切り替える前)では省く。 */
+  /** マスを置く格子点。地図に描かないテスト用の小さな盤面では省ける。 */
   gridPoint?: GridPoint;
   /** 海峡を鉄道のトンネルや橋で渡る所のマス。陸の路線のマスでも、格子点が海にあってよい。 */
   crossing?: true;
@@ -316,8 +316,8 @@ export type MischiefDefinition = { effect: MischiefEffect; weight: number };
 export type KoboldSettings = { mischiefs: MischiefDefinition[] };
 
 /**
- * 区間: 2つの駅(from と to)と、その間にある駅以外のマスの並び。
- * 盤面では、区間の途中のマスは駅以外のマスだけで、2つの駅の間を1本の道でつなぐ。
+ * 駅間: 2つの駅(from と to)を、ほかの駅を通らずに結ぶ道。途中の分岐点では区切らない(sectionSquares)。
+ * ランダムイベントで通れなくなる。
  */
 export type Section = { from: SquareId; to: SquareId };
 
@@ -397,26 +397,30 @@ export function neighborsOf(board: Board, id: SquareId): readonly SquareId[] {
 }
 
 /**
- * 区間の途中のマス(from の側から順に)。駅どうしが直接つながる区間なら空。
- * from から、駅以外のマスだけを1本道でたどって to に着けなければ、そういう区間はないので undefined。
+ * 駅間の途中のマス(from の側から順に)。駅どうしが直接つながる駅間なら空。
+ * 駅間は途中の分岐点で区切らないので、from から駅以外のマスだけをたどって to に着く、いちばん短い道のマスを返す
+ * (同じ長さの道が2つあれば、路線の並び順で先にたどれるほう)。そういう道がなければ undefined。
  */
 export function sectionSquares(board: Board, section: Section): SquareId[] | undefined {
   const { from, to } = section;
-  const kindOf = (id: SquareId) => board.squares.find((s) => s.id === id)?.kind;
+  const kinds = new Map(board.squares.map((s) => [s.id, s.kind]));
+  const kindOf = (id: SquareId) => kinds.get(id);
   if (kindOf(from) !== 'station' || kindOf(to) !== 'station' || from === to) return undefined;
-  for (const first of neighborsOf(board, from)) {
-    if (first === to) return [];
-    const squares: SquareId[] = [];
-    let previous = from;
-    let current = first;
-    while (kindOf(current) !== undefined && kindOf(current) !== 'station') {
-      squares.push(current);
-      const onward = neighborsOf(board, current).filter((id) => id !== previous);
-      // 途中で枝分かれしたり、行き止まりになったりするなら、1本道の区間ではない。
-      if (onward.length !== 1) break;
-      previous = current;
-      current = onward[0]!;
-      if (current === to) return squares;
+  // from から、駅以外のマスだけを通る幅優先の探索。cameFrom は、たどってきた1つ前のマス。
+  const cameFrom = new Map<SquareId, SquareId>([[from, from]]);
+  const queue = [from];
+  for (let head = 0; head < queue.length; head++) {
+    const id = queue[head]!;
+    for (const next of neighborsOf(board, id)) {
+      if (cameFrom.has(next)) continue;
+      cameFrom.set(next, id);
+      if (next === to) {
+        const squares: SquareId[] = [];
+        for (let at = id; at !== from; at = cameFrom.get(at)!) squares.unshift(at);
+        return squares;
+      }
+      const kind = kindOf(next);
+      if (kind !== undefined && kind !== 'station') queue.push(next);
     }
   }
   return undefined;

@@ -1,17 +1,18 @@
 // 盤面を検査する: 整合性・格子の検証と、設計ルール(docs/EUmap_design_rule.md)の数値の目標値との比較を、Markdown で出す。
 //
 //   npx vite-node scripts/board-check/check.ts <作業用の盤面.json>   作業用の盤面(格子の検証もする)
-//   npx vite-node scripts/board-check/check.ts --bundled              同梱の盤面(格子の位置を持たないので、格子の検証はしない)
+//   npx vite-node scripts/board-check/check.ts --bundled              同梱の盤面(scripts/board-gen/regions/europe/board.json)
 //   npx vite-node scripts/board-check/check.ts --momotetsu east|west  桃鉄2の盤面(設計ルールの元になった分析と比べる用)
 //
 // 整合性・格子の検証で問題が見つかったときは、終了コード 1 で終わる。目標値から外れた項目は報告だけする。
 
 import { readFileSync } from 'node:fs';
-import { loadBundledBoard } from '../../src/board/bundled';
-import { metricGraphOf } from '../../src/board/design-metrics';
 import type { WorkingBoardData } from '../../src/board/working';
 import { momotetsuGraph, readMomotetsuData } from './momotetsu';
 import { checkWorkingBoard, formatBoardCheck, loadLandTest, type BoardCheck } from './working-check';
+
+/** 同梱の盤面のデータ(盤面全体の生成スクリプトの出力)。 */
+const BUNDLED_BOARD_PATH = 'scripts/board-gen/regions/europe/board.json';
 
 /** 検査する盤面。note は表の前に添える注記。 */
 type Target = BoardCheck & { title: string; note?: string };
@@ -19,7 +20,8 @@ type Target = BoardCheck & { title: string; note?: string };
 function targetOf(args: string[]): Target {
   const [first, second] = args;
   if (first === '--bundled') {
-    return { title: '同梱の盤面', graph: metricGraphOf(loadBundledBoard()), problems: [] };
+    const data = JSON.parse(readFileSync(BUNDLED_BOARD_PATH, 'utf8')) as WorkingBoardData;
+    return { title: '同梱の盤面', ...checkWorkingBoard(data, loadLandTest()) };
   }
   if (first === '--momotetsu') {
     const area = second ?? 'east';

@@ -1,16 +1,15 @@
-import { SQUARE_AMOUNTS } from './bundled';
 import { BUNDLED_CARDS } from './cards';
 import { latLonOfGridPoint, type GridPoint } from './grid';
 import { BUNDLED_KOBOLD } from './kobold';
 import { gridPropertiesOf } from './grid-properties';
+import { SQUARE_AMOUNTS } from './square-amounts';
 import { bundledInfoOf } from './station-info';
-import type { Board, Link, PlainSquare, Square, StationSquare } from './types';
+import type { Board, Link, PlainSquare, RandomEventDefinition, Square, StationSquare } from './types';
 import { validateBoard, type BoardProblem } from './validate';
 
 /**
- * 作業用の盤面のデータ: 格子の盤面を、全地域の駅とデータがそろうまで、同梱の盤面とは別に持つもの。
- * 盤面の生成スクリプトが書き出し、開発用の画面と検査スクリプト(scripts/board-check)が読む。
- * 同梱の盤面は、切り替えまで今の形(緯度経度で並べたマス)のまま動く。
+ * 格子の盤面のデータ: 盤面の生成スクリプトが、地域のフォルダ(scripts/board-gen/regions/*)に書き出すもの。
+ * 盤面全体(europe)のものが同梱の盤面(bundled.ts)になり、地域ごとのものは開発用の画面と検査スクリプト(scripts/board-check)が読む。
  */
 export type WorkingBoardData = {
   startStationId: string;
@@ -19,7 +18,7 @@ export type WorkingBoardData = {
   links: Link[];
 };
 
-/** 駅: 置く格子点と、実際の位置(緯度経度)を持つ。物件は物件データの表(grid-properties.ts)から、解説・クイズは同梱の駅にあればそれを使う。 */
+/** 駅: 置く格子点と、実際の位置(緯度経度)を持つ。物件は物件データの表(grid-properties.ts)から、解説・クイズは station-info.ts にあればそれを使う。 */
 export type WorkingStation = GridPoint &
   Pick<StationSquare, 'id' | 'lat' | 'lon' | 'nameKana' | 'nameEn' | 'country' | 'port' | 'cardShop' | 'island'>;
 
@@ -27,12 +26,11 @@ export type WorkingStation = GridPoint &
 export type WorkingPlainSquare = GridPoint & Pick<PlainSquare, 'id' | 'kind' | 'crossing'>;
 
 /**
- * 作業用の盤面を、ゲームの盤面にする。カード・金額・コボルトは同梱の盤面と同じものを使う。
- * ランダムイベントは、通れない駅間を切り替えのときに付け直すまで持たない。
+ * 格子の盤面のデータを、ゲームの盤面にする。カード・金額・コボルトは同梱のものを使い、ランダムイベントは events を持つ。
  * 読み込む時点で整合性を検証し、問題があれば例外を投げる(格子の検証は、海岸線のデータが要るので検査スクリプトで行う)。
  */
-export function loadWorkingBoard(data: WorkingBoardData): Board {
-  const board = buildWorkingBoard(data);
+export function loadWorkingBoard(data: WorkingBoardData, events: RandomEventDefinition[] = []): Board {
+  const board = { ...buildWorkingBoard(data), events };
   throwIfAny(validateBoard(board));
   return board;
 }
@@ -56,10 +54,10 @@ export function loadRegionalWorkingBoard(data: WorkingBoardData): { board: Board
 function throwIfAny(problems: BoardProblem[]): void {
   if (problems.length === 0) return;
   const list = problems.map((p) => `${p.code}: ${p.subject}`).join(', ');
-  throw new Error(`作業用の盤面データに問題があります: ${list}`);
+  throw new Error(`盤面データに問題があります: ${list}`);
 }
 
-/** 作業用の盤面を、整合性を検証せずにゲームの盤面の形にする。 */
+/** 格子の盤面のデータを、整合性を検証せずに、ランダムイベントのないゲームの盤面の形にする。 */
 function buildWorkingBoard(data: WorkingBoardData): Board {
   const stations: Square[] = data.stations.map(({ col, row, ...station }) => ({
     ...station,

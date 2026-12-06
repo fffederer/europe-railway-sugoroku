@@ -8,11 +8,10 @@ import { latLonOfGridPoint, validateGridBoard, type GridPoint } from '../board/g
 import { landTestOf, type LandAtlas } from '../board/land';
 import type { Board } from '../board/types';
 import { loadRegionalWorkingBoard, loadWorkingBoard, type WorkingBoardData } from '../board/working';
-import { isGridBoard } from './board-layout';
 import { createBoardMap } from './map';
 
 /**
- * 作業用の盤面を、ゲームを始めずに見る開発用の画面(npm run dev で board-dev.html を開く)。
+ * 格子の盤面(作業用の地域の盤面と同梱の盤面)を、ゲームを始めずに見る開発用の画面(npm run dev で board-dev.html を開く)。
  * 地図には駅名・マスの種類(色と記号)・格子の線と番号を描き、右の欄に 02 の検証と設計ルールの数値を並べる。
  * 盤面は、生成スクリプトが地域のフォルダに書き出した board.json と、約1,000マスの負荷の確認用の盤面と、同梱の盤面から選ぶ。
  */
@@ -44,7 +43,7 @@ const sources: Source[] = [
     };
   }),
   { label: '負荷の確認: 約1,000マスの仮の盤面(海の上にも置く)', load: async () => withoutProblems(loadWorkingBoard(stressBoard())) },
-  { label: '同梱の盤面(切り替え前の、今の形)', load: async () => withoutProblems(loadBundledBoard()) },
+  { label: '同梱の盤面(ヨーロッパ全体と、ランダムイベント)', load: async () => withoutProblems(loadBundledBoard()) },
 ];
 
 const root = document.getElementById('board-dev')!;
@@ -145,21 +144,15 @@ async function renderReport(board: Board, drawnIn: number, regionalProblems: str
   );
   report.append(summary);
 
-  const gridded = isGridBoard(board.squares);
   const validation = section('格子の検証(02)');
-  if (gridded) {
-    validation.append('計算中…');
-    report.append(validation);
-    const isLand = await loadLandTest();
-    await nextFrame();
-    // 計算を待つ間に別の盤面に切り替えたら、前の盤面の結果は出さない。
-    if (current?.board !== board) return;
-    const problems = [...regionalProblems, ...validateGridBoard(board, isLand).map((p) => `${p.code}: ${p.subject}`)];
-    validation.replaceChildren(validation.firstChild!, problems.length === 0 ? '問題なし' : list(problems));
-  } else {
-    validation.append('同梱の盤面は格子点を持たないので、格子の検証をしない。');
-    report.append(validation);
-  }
+  validation.append('計算中…');
+  report.append(validation);
+  const isLand = await loadLandTest();
+  await nextFrame();
+  // 計算を待つ間に別の盤面に切り替えたら、前の盤面の結果は出さない。
+  if (current?.board !== board) return;
+  const problems = [...regionalProblems, ...validateGridBoard(board, isLand).map((p) => `${p.code}: ${p.subject}`)];
+  validation.replaceChildren(validation.firstChild!, problems.length === 0 ? '問題なし' : list(problems));
 
   const design = section('設計ルールの数値(02 の検査)');
   design.append('計算中…');

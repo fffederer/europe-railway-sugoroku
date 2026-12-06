@@ -22,17 +22,18 @@ import {
   type Size,
 } from './camera';
 import { enlargedIsland, islandOf, landPolygonsOf } from './island';
+import { placeNaturalLabel, type Rect } from './natural-labels';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /**
- * 同梱の盤面の表示の大きさ(viewBox)。地図の欄の大きさによらず、この範囲を欄に収める(今までの表示のまま)。
- * 格子の盤面では、表示の大きさを地図の欄の大きさ(px)に合わせ、初めの倍率で1格子を GRID_PX(px)で見せる。
+ * 地図の欄の大きさが分かるまでの、表示の大きさ(viewBox)。
+ * 表示の大きさは地図の欄の大きさ(px)に合わせ、初めの倍率で1格子を GRID_PX(px)で見せる。
  * そのため縦長の画面では、同じ倍率で見える範囲が狭くなるだけになる。
  */
-const BUNDLED_VIEW: Size = { width: 1000, height: 760 };
+const INITIAL_VIEW: Size = { width: 1000, height: 760 };
 /** 盤面の外側に描いておく地図の幅。 */
 const SURROUNDINGS = 1200;
-/** この倍率より縮小すると、全体図に切り替わる。格子の盤面では1格子が 48px より小さく、駅名が読めなくなるころ。 */
+/** この倍率より縮小すると、全体図に切り替わる。1格子が 48px より小さく、駅名が読めなくなるころ。 */
 export const OVERVIEW_ZOOM = 0.4;
 /** 全体図で、地図を動かし終えてから点の大きさを倍率に合わせ直すまでの時間(ミリ秒)。 */
 const MARKS_RESIZE_DELAY = 150;
@@ -52,7 +53,7 @@ export type OverviewMarks = {
 
 /** 地図の描き方の指定。ゲームの画面では指定しない。 */
 export type BoardMapOptions = {
-  /** 開発用の画面: 格子の線と番号を描く(格子の盤面だけ)。 */
+  /** 開発用の画面: 格子の線と番号を描く。 */
   showGrid?: boolean;
 };
 
@@ -82,7 +83,7 @@ export function svgElement<K extends keyof SVGElementTagNameMap>(
 }
 
 /**
- * 盤面を、緯度経度を投影した地図として描く。
+ * 格子の盤面を、実地図の上に描く。マスは格子点に置き、実地図は格子と同じ投影で変形せずに描く。
  * 海岸線と国境(Natural Earth)は読み込みが終わりしだい背景に加わる。
  */
 export function createBoardMap(board: Board, options: BoardMapOptions = {}): BoardMap {
@@ -90,20 +91,20 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
   const { pointOf } = layout;
   const mapSize: Size = { width: layout.width, height: layout.height };
   // 地図は番の社長を中心に動き、全体図では盤面の全体を縮小して見せるので、盤面の外側も広めに描いておく。
-  const around = layout.grid ? Math.max(SURROUNDINGS, Math.round(Math.max(layout.width, layout.height) / 4)) : SURROUNDINGS;
+  const around = Math.max(SURROUNDINGS, Math.round(Math.max(layout.width, layout.height) / 4));
   const projection = layout.projection.clipExtent([
     [-around, -around],
     [layout.width + around, layout.height + around],
   ]);
 
   const svg = svgElement('svg', {
-    viewBox: `0 0 ${BUNDLED_VIEW.width} ${BUNDLED_VIEW.height}`,
-    class: layout.grid ? 'board-map board-map-grid' : 'board-map',
+    viewBox: `0 0 ${INITIAL_VIEW.width} ${INITIAL_VIEW.height}`,
+    class: 'board-map',
     role: 'img',
     'aria-label': 'ヨーロッパの地図と盤面',
   });
-  // 表示の大きさ(viewBox)。格子の盤面では、地図の欄の大きさに合わせる。
-  let view: Size = BUNDLED_VIEW;
+  // 表示の大きさ(viewBox)。地図の欄の大きさに合わせる。
+  let view: Size = INITIAL_VIEW;
   // 海は動かさず、表示の全体を覆う。
   const sea = svgElement('rect', { class: 'sea' });
   const coverView = (): void => {
@@ -174,16 +175,14 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
     pan: (drag) => show(panned(shown, drag, bounds)),
     zoom: (at, factor) => show(zoomedAt(shown, at, factor, bounds, zoomLimits())),
   });
-  if (layout.grid) {
-    fitViewToElement(svg, (size) => {
-      view = size;
-      svg.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`);
-      coverView();
-      show(shown);
-    });
-  }
+  fitViewToElement(svg, (size) => {
+    view = size;
+    svg.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`);
+    coverView();
+    show(shown);
+  });
   show(shown);
-  if (options.showGrid && layout.grid) drawGridLines(gridLines, board, layout.pointOfGridPoint);
+  if (options.showGrid) drawGridLines(gridLines, board, layout.pointOfGridPoint);
 
   for (const link of board.links) {
     const a = pointOf(link.a);
@@ -238,9 +237,9 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
     if (label) naturalLabels.append(label);
   }
 
-  const islands = layout.grid
-    ? board.squares.flatMap((s) => (s.kind === 'station' && s.island ? [{ station: s, at: pointOf(s.id) }] : []))
-    : [];
+  const islands = board.squares.flatMap((s) =>
+    s.kind === 'station' && s.island ? [{ station: s, at: pointOf(s.id) }] : [],
+  );
   void drawGeography(geography, projection, islands);
 
   const markOverview = ({ destination, presidents }: OverviewMarks): void => {
@@ -277,7 +276,7 @@ function fitViewToElement(svg: SVGSVGElement, resized: (size: Size) => void): vo
 }
 
 /** 開発用の画面: マスのある範囲(と1格子の余白)に、格子の線と、線ごとの列・行の番号を描く。 */
-function drawGridLines(layer: SVGGElement, board: Board, pointOfGridPoint: (p: GridPoint) => Point | null): void {
+function drawGridLines(layer: SVGGElement, board: Board, pointOfGridPoint: (p: GridPoint) => Point): void {
   const cols = board.squares.map((s) => s.gridPoint!.col);
   const rows = board.squares.map((s) => s.gridPoint!.row);
   const minCol = Math.min(...cols) - 1;
@@ -286,16 +285,15 @@ function drawGridLines(layer: SVGGElement, board: Board, pointOfGridPoint: (p: G
   const maxRow = Math.max(...rows) + 1;
   const topLeft = pointOfGridPoint({ col: minCol, row: minRow });
   const bottomRight = pointOfGridPoint({ col: maxCol, row: maxRow });
-  if (!topLeft || !bottomRight) return;
   for (let col = minCol; col <= maxCol; col++) {
-    const x = pointOfGridPoint({ col, row: minRow })!.x;
+    const x = pointOfGridPoint({ col, row: minRow }).x;
     layer.append(svgElement('line', { class: 'grid-line', x1: x, y1: topLeft.y, x2: x, y2: bottomRight.y }));
     const label = svgElement('text', { class: 'grid-number', x, y: topLeft.y - 6 });
     label.textContent = String(col);
     layer.append(label);
   }
   for (let row = minRow; row <= maxRow; row++) {
-    const y = pointOfGridPoint({ col: minCol, row })!.y;
+    const y = pointOfGridPoint({ col: minCol, row }).y;
     layer.append(svgElement('line', { class: 'grid-line', x1: topLeft.x, y1: y, x2: bottomRight.x, y2: y }));
     const label = svgElement('text', { class: 'grid-number', x: topLeft.x - 10, y: y + 4 });
     label.textContent = String(row);
@@ -514,21 +512,8 @@ function naturalFeatureShapes(
   return [svgElement('path', { class: 'natural-line natural-mountains', d })];
 }
 
-/** 名称を置く位置をずらす候補(名称の中心から、地図の上の長さ)。近い順に試す。 */
-const LABEL_SHIFTS: Point[] = [
-  { x: 0, y: 0 },
-  ...[34, 68, 110].flatMap((r) =>
-    Array.from({ length: 8 }, (_, i) => ({
-      x: Math.round(r * 1.4 * Math.cos((i * Math.PI) / 4)),
-      y: Math.round(r * Math.sin((i * Math.PI) / 4)),
-    })),
-  ),
-];
-
 /**
- * 自然地理の名称(カタカナと英語名の2行)。
- * 決めた位置の近くで、線路・マス・駅名(placed)に重ならない位置を選び、置いた範囲を placed に加える。
- * どこも重なるなら、いちばん重なりの少ない位置にする。
+ * 自然地理の名称(カタカナと英語名の2行)。線路・マス・駅名(placed)に重なりにくい位置に置き、置いた範囲を placed に加える。
  */
 function naturalFeatureLabel(
   feature: NaturalFeature,
@@ -537,56 +522,13 @@ function naturalFeatureLabel(
   squares: Point[],
   placed: Rect[],
 ): SVGTextElement | null {
-  const base = project(feature.label);
-  if (!base) return null;
-  const big = feature.kind === 'sea';
-  const width = Math.max(feature.nameKana.length * (big ? 18 : 15), feature.nameEn.length * 6.5) + 8;
-  const height = big ? 38 : 34;
-  const rectAt = (at: Point): Rect => ({ left: at.x - width / 2, top: at.y - (big ? 18 : 15), width, height });
-  const inside = (r: Rect, p: Point, margin: number): boolean =>
-    p.x > r.left - margin &&
-    p.x < r.left + r.width + margin &&
-    p.y > r.top - margin &&
-    p.y < r.top + r.height + margin;
-  const cost = (r: Rect): number => {
-    let total = 0;
-    for (const [a, b] of rails) {
-      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 6));
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        if (inside(r, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, 3)) {
-          total += 3;
-          break;
-        }
-      }
-    }
-    total += squares.filter((p) => inside(r, p, 8)).length * 3;
-    total +=
-      placed.filter(
-        (o) =>
-          o.left < r.left + r.width &&
-          r.left < o.left + o.width &&
-          o.top < r.top + r.height &&
-          r.top < o.top + o.height,
-      ).length * 10;
-    return total;
-  };
-  let best = base;
-  let bestCost = Infinity;
-  for (const shift of LABEL_SHIFTS) {
-    const at = { x: base.x + shift.x, y: base.y + shift.y };
-    // 重なりが同じなら、もとの位置に近いほうを選ぶ。
-    const c = cost(rectAt(at)) + Math.hypot(shift.x, shift.y) / 200;
-    if (c < bestCost) {
-      bestCost = c;
-      best = at;
-    }
-  }
-  placed.push(rectAt(best));
-  const label = svgElement('text', { class: `natural-label natural-label-${feature.kind}`, x: best.x, y: best.y });
-  const kana = svgElement('tspan', { x: best.x });
+  const placement = placeNaturalLabel(feature, project, rails, squares, placed);
+  if (!placement) return null;
+  const { x, y } = placement.at;
+  const label = svgElement('text', { class: `natural-label natural-label-${feature.kind}`, x, y });
+  const kana = svgElement('tspan', { x });
   kana.textContent = feature.nameKana;
-  const english = svgElement('tspan', { class: 'natural-label-en', x: best.x, dy: '1.15em' });
+  const english = svgElement('tspan', { class: 'natural-label-en', x, dy: '1.15em' });
   english.textContent = feature.nameEn;
   label.append(kana, english);
   return label;
@@ -598,8 +540,6 @@ const SIGNS: Partial<Record<Square['kind'], string>> = {
   minus: 'm-4,0h8',
 };
 
-/** 地図上の長方形の範囲。 */
-type Rect = { left: number; top: number; width: number; height: number };
 
 /** 先に置いた駅名に重なることは、ほかのマスに1つ重なることより、この数だけ悪いとみなす。 */
 const LABEL_OVERLAP_PENALTY = 10;

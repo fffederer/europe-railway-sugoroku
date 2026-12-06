@@ -17,18 +17,16 @@ import {
 /** 保存枠の数。枠の番号は 0 始まり。 */
 export const SLOT_COUNT = 3;
 
-/** 保存データの形式の版番号。保存する形(ゲーム状態の持ち方を含む)を変えたら上げる。 */
-export const SAVE_FORMAT_VERSION = 4;
+/**
+ * 保存データの形式の版番号。保存する形(ゲーム状態の持ち方を含む)を変えたら上げる。
+ * 5 は、同梱の盤面を格子の盤面に切り替えた版。
+ */
+export const SAVE_FORMAT_VERSION = 5;
 
 /**
- * 読み込める古い版と、いまの形に直す方法。
- * 2: ランダムイベントの前の版。通れない区間(closedSections)を持たないので、どの区間も通れるものとして読む。
- * 3: 連続到着ボーナスの前の版。連続到着の記録(arrivalStreak)を持たないので、だれも連続して到着していないものとして読む。
+ * 格子の盤面に切り替える前の、古い盤面で保存した版(2〜4)。マスも駅も今の盤面と合わないので再開できず、読み込むときに捨てる。
  */
-const MIGRATIONS: Record<number, (state: unknown) => unknown> = {
-  2: (state) => (isRecord(state) ? { closedSections: [], arrivalStreak: null, ...state } : state),
-  3: (state) => (isRecord(state) ? { arrivalStreak: null, ...state } : state),
-};
+const OLD_BOARD_VERSIONS: ReadonlySet<number> = new Set([2, 3, 4]);
 
 /** 保存領域。ブラウザの localStorage を渡す。 */
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -43,11 +41,13 @@ export type SaveProblem = 'corrupted' | 'unsupportedVersion';
  * 保存枠の中身。
  * empty は、何も保存していない枠。saved は、読み込めるゲーム。savedAt は保存した時刻(Date.now() の値)。
  * broken は、保存データが読めない枠。ほかの枠には影響しない。
+ * discarded は、古い盤面で保存したデータがあったので、読み込むときに捨てた枠(空の枠と同じく使える)。
  */
 export type SlotContent =
   | { kind: 'empty' }
   | { kind: 'saved'; state: GameState; savedAt: number }
-  | { kind: 'broken'; problem: SaveProblem };
+  | { kind: 'broken'; problem: SaveProblem }
+  | { kind: 'discarded' };
 
 const keyOf = (slot: number): string => `europe-railway-sugoroku/save/${slot}`;
 
@@ -82,6 +82,7 @@ export function clearSlot(storage: SaveStorage, slot: number): void {
 /**
  * すべての保存枠の中身を、枠の番号の順に返す。
  * 保存データは、盤面 board の上のゲームとして確かめる。保存領域が使えないときは、どの枠も空として返す。
+ * 古い盤面で保存したデータは、保存領域から消して discarded として返す。
  */
 export function loadSlots(storage: SaveStorage, board: Board): SlotContent[] {
   return Array.from({ length: SLOT_COUNT }, (_, slot) => loadSlot(storage, board, slot));
@@ -102,10 +103,13 @@ function loadSlot(storage: SaveStorage, board: Board, slot: number): SlotContent
     return { kind: 'broken', problem: 'corrupted' };
   }
   if (!isRecord(data) || !isNonNegativeInteger(data.version)) return { kind: 'broken', problem: 'corrupted' };
-  const migrate = data.version === SAVE_FORMAT_VERSION ? (s: unknown) => s : MIGRATIONS[data.version];
-  if (!migrate) return { kind: 'broken', problem: 'unsupportedVersion' };
+  if (OLD_BOARD_VERSIONS.has(data.version)) {
+    clearSlot(storage, slot);
+    return { kind: 'discarded' };
+  }
+  if (data.version !== SAVE_FORMAT_VERSION) return { kind: 'broken', problem: 'unsupportedVersion' };
   const { savedAt } = data;
-  const state = relocatePresidents(board, migrate(data.state));
+  const state = relocatePresidents(board, data.state);
   if (typeof savedAt !== 'number' || !Number.isFinite(savedAt) || !isGameState(board, state)) {
     return { kind: 'broken', problem: 'corrupted' };
   }
@@ -113,16 +117,18 @@ function loadSlot(storage: SaveStorage, board: Board, slot: number): SlotContent
 }
 
 /**
- * 盤面の路線を引き直して、保存したときに社長がいたマスがいまの盤面にないときは、そのマスがあった区間の駅へ移す。
- * 駅以外のマスの ID は「区間の始めの駅-終わりの駅-番号」なので、始めの駅へ移す。駅でなければ、そのままにする(読めないデータになる)。
+ * 盤面の路線を引き直して、保存したときに社長がいたマスがいまの盤面にないときは、そのマスがあった駅間の駅へ移す。
+ * 格子の盤面の駅以外のマスの ID は「駅.駅.番号」(分岐した線では、さらに「.駅.番号」が続く)なので、始めの駅へ移す。
+ * 始めが駅でなければ、そのままにする(読めないデータになる)。
  */
 function relocatePresidents(board: Board, state: unknown): unknown {
   if (!isRecord(state) || !Array.isArray(state.presidents)) return state;
   const ids = new Set(board.squares.map((square) => square.id));
-  const stations = board.squares.filter((square) => square.kind === 'station').map((square) => square.id);
+  const stations = new Set(board.squares.filter((square) => square.kind === 'station').map((square) => square.id));
   const relocate = (position: unknown): unknown => {
     if (typeof position !== 'string' || ids.has(position)) return position;
-    return stations.find((station) => position.startsWith(`${station}-`)) ?? position;
+    const first = position.split('.')[0]!;
+    return stations.has(first) ? first : position;
   };
   return {
     ...state,

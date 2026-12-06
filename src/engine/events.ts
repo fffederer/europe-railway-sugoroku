@@ -124,7 +124,8 @@ function blockedStepsOf(board: Board, closed: readonly Section[]): Set<string> {
   for (const section of closed) {
     const squares = sectionSquares(board, section);
     if (!squares) continue;
-    // 駅から区間に入る1歩だけを止める。区間の途中にいる社長は、どちら向きにも進める。
+    // 駅から駅間に入る1歩だけを止める。駅間の途中にいる社長は、どちら向きにも進める。
+    // 駅間の途中に分岐点があり、駅から分岐点までをほかの駅間と通るなら、その駅からはほかの駅間にも入れない。
     blocked.add(`${section.from}>${squares[0] ?? section.to}`);
     blocked.add(`${section.to}>${squares.at(-1) ?? section.from}`);
   }

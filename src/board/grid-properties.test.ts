@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GRID_PROPERTY_ROWS, gridPropertiesOf, stationPropertiesOf } from './grid-properties';
-import { bundledPropertiesOf } from './properties';
 import { propertyRuleProblems } from './property-rules';
 import { parsePropertyTable, propertiesByStation, PROPERTY_TABLE_HEADER } from './property-table';
 import { FAMES, PROPERTY_TAGS } from './types';
@@ -51,8 +50,7 @@ describe('格子の盤面の駅の物件', () => {
     ]);
   });
 
-  it('表にまだない駅は、地域の物件を作り直すまで、旧盤面の物件を持つ', () => {
-    expect(stationPropertiesOf(table, 'london')).toEqual(bundledPropertiesOf('london'));
-    expect(stationPropertiesOf(table, 'nowhere')).toEqual([]);
+  it('表にない駅は、物件を持たない', () => {
+    expect(stationPropertiesOf(table, 'london')).toEqual([]);
   });
 });

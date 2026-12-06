@@ -10,8 +10,6 @@ function regionStations(region: string): WorkingStation[] {
   return JSON.parse(readFileSync(url, 'utf-8')) as WorkingStation[];
 }
 
-const bundledIds = new Set(loadBundledBoard().squares.map((s) => s.id));
-
 describe.each(['fr-benelux-british-isles', 'germany-alps-central', 'iberia-italy-greece', 'nordic-baltic', 'east-balkans-russia', 'europe'])('作業用の盤面の駅の解説: %s', (region) => {
   const stations = regionStations(region);
 
@@ -24,10 +22,14 @@ describe.each(['fr-benelux-british-isles', 'germany-alps-central', 'iberia-italy
       expect(info!.history, station.id).not.toBe('');
     }
   });
+});
 
-  it('同梱の盤面にない新しい駅は、クイズの作り直しまで出題しない(クイズを持たない)', () => {
-    const added = stations.filter((s) => !bundledIds.has(s.id));
-    expect(added.length).toBeGreaterThan(0);
-    for (const station of added) expect(bundledInfoOf(station.id).quizzes, station.id).toBeUndefined();
+describe('同梱の盤面のクイズ', () => {
+  const stations = loadBundledBoard().squares.filter((s) => s.kind === 'station');
+
+  it('クイズは、格子の盤面に切り替える前からある104駅にだけ、3問ずつ残っている(新しい駅はクイズの作り直しまで出題しない)', () => {
+    const withQuizzes = stations.filter((s) => s.quizzes !== undefined);
+    expect(withQuizzes.length).toBe(104);
+    for (const station of withQuizzes) expect(station.quizzes, station.id).toHaveLength(3);
   });
 });

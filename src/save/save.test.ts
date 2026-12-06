@@ -54,7 +54,7 @@ describe('保存枠', () => {
 });
 
 describe('盤面の路線を引き直したあとの読み込み', () => {
-  it('いまの盤面にないマスにいた社長は、そのマスがあった区間の始めの駅へ移して読み込む', () => {
+  it('いまの盤面にないマスにいた社長は、そのマスがあった駅間の始めの駅へ移して読み込む', () => {
     const bundled = loadBundledBoard();
     const storage = memoryStorage();
     const state = startGame(
@@ -63,11 +63,11 @@ describe('盤面の路線を引き直したあとの読み込み', () => {
       mulberry32,
       1,
     );
-    const old = { ...state, presidents: state.presidents.map((p) => ({ ...p, position: 'vienna-bratislava-1' })) };
+    const old = { ...state, presidents: state.presidents.map((p) => ({ ...p, position: 'linz.vienna.9' })) };
     saveGame(storage, 0, old, 1);
     const [slot] = loadSlots(storage, bundled);
     expect(slot?.kind).toBe('saved');
-    if (slot?.kind === 'saved') expect(slot.state.presidents[0]!.position).toBe('vienna');
+    if (slot?.kind === 'saved') expect(slot.state.presidents[0]!.position).toBe('linz');
   });
 });
 
@@ -165,24 +165,23 @@ describe('保存データの形式', () => {
     expect(slots[1]).toEqual({ kind: 'broken', problem: 'unsupportedVersion' });
   });
 
-  it('ランダムイベントの前の版2で保存されたデータは、どの区間も通れるものとして読み込める', () => {
-    const { slots, state } = loadAfter((text) => {
-      const data = JSON.parse(text);
-      delete data.state.closedSections;
-      delete data.state.arrivalStreak;
-      return JSON.stringify({ ...data, version: 2 });
-    });
-    expect(slots[1]).toEqual({ kind: 'saved', state: { ...state, closedSections: [], arrivalStreak: null }, savedAt: 1 });
-  });
-
-  it('連続到着ボーナスの前の版3で保存されたデータは、だれも連続して到着していないものとして読み込める', () => {
-    const { slots, state } = loadAfter((text) => {
-      const data = JSON.parse(text);
-      delete data.state.arrivalStreak;
-      return JSON.stringify({ ...data, version: 3 });
-    });
-    expect(slots[1]).toEqual({ kind: 'saved', state: { ...state, arrivalStreak: null }, savedAt: 1 });
-  });
+  it.each([2, 3, 4])(
+    '格子の盤面に切り替える前の古い盤面の版%iで保存されたデータは、盤面が新しくなったため再開できない枠として示し、捨てる',
+    (version) => {
+      const storage = memoryStorage();
+      const state = newGame();
+      for (let slot = 0; slot < SLOT_COUNT; slot++) saveGame(storage, slot, state, slot);
+      storage.items.set(`${KEY}1`, JSON.stringify({ ...JSON.parse(storage.items.get(`${KEY}1`)!), version }));
+      expect(loadSlots(storage, board)).toEqual([
+        { kind: 'saved', state, savedAt: 0 },
+        { kind: 'discarded' },
+        { kind: 'saved', state, savedAt: 2 },
+      ]);
+      // 捨てたので、次に開いたときは空の枠になる。
+      expect(storage.items.has(`${KEY}1`)).toBe(false);
+      expect(loadSlots(storage, board)[1]).toEqual({ kind: 'empty' });
+    },
+  );
 
   it('連続到着の記録も保存して読み込める', () => {
     const storage = memoryStorage();

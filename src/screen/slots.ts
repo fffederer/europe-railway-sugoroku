@@ -70,7 +70,7 @@ function slotItem(slot: number, content: SlotContent, actions: SlotActions): HTM
         ),
       );
       buttons.replaceChildren(resume, startNew);
-    } else if (content.kind === 'empty') {
+    } else if (content.kind === 'empty' || content.kind === 'discarded') {
       const startNew = button('新しく始める', () => actions.startNew(slot));
       startNew.classList.add('primary');
       buttons.replaceChildren(startNew);
@@ -120,6 +120,13 @@ function slotItem(slot: number, content: SlotContent, actions: SlotActions): HTM
     empty.className = 'slot-empty-note';
     empty.textContent = 'まだ保存していません。';
     summary.append(empty);
+  } else if (content.kind === 'discarded') {
+    // 古い盤面の保存データは、読み込むときに捨ててあるので、この枠は空の枠として使える。
+    const notice = document.createElement('p');
+    notice.className = 'slot-error';
+    notice.setAttribute('role', 'alert');
+    notice.textContent = '盤面が新しくなったため再開できません。保存してあったデータは消しました。';
+    summary.append(notice);
   } else {
     const error = document.createElement('p');
     error.className = 'slot-error';

@@ -20,7 +20,6 @@
    "lat": 43.2965,
    "lon": 5.3698,
    "port": true,
-   "cardShop": true,
    "col": 35,
    "row": 79
   },
@@ -416,7 +415,6 @@
    "country": "BE",
    "lat": 50.8503,
    "lon": 4.3517,
-   "cardShop": true,
    "col": 34,
    "row": 58
   },
@@ -579,6 +577,7 @@
    "country": "LU",
    "lat": 49.6116,
    "lon": 6.1319,
+   "cardShop": true,
    "col": 37,
    "row": 62
   },
@@ -888,7 +887,6 @@
    "lat": 53.3498,
    "lon": -6.2603,
    "port": true,
-   "cardShop": true,
    "col": 17,
    "row": 49
   },
@@ -971,7 +969,6 @@
    "country": "DE",
    "lat": 53.5511,
    "lon": 9.9937,
-   "cardShop": true,
    "col": 44,
    "row": 51
   },
@@ -982,6 +979,7 @@
    "country": "DE",
    "lat": 50.9375,
    "lon": 6.9603,
+   "cardShop": true,
    "col": 39,
    "row": 58
   },
@@ -992,6 +990,7 @@
    "country": "DE",
    "lat": 48.7758,
    "lon": 9.1829,
+   "cardShop": true,
    "col": 43,
    "row": 64
   },
@@ -1012,7 +1011,6 @@
    "country": "DE",
    "lat": 50.1109,
    "lon": 8.6821,
-   "cardShop": true,
    "col": 42,
    "row": 61
   },
@@ -1074,6 +1072,7 @@
    "country": "DE",
    "lat": 50.7374,
    "lon": 7.0982,
+   "cardShop": true,
    "col": 39,
    "row": 59
   },
@@ -1216,6 +1215,7 @@
    "country": "DE",
    "lat": 47.999,
    "lon": 7.8421,
+   "cardShop": true,
    "col": 40,
    "row": 66
   },
@@ -1326,6 +1326,7 @@
    "country": "DE",
    "lat": 52.4227,
    "lon": 10.7865,
+   "cardShop": true,
    "col": 45,
    "row": 54
   },
@@ -1397,6 +1398,7 @@
    "country": "CH",
    "lat": 47.5596,
    "lon": 7.5886,
+   "cardShop": true,
    "col": 40,
    "row": 68
   },
@@ -1699,7 +1701,6 @@
    "country": "PL",
    "lat": 52.2297,
    "lon": 21.0122,
-   "cardShop": true,
    "col": 62,
    "row": 53
   },
@@ -1850,7 +1851,6 @@
    "country": "HU",
    "lat": 47.4979,
    "lon": 19.0402,
-   "cardShop": true,
    "col": 61,
    "row": 67
   },
@@ -2247,7 +2247,6 @@
    "country": "PT",
    "lat": 38.7223,
    "lon": -9.1393,
-   "cardShop": true,
    "col": 2,
    "row": 86
   },
@@ -2348,7 +2347,6 @@
    "country": "IT",
    "lat": 45.4642,
    "lon": 9.19,
-   "cardShop": true,
    "col": 42,
    "row": 73
   },
@@ -2369,6 +2367,7 @@
    "country": "IT",
    "lat": 45.4408,
    "lon": 12.3155,
+   "cardShop": true,
    "col": 48,
    "row": 73
   },
@@ -2389,6 +2388,7 @@
    "country": "IT",
    "lat": 43.7696,
    "lon": 11.2558,
+   "cardShop": true,
    "col": 47,
    "row": 78
   },
@@ -2412,6 +2412,7 @@
    "lat": 40.8518,
    "lon": 14.2681,
    "port": true,
+   "cardShop": true,
    "col": 53,
    "row": 86
   },
@@ -2719,6 +2720,7 @@
    "country": "VA",
    "lat": 41.9029,
    "lon": 12.4534,
+   "cardShop": true,
    "col": 49,
    "row": 83
   },
@@ -2962,7 +2964,6 @@
    "lat": 59.9139,
    "lon": 10.7522,
    "port": true,
-   "cardShop": true,
    "col": 45,
    "row": 34
   },
@@ -2995,6 +2996,7 @@
    "lat": 58.97,
    "lon": 5.7331,
    "port": true,
+   "cardShop": true,
    "col": 38,
    "row": 37
   },
@@ -3077,6 +3079,7 @@
    "country": "SE",
    "lat": 57.7089,
    "lon": 11.9746,
+   "cardShop": true,
    "col": 47,
    "row": 40
   },
@@ -3199,7 +3202,6 @@
    "lat": 60.1699,
    "lon": 24.9384,
    "port": true,
-   "cardShop": true,
    "col": 64,
    "row": 31
   },
@@ -3685,7 +3687,6 @@
    "country": "RO",
    "lat": 44.4268,
    "lon": 26.1025,
-   "cardShop": true,
    "col": 76,
    "row": 73
   },
@@ -3806,7 +3807,6 @@
    "country": "UA",
    "lat": 50.4501,
    "lon": 30.5234,
-   "cardShop": true,
    "col": 79,
    "row": 55
   },

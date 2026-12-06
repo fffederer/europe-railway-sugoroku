@@ -11,7 +11,7 @@ const gridSquare = (id: string, col: number, row: number): Square => ({
   gridPoint: { col, row },
 });
 
-/** 格子点を持たない(同梱の盤面の形の)マス。 */
+/** 格子点を持たないマス。 */
 const plainSquare = (id: string, lat: number, lon: number): Square => ({ id, kind: 'plus', lat, lon });
 
 describe('盤面を地図に描く位置', () => {
@@ -37,7 +37,6 @@ describe('盤面を地図に描く位置', () => {
     expect(layout.width - b.x).toBeCloseTo(a.x);
     expect(layout.height - b.y).toBeCloseTo(a.y);
     expect(layout.width).toBeCloseTo(3 * 120 + 2 * a.x);
-    expect(layout.grid).toBe(true);
   });
 
   it('格子の盤面の海岸線は、マスと同じ投影で描く(格子点の緯度経度が、その格子点の位置に来る)', () => {
@@ -49,20 +48,8 @@ describe('盤面を地図に描く位置', () => {
     expect(y - a.y).toBeCloseTo(3 * 120);
   });
 
-  it('格子点を持たない同梱の盤面は、今までどおり緯度経度を投影して、2800×2400 の地図に収める', () => {
-    const layout = layoutBoard([plainSquare('paris', 48.86, 2.35), plainSquare('moscow', 55.75, 37.62)]);
-    expect(layout.grid).toBe(false);
-    expect(layout.width).toBe(2800);
-    expect(layout.height).toBe(2400);
-    const paris = layout.pointOf('paris');
-    const moscow = layout.pointOf('moscow');
-    expect(paris.x).toBeLessThan(moscow.x);
-    for (const p of [paris, moscow]) {
-      expect(p.x).toBeGreaterThanOrEqual(120 - 1e-6);
-      expect(p.x).toBeLessThanOrEqual(2800 - 120 + 1e-6);
-      expect(p.y).toBeGreaterThanOrEqual(120 - 1e-6);
-      expect(p.y).toBeLessThanOrEqual(2400 - 120 + 1e-6);
-    }
+  it('格子点を持たないマスがあると、例外を投げる(盤面は格子の盤面だけ)', () => {
+    expect(() => layoutBoard([gridSquare('a', 30, 50), plainSquare('paris', 48.86, 2.35)])).toThrow(/paris/);
   });
 
   it('盤面にないマスの位置を聞くと、例外を投げる', () => {
@@ -74,12 +61,8 @@ describe('格子点の地図の上の位置', () => {
   it('格子の盤面では、マスのない格子点の位置も、マスと同じ間隔で決まる', () => {
     const layout = layoutBoard([gridSquare('a', 30, 50), gridSquare('b', 33, 52)]);
     const a = layout.pointOf('a');
-    const p = layout.pointOfGridPoint({ col: 31, row: 49 })!;
+    const p = layout.pointOfGridPoint({ col: 31, row: 49 });
     expect(p.x - a.x).toBeCloseTo(120);
     expect(p.y - a.y).toBeCloseTo(-120);
-  });
-
-  it('同梱の盤面には格子がないので、格子点の位置はない', () => {
-    expect(layoutBoard([plainSquare('paris', 48.86, 2.35)]).pointOfGridPoint({ col: 1, row: 1 })).toBeNull();
   });
 });

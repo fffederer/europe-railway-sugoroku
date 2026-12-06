@@ -43,8 +43,9 @@ describe('作業用の盤面の読み込み', () => {
     expect(paris?.kind === 'station' && paris.properties).toEqual(gridPropertiesOf('paris'));
     expect(board.cards).toBe(bundled.cards);
     expect(board.squareAmounts).toEqual(bundled.squareAmounts);
-    // ランダムイベントの通れない駅間は、切り替えのときに新しい盤面に合わせて付け直す。
+    // ランダムイベントは、渡したときだけ持つ(同梱の盤面は bundled.ts で渡す)。
     expect(board.events ?? []).toEqual([]);
+    expect(bundled.events?.length).toBeGreaterThan(0);
   });
 
   it('盤面データの整合性に問題があれば、例外を投げる', () => {
