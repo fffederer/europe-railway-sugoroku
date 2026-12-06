@@ -62,6 +62,7 @@
 照合ではなく、利用者が確かめる一覧:
 
 - [物件の作り直し 09: 企業・歴史のある名所の価格の換算表](data-review/property-rework-09-price-scale.md)
+- [物件の作り直し 08: 物件の全体の集計と調整(8件にする駅の案・カード売り場の候補)](data-review/property-rework-08-totals.md)
 - [物件の作り直し 03: 8件に決めきれない駅の候補](data-review/property-rework-03-candidates.md)
 - [物件の作り直し 04: 8件に決めきれない駅の候補(ミュンヘン)](data-review/property-rework-04-candidates.md)
 - [物件の作り直し 05: 8件に決めきれない駅の候補(バルセロナ・ミラノ・ローマ)](data-review/property-rework-05-candidates.md)

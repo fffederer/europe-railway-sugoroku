@@ -58,3 +58,53 @@ export function summarizeProperties(rows: readonly PropertyRow[]): PropertySumma
     stationTotals: [...totals].map(([station, total]) => ({ station, total })).sort((a, b) => b.total - a.total),
   };
 }
+
+/** 地域ごとに集計する。regions は地域名から駅の一覧。どの地域にもない駅の行は数えない。 */
+export function summarizeByRegion(
+  rows: readonly PropertyRow[],
+  regions: Readonly<Record<string, readonly SquareId[]>>,
+): Record<string, PropertySummary> {
+  return Object.fromEntries(
+    Object.entries(regions).map(([region, stations]) => {
+      const ids = new Set(stations);
+      return [region, summarizeProperties(rows.filter((r) => ids.has(r.station)))];
+    }),
+  );
+}
+
+/** 根拠のある行(換算表で価格を出す行)を、名所(来訪者数)と企業(売上高)に分けて、価格の高い順に並べたもの。 */
+export type BasisRanking = { sites: PropertyRow[]; companies: PropertyRow[] };
+
+export function basisRanking(rows: readonly PropertyRow[]): BasisRanking {
+  const byPrice = (a: PropertyRow, b: PropertyRow): number => b.price - a.price;
+  return {
+    sites: rows.filter((r) => r.basis && r.basis.kind !== 'revenue').sort(byPrice),
+    companies: rows.filter((r) => r.basis?.kind === 'revenue').sort(byPrice),
+  };
+}
+
+/**
+ * 知名度と価格の逆転: 名所・企業それぞれの物差しの中で、
+ * 1つ下の知名度の行の価格の中央値より安い行(cheap)と、1つ上の知名度の行の価格の中央値より高い行(dear)。
+ * median は比べた中央値(円)。地域をまたいだ価格の釣り合いを確かめるための手がかりで、逆転がそのまま誤りとは限らない
+ * (価格は知名度ではなく根拠の値で決めるため)。
+ */
+export type FameInversion = { row: PropertyRow; kind: 'cheap' | 'dear'; median: number };
+
+export function fameInversions(rows: readonly PropertyRow[]): FameInversion[] {
+  const ranking = basisRanking(rows);
+  return [ranking.sites, ranking.companies].flatMap((group) => {
+    const medians = new Map<number, number>();
+    for (const fame of new Set(group.map((r) => r.fame))) {
+      const prices = group.filter((r) => r.fame === fame).map((r) => r.price).sort((a, b) => a - b);
+      medians.set(fame, prices[Math.floor(prices.length / 2)]!);
+    }
+    return group.flatMap((row): FameInversion[] => {
+      const below = medians.get(row.fame - 1);
+      const above = medians.get(row.fame + 1);
+      if (below !== undefined && row.price < below) return [{ row, kind: 'cheap', median: below }];
+      if (above !== undefined && row.price > above) return [{ row, kind: 'dear', median: above }];
+      return [];
+    });
+  });
+}

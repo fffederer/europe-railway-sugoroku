@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { loadBundledBoard } from '../board/bundled';
+import { loadWorkingBoard, type WorkingBoardData } from '../board/working';
 import { monthly, noMischief } from '../board/testing';
 import type { Board, CardDefinition, CardEffect, Property } from '../board/types';
 import type { HeldCard } from '../engine/cards';
@@ -686,22 +688,31 @@ describe('CPU の強さ', () => {
   });
 });
 
+/** CPU だけのゲームを最後まで進める。不正なコマンドが出ないことを確かめ、終わりの状態・始まった月の数・出したコマンドの種類を返す。 */
+function playCpuGame(board: Board, start: GameState): { state: GameState; months: number; seen: Set<Command['type']> } {
+  const seen = new Set<Command['type']>();
+  let state = start;
+  let months = 0;
+  for (let count = 0; !isOver(state); count++) {
+    if (count > 200_000) throw new Error('ゲームが終わらない');
+    const command = chooseCommand(board, state);
+    const result = applyCommand(board, state, command, mulberry32);
+    expect(result.events.filter((event) => event.type === 'commandRejected')).toEqual([]);
+    months += result.events.filter((event) => event.type === 'monthStarted').length;
+    seen.add(command.type);
+    state = result.state;
+  }
+  return { state, months, seen };
+}
+
 describe('CPU だけのゲーム', () => {
   const bundled = loadBundledBoard();
 
   it.each([1, 2, 3, 4, 5])('乱数の種 %i で、3年分を最後まで進められ、不正なコマンドを出さない', (seed) => {
-    let state = startGame(bundled, cpuSetup('weak', 'normal', 'strong', 'normal'), mulberry32, seed);
-    const seen = new Set<Command['type']>();
-    let months = 0;
-    for (let count = 0; !isOver(state); count++) {
-      if (count > 200_000) throw new Error('ゲームが終わらない');
-      const command = chooseCommand(bundled, state);
-      const result = applyCommand(bundled, state, command, mulberry32);
-      expect(result.events.filter((event) => event.type === 'commandRejected')).toEqual([]);
-      months += result.events.filter((event) => event.type === 'monthStarted').length;
-      seen.add(command.type);
-      state = result.state;
-    }
+    const { state, months, seen } = playCpuGame(
+      bundled,
+      startGame(bundled, cpuSetup('weak', 'normal', 'strong', 'normal'), mulberry32, seed),
+    );
     expect(months).toBe(3 * 12 - 1);
     // 人間と同じコマンドで、移動と物件の購入までひととおり行っている。
     expect([...seen]).toEqual(
@@ -711,6 +722,17 @@ describe('CPU だけのゲーム', () => {
     expect(seen).toContain('useCard');
     // カード売り場のある駅に止まって、カードを買っている。
     expect(seen).toContain('buyCard');
+    expect(Object.keys(state.owners).length).toBeGreaterThan(0);
+  });
+
+  it('格子の盤面(全体)でも、物件データの表の物件で、3年分を最後まで進められる', () => {
+    const grid = loadWorkingBoard(
+      JSON.parse(
+        readFileSync(new URL('../../scripts/board-gen/regions/europe/board.json', import.meta.url), 'utf8'),
+      ) as WorkingBoardData,
+    );
+    const { state, months } = playCpuGame(grid, startGame(grid, cpuSetup('weak', 'normal', 'strong', 'normal'), mulberry32, 1));
+    expect(months).toBe(3 * 12 - 1);
     expect(Object.keys(state.owners).length).toBeGreaterThan(0);
   });
 
