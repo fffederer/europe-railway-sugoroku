@@ -41,12 +41,15 @@ import {
 import { mulberry32 } from '../engine/random';
 import { planRoutes, routeCommands, type Route, type RoutePlan, type Stop } from '../engine/route';
 import {
+  actionButton,
   assetsOverview,
   createAssetsDialog,
   createBuyingPrompt,
   createBuyingWindow,
   createSellingWindow,
   createSettlementDialog,
+  dialog,
+  element,
 } from './assets';
 import { colorCode } from './colors';
 import { conditionLabels, KOBOLD_ICON } from './condition';
@@ -278,6 +281,24 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     // メッセージ欄を押して次の1枚へ進めるのを待っている間の、次へ進める関数。待っていなければ null。
     let noticeWait: (() => void) | null = null;
     /**
+     * 番が移ったあとも、前の番の文章を出している間は、前の番の社長の番として描く
+     * (地図の中心・社長の印・上部の窓・右の欄の番の社長と月)。
+     * president は前の番の社長、elapsedMonths は前の番の経過月数、until は番の案内の1枚で、
+     * その1枚を出したところで(前の文章が押されたところで)次の社長の番の描き方に替える。
+     */
+    let heldFocus: { president: number; elapsedMonths: number; until: Message } | null = null;
+    /**
+     * 移動ですれ違ってコボルトを移したことと、目的地に着いて最も遠い社長にコボルトが付いたことの文章。
+     * 止まったマスでのこと(クイズ・物件の購入・売り場など)がすべて済んで番が終わるところで出す
+     * (コボルトの悪さがあれば、その前)。
+     */
+    const passedKobold: Message[] = [];
+    /**
+     * 移動を始めるカードを使ってサイコロを転がし終えるまでの間、描くのに使う、カードを使う前の番の段階。
+     * 出目(左下の窓・地図の残り歩数)が、サイコロが止まる前に見えないようにする。隠していなければ null。
+     */
+    let turnBeforeRoll: GameState['turn'] | null = null;
+    /**
      * いまの1枚を出したまま、メッセージ欄が押されたら(auto なら少し待って)、rest の次の1枚に替える。
      * rest を出し終えたら done を呼ぶ。
      */
@@ -287,13 +308,20 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         done();
         return;
       }
+      waitForClick(auto, () => {
+        message = page;
+        if (heldFocus?.until === page) heldFocus = null;
+        showPages(rest, auto, done);
+      });
+    };
+    /** いまの1枚を出したまま、メッセージ欄が押されたら(auto なら少し待って) done を呼ぶ。 */
+    const waitForClick = (auto: boolean, done: () => void): void => {
       let timer: number | null = null;
       const next = (): void => {
         if (noticeWait !== next) return;
         if (timer !== null) window.clearTimeout(timer);
         noticeWait = null;
-        message = page;
-        showPages(rest, auto, done);
+        done();
       };
       noticeWait = next;
       render();
@@ -536,6 +564,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       const reached = result.events.find((event) => event.type === 'destinationReached');
       const bought = result.events.filter((event) => event.type === 'propertyBought');
       const sold = result.events.filter((event) => event.type === 'propertySold');
+      const boughtCards = result.events.filter((event) => event.type === 'cardBought');
       // メッセージは、つながりのある文章ごとに1枚にまとめ、メッセージ欄を押すと1枚ずつ進める。
       const pages: Message[] = [];
       /** 文章を足す。joined なら前の1枚に続け(ownLine なら行を改める)、そうでなければ新しい1枚にする。 */
@@ -583,7 +612,19 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         }
         return undefined;
       };
+      // 同じ移動で目的地に着いたときは、すぐ目的地から最も遠い社長に付くので、移したことは出さない。
+      if (reached) passedKobold.length = 0;
+      const flushPassedKobold = (): void => {
+        for (const text of passedKobold.splice(0)) addPage(text, false);
+      };
       for (const event of result.events) {
+        // 目的地に着いて、最も遠い社長にコボルトが付いたことも、番が終わるところで出す。
+        if (event.type === 'koboldMoved' && (event.cause === 'passed' || event.cause === 'farthest')) {
+          const text = event.cause === 'passed' && reached ? null : describe(event, state, names);
+          if (text) passedKobold.push(text);
+          continue;
+        }
+        if (event.type === 'koboldMischief') flushPassedKobold();
         if (event.type === 'settlementHeld') settlement = event;
         // CPU の番では、解説とクイズを窓で出さず、結果だけをメッセージで出す。
         const byHuman = (president: number): boolean => state.presidents[president]!.cpu === null;
@@ -621,6 +662,22 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
               `${state.presidents[event.president]!.name}社長は 物件${batch.length}件を 合計 ${formatMoney(
                 batch.reduce((sum, b) => sum + b.price, 0),
               )} で${event.type === 'propertyBought' ? '買った' : '売った'}。\n所持金は `,
+              balancePart(event.money),
+            ],
+            false,
+          );
+          continue;
+        }
+        // カードをまとめて買ったときは、カードごとの文章の代わりに、最後の1枚のところで合計を出す。
+        if (event.type === 'cardBought' && boughtCards.length > 1) {
+          if (event !== boughtCards.at(-1)) continue;
+          const cardNames = boughtCards.map((b) => `「${names.card(b.type === 'cardBought' ? b.card : '')}」`);
+          addPage(
+            [
+              `${state.presidents[event.president]!.name}社長は ${cardNames.join('')}の ${boughtCards.length}枚を 合計 ${formatMoney(
+                boughtCards.reduce((sum, b) => sum + (b.type === 'cardBought' ? b.price : 0), 0),
+              )} で買った。
+所持金は `,
               balancePart(event.money),
             ],
             false,
@@ -665,7 +722,14 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           addPage(description, joinsPrevious(event), ownLine);
         }
       }
+      // 番が終わるところで(クイズ・物件の購入・売り場などが済んでから)、コボルトを移したことを出す。
+      if (turnPassed || isOver(state)) flushPassedKobold();
       if (notice.length > 0) pages.push(notice);
+      // 番の案内の前に文章があるときは、その文章が押されるまで、前の番の社長の番として描く。
+      heldFocus =
+        notice.length > 0 && pages.length > 1 && state.currentIndex !== before.currentIndex
+          ? { president: before.currentIndex, elapsedMonths: before.elapsedMonths, until: notice }
+          : null;
       // 毎月の終わり(次の月の初めの番になったところ)と、ゲームが終わったときに、自動保存する。
       const monthEnded = result.events.some(
         (event) => event.type === 'monthStarted' || event.type === 'gameEnded',
@@ -691,6 +755,38 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       // CPU の番から CPU の番へ続くときは、メッセージ欄を押さなくても、少し待って次の1枚へ進める。
       const cpuOnly = currentPresident(before).cpu !== null && cpuTurn();
       const rolled = result.events.find((event) => event.type === 'diceRolled');
+      // 移動を始めるカードを使ったときは、使ったことの文章を押してから、サイコロを転がし(振るカードのとき)、
+      // 止まったらメッセージ欄を閉じて、止まれるマスを選べるようにする。
+      const startedByCard =
+        result.events[0]?.type === 'cardUsed' &&
+        state.turn.phase === 'moving' &&
+        state.currentIndex === before.currentIndex;
+      if (startedByCard && !skipEffects) {
+        busy = true;
+        const finish = (): void => {
+          busy = false;
+          render();
+        };
+        const auto = cpuTurn();
+        turnBeforeRoll = before.turn;
+        waitForClick(auto, () => {
+          const rest = pages.slice(1);
+          if (!rolled) {
+            turnBeforeRoll = null;
+            showPages(rest, auto, finish);
+            return;
+          }
+          // 転がっている間は、使ったことの文章を出したままにし、止まったら出目の文章に替える
+          // (止まれるマスを選べる間は、メッセージ欄は閉じ、右の欄に出る)。
+          const rolledPage = rest.shift();
+          tumbleDice(hud, rolled.faces.length, () => {
+            turnBeforeRoll = null;
+            if (rolledPage) message = rolledPage;
+            showPages(rest, auto, finish);
+          });
+        });
+        return;
+      }
       if (rolled && !skipEffects) {
         busy = true;
         tumbleDice(hud, rolled.faces.length, () =>
@@ -874,10 +970,17 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           ]
         : message;
       const plan: RoutePlan = locked ? { kobold: state.kobold, stops: [] } : currentPlan();
+      // 番が移ったあとも、前の番の文章を出している間は、前の番の社長の番として描く。
+      // カードで転がすサイコロが止まるまでは、カードを使う前の段階として描く。
+      const shown: GameState = heldFocus
+        ? { ...state, currentIndex: heldFocus.president, elapsedMonths: heldFocus.elapsedMonths }
+        : turnBeforeRoll
+          ? { ...state, turn: turnBeforeRoll }
+          : state;
       // 番の社長がいるマスが、いつも地図の中心に来るようにする。
       // 経路を任せている間は、行先を見比べられるよう、手で進めたところを中心にしたまま動かさない。
-      const center = planningSquare();
-      renderOverlay(gameMap, state, board, dispatch, {
+      const center = heldFocus ? currentSquare(shown) : planningSquare();
+      renderOverlay(gameMap, shown, board, dispatch, {
         plan,
         routed: routedFrom !== null,
         center,
@@ -886,12 +989,12 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       });
       centerMap(spotlight ?? center);
       const destination = {
-        name: squareName(state.destination),
-        distance: distanceToDestination(board, state, currentSquare(state)),
+        name: squareName(shown.destination),
+        distance: distanceToDestination(board, shown, currentSquare(shown)),
       };
       renderHud(
         hud,
-        state,
+        shown,
         destination,
         // 止まれるマスを選べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
         // 移動した社長を見せている間は、地図の上の札が知らせるので、出さない。
@@ -906,7 +1009,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       );
       renderPanel(
         panel,
-        state,
+        shown,
         board,
         shownMessage,
         squareName,
@@ -931,7 +1034,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         },
       );
       cpuBar.hidden = !hasCpu || isOver(state);
-      cpuLabel.textContent = cpu ? `🤖 ${currentPresident(state).name}社長(CPU)の番` : '🤖 CPU の番を';
+      cpuLabel.textContent = cpu ? `🤖 ${currentPresident(shown).name}社長(CPU)の番` : '🤖 CPU の番を';
       showFastForward();
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
@@ -1953,9 +2056,8 @@ function renderPanel(
   legend.append(destinationItem, stopItem, koboldItem);
 
   const restart = button('開始画面に戻る', true, () => {
-    const question =
-      'いまのゲームを中断して、開始画面に戻りますか?\n(続きから再開できるのは、最後に自動保存されたところからです)';
-    if (over || window.confirm(question)) quit();
+    if (over) quit();
+    else confirmQuit(quit);
   });
   restart.classList.add('restart');
 
@@ -2058,6 +2160,37 @@ function presidentList(
     list.append(item);
   });
   return list;
+}
+
+/**
+ * 開始画面に戻るかを、ゲームの画面の上の窓で確かめる。戻るを押すと quit を呼び、続けるを押すか窓の外を押すか Esc で閉じる。
+ */
+function confirmQuit(quit: () => void): void {
+  const close = (): void => {
+    document.removeEventListener('keydown', onKey);
+    layer.remove();
+  };
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') close();
+  };
+  const stay = actionButton('ゲームを続ける', 'cancel', close);
+  const leave = actionButton('開始画面に戻る', 'primary', () => {
+    close();
+    quit();
+  });
+  const layer = dialog(
+    '開始画面に戻る',
+    element('h2', '', '開始画面に戻りますか？'),
+    element('p', '', 'いまのゲームを中断して、開始画面に戻ります。'),
+    element('p', '', '続きから再開できるのは、最後に自動保存されたところからです。'),
+    element('div', 'buying-confirm-actions confirm-quit-actions', stay, leave),
+  );
+  layer.addEventListener('click', (event) => {
+    if (event.target === layer) close();
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.append(layer);
+  stay.focus();
 }
 
 /** ゲーム終了画面。総資産による最終順位と、各社長の所持金・所有物件・総資産、クイズの正答率と訪れた駅の数を出す。 */

@@ -3,7 +3,6 @@ import type { Polygon } from 'geojson';
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import atlasUrl from 'world-atlas/countries-50m.json?url';
-import { countryOf } from '../board/countries';
 import { BUNDLED_NATURAL_FEATURES, type LatLon, type NaturalFeature } from '../board/natural-features';
 import type { GridPoint } from '../board/grid';
 import type { Board, Square, SquareId } from '../board/types';
@@ -119,6 +118,8 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
   const geography = svgElement('g', { class: 'geography' });
   const natural = svgElement('g', { class: 'natural-features' });
   const links = svgElement('g', { class: 'links' });
+  // 山脈・河川・海・海峡の名称は、線路の上に重ねて描き、線路に隠れて読めなくならないようにする。
+  const naturalLabels = svgElement('g', { class: 'natural-labels' });
   const squares = svgElement('g', { class: 'squares' });
   const labels = svgElement('g', { class: 'labels' });
   const overlay = svgElement('g', { class: 'overlay' });
@@ -128,7 +129,7 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
   const gridLines = svgElement('g', { class: 'grid-lines' });
   // 地図の全体をまとめて動かす層。
   const camera = svgElement('g', { class: 'camera' });
-  camera.append(geography, natural, gridLines, links, squares, labels, overlay, overviewMarks);
+  camera.append(geography, natural, gridLines, links, naturalLabels, squares, labels, overlay, overviewMarks);
   svg.append(camera);
   // 表示の中心は、盤面を収めた範囲の中で動かせる(盤面が画面の外へ出きらないようにする)。
   // 端の駅も表示の中心まで動かせるので、上部の窓やメッセージ欄に隠れた駅も見て押せる。
@@ -227,6 +228,14 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
       const others = board.squares.filter((s) => s.id !== square.id).map((s) => pointOf(s.id));
       labels.append(stationLabel(square, { x, y }, others, placedLabels));
     }
+  }
+
+  // 自然地理の名称は、駅名を置いたあとで、線路・マス・駅名に重なりにくい位置に置く。
+  const railSegments = board.links.map((link) => [pointOf(link.a), pointOf(link.b)] as const);
+  const squarePoints = board.squares.map((s) => pointOf(s.id));
+  for (const feature of BUNDLED_NATURAL_FEATURES) {
+    const label = naturalFeatureLabel(feature, project, railSegments, squarePoints, placedLabels);
+    if (label) naturalLabels.append(label);
   }
 
   const islands = layout.grid
@@ -466,30 +475,121 @@ function portRing(at: Point): SVGGElement {
 }
 
 /**
- * 自然地理ラベルの図形。河川は流れの線、山脈は尾根の帯を描き、名称をカタカナと英語名の2行で添える。
+ * 点の並びを、点を通るなめらかな曲線(Catmull-Rom 曲線を3次ベジェ曲線に直したもの)の path にする。
+ */
+function smoothPath(points: Point[]): string {
+  const f = (n: number): string => n.toFixed(1);
+  let d = `M${f(points[0]!.x)},${f(points[0]!.y)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] ?? points[i]!;
+    const p1 = points[i]!;
+    const p2 = points[i + 1]!;
+    const p3 = points[i + 2] ?? p2;
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += `C${f(c1.x)},${f(c1.y)} ${f(c2.x)},${f(c2.y)} ${f(p2.x)},${f(p2.y)}`;
+  }
+  return d;
+}
+
+/**
+ * 自然地理の図形。河川は、点を通るなめらかな流れの線で描く。
+ * 山脈は、尾根に沿ったやわらかな帯で描く。名称は naturalFeatureLabel で別に置く。
  * project は、緯度経度を地図上の位置にする(投影できない位置は null)。
  */
 function naturalFeatureShapes(
   feature: NaturalFeature,
   project: (at: LatLon) => Point | null,
 ): SVGElement[] {
-  const shapes: SVGElement[] = [];
   const line = (feature.line ?? []).map(project).filter((p): p is Point => p !== null);
-  if (line.length >= 2) {
-    const d = line.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('');
-    shapes.push(svgElement('path', { class: `natural-line natural-${feature.kind}`, d }));
+  if (line.length < 2) return [];
+  const d = smoothPath(line);
+  if (feature.kind === 'river') {
+    return [
+      svgElement('path', { class: 'natural-line natural-river-bank', d }),
+      svgElement('path', { class: 'natural-line natural-river', d }),
+    ];
   }
-  const at = project(feature.label);
-  if (at) {
-    const label = svgElement('text', { class: `natural-label natural-label-${feature.kind}`, x: at.x, y: at.y });
-    const kana = svgElement('tspan', { x: at.x });
-    kana.textContent = feature.nameKana;
-    const english = svgElement('tspan', { class: 'natural-label-en', x: at.x, dy: '1.15em' });
-    english.textContent = feature.nameEn;
-    label.append(kana, english);
-    shapes.push(label);
+  if (feature.kind !== 'mountains') return [];
+  return [svgElement('path', { class: 'natural-line natural-mountains', d })];
+}
+
+/** 名称を置く位置をずらす候補(名称の中心から、地図の上の長さ)。近い順に試す。 */
+const LABEL_SHIFTS: Point[] = [
+  { x: 0, y: 0 },
+  ...[34, 68, 110].flatMap((r) =>
+    Array.from({ length: 8 }, (_, i) => ({
+      x: Math.round(r * 1.4 * Math.cos((i * Math.PI) / 4)),
+      y: Math.round(r * Math.sin((i * Math.PI) / 4)),
+    })),
+  ),
+];
+
+/**
+ * 自然地理の名称(カタカナと英語名の2行)。
+ * 決めた位置の近くで、線路・マス・駅名(placed)に重ならない位置を選び、置いた範囲を placed に加える。
+ * どこも重なるなら、いちばん重なりの少ない位置にする。
+ */
+function naturalFeatureLabel(
+  feature: NaturalFeature,
+  project: (at: LatLon) => Point | null,
+  rails: readonly (readonly [Point, Point])[],
+  squares: Point[],
+  placed: Rect[],
+): SVGTextElement | null {
+  const base = project(feature.label);
+  if (!base) return null;
+  const big = feature.kind === 'sea';
+  const width = Math.max(feature.nameKana.length * (big ? 18 : 15), feature.nameEn.length * 6.5) + 8;
+  const height = big ? 38 : 34;
+  const rectAt = (at: Point): Rect => ({ left: at.x - width / 2, top: at.y - (big ? 18 : 15), width, height });
+  const inside = (r: Rect, p: Point, margin: number): boolean =>
+    p.x > r.left - margin &&
+    p.x < r.left + r.width + margin &&
+    p.y > r.top - margin &&
+    p.y < r.top + r.height + margin;
+  const cost = (r: Rect): number => {
+    let total = 0;
+    for (const [a, b] of rails) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 6));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        if (inside(r, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, 3)) {
+          total += 3;
+          break;
+        }
+      }
+    }
+    total += squares.filter((p) => inside(r, p, 8)).length * 3;
+    total +=
+      placed.filter(
+        (o) =>
+          o.left < r.left + r.width &&
+          r.left < o.left + o.width &&
+          o.top < r.top + r.height &&
+          r.top < o.top + o.height,
+      ).length * 10;
+    return total;
+  };
+  let best = base;
+  let bestCost = Infinity;
+  for (const shift of LABEL_SHIFTS) {
+    const at = { x: base.x + shift.x, y: base.y + shift.y };
+    // 重なりが同じなら、もとの位置に近いほうを選ぶ。
+    const c = cost(rectAt(at)) + Math.hypot(shift.x, shift.y) / 200;
+    if (c < bestCost) {
+      bestCost = c;
+      best = at;
+    }
   }
-  return shapes;
+  placed.push(rectAt(best));
+  const label = svgElement('text', { class: `natural-label natural-label-${feature.kind}`, x: best.x, y: best.y });
+  const kana = svgElement('tspan', { x: best.x });
+  kana.textContent = feature.nameKana;
+  const english = svgElement('tspan', { class: 'natural-label-en', x: best.x, dy: '1.15em' });
+  english.textContent = feature.nameEn;
+  label.append(kana, english);
+  return label;
 }
 
 /** マスの中心から描く記号の線。プラスは「+」、マイナスは「−」。 */
@@ -505,7 +605,7 @@ type Rect = { left: number; top: number; width: number; height: number };
 const LABEL_OVERLAP_PENALTY = 10;
 
 /**
- * 駅名をカタカナと英語名の2行で併記し、カタカナの前に所属国の国旗を、その下に国名を添える。
+ * 駅名をカタカナと英語名の2行で併記する。地図が見づらくならないよう、国旗や国名は添えない。
  * 駅の右・左・上・下のうち、先に置いた駅名(placed)とほかのマスに重なりにくい側に置き、置いた範囲を placed に加える。
  */
 function stationLabel(
@@ -514,12 +614,8 @@ function stationLabel(
   others: Point[],
   placed: Rect[],
 ): SVGGElement {
-  const country = countryOf(station.country);
-  const kanaText = country ? `${country.flag} ${station.nameKana}` : station.nameKana;
-  // 国旗の絵文字は、カタカナ2文字ほどの幅になる。
-  const width = Math.max((station.nameKana.length + (country ? 2 : 0)) * 15, station.nameEn.length * 6.5);
-  // 所属国のある駅は、英語名の下に国名の行を足す。
-  const height = country ? 42 : 30;
+  const width = Math.max(station.nameKana.length * 15, station.nameEn.length * 6.5);
+  const height = 30;
   const gap = 13;
   // x は文字の基準位置、top は2行の上端。
   const candidates = [
@@ -553,15 +649,10 @@ function stationLabel(
 
   const group = svgElement('g', { class: 'station-label', 'text-anchor': best.anchor });
   const kana = svgElement('text', { class: 'name-kana', x: best.x, y: best.top + 14 });
-  kana.textContent = kanaText;
+  kana.textContent = station.nameKana;
   const english = svgElement('text', { class: 'name-en', x: best.x, y: best.top + 28 });
   english.textContent = station.nameEn;
   group.append(kana, english);
-  if (country) {
-    const countryName = svgElement('text', { class: 'name-country', x: best.x, y: best.top + 40 });
-    countryName.textContent = country.nameKana;
-    group.append(countryName);
-  }
   return group;
 }
 

@@ -53,6 +53,24 @@ describe('保存枠', () => {
   });
 });
 
+describe('盤面の路線を引き直したあとの読み込み', () => {
+  it('いまの盤面にないマスにいた社長は、そのマスがあった区間の始めの駅へ移して読み込む', () => {
+    const bundled = loadBundledBoard();
+    const storage = memoryStorage();
+    const state = startGame(
+      bundled,
+      { presidents: [{ name: 'あか', color: 'red', cpu: null }, { name: 'あお', color: 'blue', cpu: null }], years: 1 },
+      mulberry32,
+      1,
+    );
+    const old = { ...state, presidents: state.presidents.map((p) => ({ ...p, position: 'vienna-bratislava-1' })) };
+    saveGame(storage, 0, old, 1);
+    const [slot] = loadSlots(storage, bundled);
+    expect(slot?.kind).toBe('saved');
+    if (slot?.kind === 'saved') expect(slot.state.presidents[0]!.position).toBe('vienna');
+  });
+});
+
 describe('保存して再開', () => {
   const bundled = loadBundledBoard();
   const cpus: GameSetup = {

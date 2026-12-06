@@ -105,11 +105,31 @@ function loadSlot(storage: SaveStorage, board: Board, slot: number): SlotContent
   const migrate = data.version === SAVE_FORMAT_VERSION ? (s: unknown) => s : MIGRATIONS[data.version];
   if (!migrate) return { kind: 'broken', problem: 'unsupportedVersion' };
   const { savedAt } = data;
-  const state = migrate(data.state);
+  const state = relocatePresidents(board, migrate(data.state));
   if (typeof savedAt !== 'number' || !Number.isFinite(savedAt) || !isGameState(board, state)) {
     return { kind: 'broken', problem: 'corrupted' };
   }
   return { kind: 'saved', state, savedAt };
+}
+
+/**
+ * 盤面の路線を引き直して、保存したときに社長がいたマスがいまの盤面にないときは、そのマスがあった区間の駅へ移す。
+ * 駅以外のマスの ID は「区間の始めの駅-終わりの駅-番号」なので、始めの駅へ移す。駅でなければ、そのままにする(読めないデータになる)。
+ */
+function relocatePresidents(board: Board, state: unknown): unknown {
+  if (!isRecord(state) || !Array.isArray(state.presidents)) return state;
+  const ids = new Set(board.squares.map((square) => square.id));
+  const stations = board.squares.filter((square) => square.kind === 'station').map((square) => square.id);
+  const relocate = (position: unknown): unknown => {
+    if (typeof position !== 'string' || ids.has(position)) return position;
+    return stations.find((station) => position.startsWith(`${station}-`)) ?? position;
+  };
+  return {
+    ...state,
+    presidents: state.presidents.map((president: unknown) =>
+      isRecord(president) ? { ...president, position: relocate(president.position) } : president,
+    ),
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

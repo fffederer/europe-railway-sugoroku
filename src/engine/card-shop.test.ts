@@ -209,6 +209,50 @@ describe('カード売り場', () => {
     expect(events.at(-1)).toEqual({ type: 'turnStarted', president: 1 });
   });
 
+  describe('まとめて買う', () => {
+    const buyCards = (...cards: CardDefinition[]): Command => ({ type: 'buyCards', cards: cards.map((c) => c.id) });
+
+    it('選んだカードが並べた順に手札に加わり、合計の価格だけ所持金が減る', () => {
+      const { state, events } = run([...stopAt('M'), buyCards(RAPID, STEP, RAPID)]);
+      expect(state.presidents[0]!.hand).toEqual([held(RAPID), held(STEP), held(RAPID)]);
+      expect(state.presidents[0]!.money).toBe(500 * MAN);
+      expect(events.filter((e) => e.type === 'cardBought').map((e) => e.type === 'cardBought' && e.card)).toEqual([
+        'rapid',
+        'step',
+        'rapid',
+      ]);
+      // 買ったあとも売り場にいる。
+      expect(state.turn.phase).toBe('shopping');
+    });
+
+    it('合計の価格が所持金を超えるなら、1枚も買わない', () => {
+      const before = run(stopAt('M'));
+      const { state, events } = run([buyCards(RAPID_PASS, RAPID_PASS, RAPID)], before.state);
+      expect(events).toEqual([{ type: 'commandRejected', reason: 'cannotAfford' }]);
+      expect(state).toBe(before.state);
+    });
+
+    it('買ったあとの手札が上限を超えるなら、1枚も買わない', () => {
+      const hand = Array.from({ length: HAND_LIMIT - 1 }, () => held(BLOW));
+      const before = run(stopAt('M'), holding(...hand));
+      const { state, events } = run([buyCards(STEP, STEP)], before.state);
+      expect(events).toEqual([{ type: 'commandRejected', reason: 'handFull' }]);
+      expect(state).toBe(before.state);
+    });
+
+    it('品ぞろえにないカードが混じっていれば、1枚も買わない', () => {
+      const before = run(stopAt('M'));
+      const { state, events } = run([buyCards(RAPID, BLOW)], before.state);
+      expect(events).toEqual([{ type: 'commandRejected', reason: 'notSoldAtShop' }]);
+      expect(state).toBe(before.state);
+    });
+
+    it('何も選んでいなければ買えない', () => {
+      const before = run(stopAt('M'));
+      expect(run([buyCards()], before.state).events).toEqual([{ type: 'commandRejected', reason: 'nothingSelected' }]);
+    });
+  });
+
   it('定期券を買うと、使える回数を抽選する', () => {
     // 出目1(乱数の値は 1/12)なので、5〜7回のうち 5回になる。
     const { state } = run([...stopAt('M'), buyCard(RAPID_PASS)]);

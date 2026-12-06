@@ -1,4 +1,3 @@
-import { countryOf } from '../board/countries';
 import { QUIZ_CHOICES, QUIZ_TOPICS, type Board, type Quiz, type StationSquare } from '../board/types';
 import {
   checkEdits,
@@ -95,8 +94,7 @@ export function createEditor(bundled: Board, storage: EditStorage): HTMLElement 
   stationList.setAttribute('aria-label', '駅');
   const stationButtons = new Map<string, HTMLButtonElement>();
   for (const station of stations) {
-    const flag = countryOf(station.country)?.flag ?? '';
-    const button = actionButton(`${flag} ${station.nameKana}`, 'editor-station', () => {
+    const button = actionButton(station.nameKana, 'editor-station', () => {
       selected = station;
       renderStation();
     });

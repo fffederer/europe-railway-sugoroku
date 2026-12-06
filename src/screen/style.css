@@ -246,13 +246,20 @@ body {
 
 .natural-river {
   stroke: var(--river);
-  stroke-width: 2.5;
+  stroke-width: 4;
 }
 
+/* 河川の両岸の、淡い水色の縁取り。 */
+.natural-river-bank {
+  stroke: #cfe6f5;
+  stroke-width: 9;
+}
+
+/* 山脈の尾根に沿った、やわらかな帯。 */
 .natural-mountains {
-  stroke: var(--mountains);
-  stroke-width: 14;
-  stroke-opacity: 0.28;
+  stroke: #d9c7a3;
+  stroke-width: 30;
+  stroke-opacity: 0.55;
 }
 
 .natural-label {
@@ -260,7 +267,7 @@ body {
   font-style: italic;
   text-anchor: middle;
   paint-order: stroke;
-  stroke-width: 3;
+  stroke-width: 5;
   stroke-linejoin: round;
   pointer-events: none;
 }
@@ -2721,4 +2728,9 @@ button.hud-choice:disabled {
 
 button.howto-open {
   align-self: flex-start;
+}
+
+/* 開始画面に戻るかを確かめる窓のボタン。右に寄せる。 */
+.confirm-quit-actions {
+  justify-content: flex-end;
 }

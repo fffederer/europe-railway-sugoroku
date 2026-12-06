@@ -39,7 +39,7 @@ export function createStationInfoDialog(station: StationSquare, close: () => voi
   const fact = (term: string, value: string): void => {
     facts.append(element('dt', '', term), element('dd', '', value));
   };
-  if (country) fact('国', `${country.flag} ${country.nameKana}`);
+  if (country) fact('国', country.nameKana);
   if (info) {
     fact('人口規模', populationLabel(info.population));
     fact('どんな町', info.description);

@@ -159,7 +159,7 @@ export function createBuyingWindow(
 
   const heading = element('h2', '', `${station.nameKana}の物件`);
   const country = countryOf(station.country);
-  if (country) heading.append(element('span', 'station-country', `${country.flag} ${country.nameKana}`));
+  if (country) heading.append(element('span', 'station-country', country.nameKana));
   const monopolist = monopolistOf(board, state, station.id);
   if (monopolist !== null) heading.append(monopolyBadge(state.presidents[monopolist]!));
   const discount = discountOf(state);

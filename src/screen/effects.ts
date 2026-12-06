@@ -237,13 +237,13 @@ const REEL_SLOWDOWN = 1.1;
 /**
  * ルーレットの種類ごとの長さ。steps はリールが止まるまでに上から入ってくる候補の数、
  * decidedMilliseconds は止まったあとに結果を見せておく時間。
- * 目的地は約3秒かけて回す。プラスマス・マイナスマス・カードマスは何度も止まるので、1秒足らずで止め、結果を見せる時間も短くする。
+ * 目的地は約3秒かけて回す。プラスマス・マイナスマス・カードマスは何度も止まるので、約1.4秒で止め、結果を見せる時間も短くする。
  */
 const REEL_PACES = {
   destination: { steps: 22, decidedMilliseconds: 2000 },
-  plus: { steps: 9, decidedMilliseconds: 650 },
-  minus: { steps: 9, decidedMilliseconds: 650 },
-  card: { steps: 9, decidedMilliseconds: 900 },
+  plus: { steps: 14, decidedMilliseconds: 650 },
+  minus: { steps: 14, decidedMilliseconds: 650 },
+  card: { steps: 14, decidedMilliseconds: 900 },
 } as const;
 
 /**

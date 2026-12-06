@@ -244,6 +244,11 @@ export type Command =
    * 手札が上限の枚数のときは、discard に、先に捨てる1枚(手札の中の番号、0始まり)を選ぶ。
    */
   | { type: 'buyCard'; card: CardId; discard?: number }
+  /**
+   * 止まった駅のカード売り場で、カードを何枚かまとめて買う(並べた順に手札に入る)。同じカードを並べてもよい。
+   * 合計の価格が所持金以下で、買ったあとの手札が上限の枚数以下のときだけ買える(捨てるカードは選べない)。
+   */
+  | { type: 'buyCards'; cards: CardId[] }
   /** 止まった駅のカード売り場で、手札のカードを1枚売る。index は手札の中の番号(0始まり)。 */
   | { type: 'sellCard'; index: number }
   /** カード売り場を出て、番を終える。 */
@@ -834,6 +839,8 @@ export function applyCommand(
     switch (command.type) {
       case 'buyCard':
         return buyCard(board, state, command.card, command.discard ?? null, random);
+      case 'buyCards':
+        return buyCards(board, state, command.cards, random);
       case 'sellCard':
         return sellCard(board, state, command.index);
       case 'finishShopping':
@@ -870,6 +877,7 @@ export function applyCommand(
     case 'sellProperties':
       return rejected(state, 'notSelling');
     case 'buyCard':
+    case 'buyCards':
     case 'sellCard':
     case 'finishShopping':
       return rejected(state, 'notShopping');
@@ -1348,6 +1356,30 @@ function buyCard(
     },
     events: [...events, { type: 'cardBought', president, card: id, price, money }],
   };
+}
+
+/**
+ * いまの番の社長が、止まった駅のカード売り場で、カードを何枚かまとめて買う。
+ * 1枚ずつ買うのと同じ結果になるが、どれか1枚でも買えなければ(所持金が足りない、手札があふれるなど)、1枚も買わない。
+ */
+function buyCards(board: Board, state: GameState, ids: CardId[], random: RandomSource): Result {
+  if (ids.length === 0) return rejected(state, 'nothingSelected');
+  const total = ids.reduce((sum, id) => {
+    const card = shopLineup(board, state).find((sold) => sold.id === id);
+    return sum + (card ? shopPriceOf(state, card) : 0);
+  }, 0);
+  if (total > currentPresident(state).money) return rejected(state, 'cannotAfford');
+  if (currentPresident(state).hand.length + ids.length > HAND_LIMIT) return rejected(state, 'handFull');
+  let next = state;
+  const events: GameEvent[] = [];
+  for (const id of ids) {
+    const result = buyCard(board, next, id, null, random);
+    const refused = result.events.find((event) => event.type === 'commandRejected');
+    if (refused) return { state, events: [refused] };
+    next = result.state;
+    events.push(...result.events);
+  }
+  return { state: next, events };
 }
 
 /**

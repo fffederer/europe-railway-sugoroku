@@ -13,13 +13,14 @@ import { actionButton, dialog, element, presidentLabel } from './assets';
 import { cardList } from './hand';
 import { formatMoney, moneyElement } from './money';
 
-/** 売り場で選んでいるもの。買うカードか、売る手札(手札の中の番号)。 */
-type Selection = { kind: 'buy'; card: CardDefinition } | { kind: 'sell'; index: number };
+/** 売り場で選んでいるもの。買うカード(選んだ順、1枚以上)か、売る手札(手札の中の番号)。 */
+type Selection = { kind: 'buy'; cards: CardDefinition[] } | { kind: 'sell'; index: number };
 
 /**
  * 番の社長が止まった駅の、カード売り場の窓。地図の上に重ねて出す。
- * 品ぞろえは、止まったときに抽選した4種。カードを1枚選び、価格を確かめてから買う。続けて何枚でも買える。
- * 手札が上限の枚数のときは、買う前に、代わりに捨てる1枚を選ぶ。
+ * 品ぞろえは、止まったときに抽選した4種。物件と同じく、買うカードをいくつでも選び、合計の価格を確かめてまとめて買う。
+ * 選べるのは、手札の空きの枚数まで。続けて何度でも買える。
+ * 手札が上限の枚数のときは、1枚だけ選び、買う前に、代わりに捨てる1枚を選ぶ。
  * 手札のカードを、売り場での価格の1/4で売ることもできる。
  */
 export function createShopWindow(
@@ -36,6 +37,8 @@ export function createShopWindow(
   box.setAttribute('aria-label', title);
 
   const full = president.hand.length >= HAND_LIMIT;
+  // まとめて選べる枚数。手札がいっぱいのときは、捨てるカードと入れ替えて1枚だけ買える。
+  const room = Math.max(1, HAND_LIMIT - president.hand.length);
   const wallet = element(
     'p',
     'buying-wallet',
@@ -48,7 +51,7 @@ export function createShopWindow(
   const hint = element(
     'p',
     'buying-hint',
-    '買うカードか、売る手札を選んでください。続けて何枚でも買ったり売ったりできます。',
+    '買うカードか、売る手札を選んでください。買うカードはいくつでも選んで、まとめて買えます。',
     full ? `手札がいっぱい(${HAND_LIMIT}枚)なので、買うときは、代わりに捨てるカードを1枚選びます。` : '',
     factor > 1 ? `ダイヤ改正で、価格は1年目の${factor}倍になっています。` : '',
   );
@@ -64,8 +67,10 @@ export function createShopWindow(
       dispatch({ type: 'sellCard', index: selected.index });
       return;
     }
-    const card = selected.card.id;
-    dispatch(discard === null ? { type: 'buyCard', card } : { type: 'buyCard', card, discard });
+    const cards = selected.cards.map((card) => card.id);
+    if (cards.length > 1) dispatch({ type: 'buyCards', cards });
+    else if (discard === null) dispatch({ type: 'buyCard', card: cards[0]! });
+    else dispatch({ type: 'buyCard', card: cards[0]!, discard });
   });
   const cancel = actionButton('やめる', 'cancel', () => {
     selected = null;
@@ -100,7 +105,9 @@ export function createShopWindow(
   const buyRows = shopLineup(board, state).map((card) => {
     const price = shopPriceOf(state, card);
     const toggle = actionButton('選ぶ', 'buy', () => {
-      selected = selected?.kind === 'buy' && selected.card === card ? null : { kind: 'buy', card };
+      const chosen = selected?.kind === 'buy' ? selected.cards : [];
+      const next = chosen.includes(card) ? chosen.filter((c) => c !== card) : [...chosen, card];
+      selected = next.length > 0 ? { kind: 'buy', cards: next } : null;
       discard = null;
       update();
     });
@@ -165,13 +172,24 @@ export function createShopWindow(
 
   /** 選択に合わせて、行の印・押せるボタン・確認の表示を直す。 */
   const update = (): void => {
+    const cart = selected?.kind === 'buy' ? selected.cards : [];
+    const total = cart.reduce((sum, card) => sum + shopPriceOf(state, card), 0);
     for (const { card, price, row, toggle } of buyRows) {
-      const chosen = selected?.kind === 'buy' && selected.card === card;
+      const chosen = cart.includes(card);
       row.classList.toggle('is-selected', chosen);
       toggle.textContent = chosen ? '✓ 選択中' : '選ぶ';
       toggle.setAttribute('aria-pressed', String(chosen));
-      toggle.disabled = price > president.money;
-      toggle.title = toggle.disabled ? '所持金が足りません' : '';
+      // まだ選んでいないカードは、残りの所持金で買え、手札に空きがあるものだけを選べる。
+      const tooExpensive = price > president.money - total;
+      const noRoom = cart.length >= room;
+      toggle.disabled = !chosen && (tooExpensive || noRoom);
+      toggle.title = !toggle.disabled
+        ? ''
+        : tooExpensive
+          ? '所持金が足りません'
+          : full
+            ? '手札がいっぱいなので、1枚ずつ買います'
+            : `手札に入るのはあと${room}枚までです`;
     }
     for (const { index, price, row, toggle } of sellRows) {
       const chosen = selected?.kind === 'sell' && selected.index === index;
@@ -206,12 +224,13 @@ export function createShopWindow(
       );
       return;
     }
-    const price = shopPriceOf(state, selected.card);
-    act.textContent = '買う';
+    act.textContent = cart.length === 1 ? '買う' : `${cart.length}枚をまとめて買う`;
     act.disabled = choosingDiscard && discard === null;
+    const what = cart.length === 1 ? `「${cart[0]!.name}」` : `選んだ ${cart.length}枚`;
+    const price = cart.length === 1 ? formatMoney(total) : `合計 ${formatMoney(total)}`;
     summary.replaceChildren(
-      `「${selected.card.name}」を ${formatMoney(price)} で買いますか？`,
-      element('span', 'buying-confirm-rest', `買ったあとの所持金は ${formatMoney(president.money - price)}`),
+      `${what}を ${price} で買いますか？`,
+      element('span', 'buying-confirm-rest', `買ったあとの所持金は ${formatMoney(president.money - total)}`),
     );
   };
   update();
