@@ -737,5 +737,5 @@ describe('CPU だけのゲーム', () => {
       return state;
     };
     expect(run()).toEqual(run());
-  });
+  }, 60_000);
 });

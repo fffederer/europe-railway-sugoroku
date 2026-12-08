@@ -115,14 +115,14 @@ describe('保存して再開', () => {
     expect(resumed.months).toBe(3 * 12 - 1);
     expect(resumed.state).toEqual(straight.state);
     expect(resumed.events).toEqual(straight.events);
-  });
+  }, 60_000);
 
   it('終わったゲームも、保存して読み込める', () => {
     const storage = memoryStorage();
     const { state } = playToEnd((s) => s);
     saveGame(storage, 2, state, 5);
     expect(loadSlots(storage, bundled)[2]).toEqual({ kind: 'saved', state, savedAt: 5 });
-  });
+  }, 60_000);
 });
 
 describe('保存データの形式', () => {

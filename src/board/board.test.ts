@@ -717,16 +717,9 @@ describe('同梱の盤面データ', () => {
     expect(board.links.some((l) => l.sea)).toBe(true);
   });
 
-  /** 物件の作り直し(property-rework)で、物件の表に入っていない駅。 */
-  const WITHOUT_PROPERTIES = ['torshavn'];
-
-  it('どの駅にも、名称・解説のある物件が3・5・8件のどれかだけある(物件の表にまだない駅を除く)', () => {
+  it('どの駅にも、名称・解説のある物件が3・5・8件のどれかだけある', () => {
     for (const station of stations) {
       if (station.kind !== 'station') continue;
-      if (WITHOUT_PROPERTIES.includes(station.id)) {
-        expect(station.properties, station.id).toEqual([]);
-        continue;
-      }
       expect([3, 5, 8], station.id).toContain(station.properties.length);
       for (const property of station.properties) {
         expect(property.name, property.id).not.toBe('');

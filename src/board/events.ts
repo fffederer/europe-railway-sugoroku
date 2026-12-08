@@ -121,9 +121,9 @@ export const BUNDLED_EVENTS: RandomEventDefinition[] = [
       kind: 'ownersEarn',
       target: {
         // 北欧・バルト三国の北緯55度より北の駅と、サンクトペテルブルク(人の判断、2026-11-21 の範囲のまま)。
-        // 観光の物件のない駅(オーフス、カルンボー、エルムフルト、セイジスフィヨルズル、トースハウン)は除く。
+        // 観光の物件のない駅(オーフス、カルンボー、エルムフルト、セイジスフィヨルズル)は除く。
         stations: [
-          'reykjavik', 'copenhagen', 'odense', 'aalborg', 'esbjerg', 'vejle',
+          'reykjavik', 'torshavn', 'copenhagen', 'odense', 'aalborg', 'esbjerg', 'vejle',
           'oslo', 'bergen', 'trondheim', 'stavanger', 'alesund', 'lillehammer', 'roros', 'bodo', 'narvik', 'tromso',
           'stockholm', 'gothenburg', 'uppsala', 'kiruna', 'malmo', 'linkoping', 'jonkoping', 'gavle', 'mora',
           'sundsvall', 'ostersund', 'lulea',
