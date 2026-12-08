@@ -1,5 +1,23 @@
+import { feature } from 'topojson-client';
 import { describe, expect, it } from 'vitest';
-import { enlargedIsland } from './island';
+import atlasJson from 'world-atlas/countries-50m.json?raw';
+import { loadBundledBoard } from '../board/bundled';
+import type { LandAtlas } from '../board/land';
+import { GRID_PX, layoutBoard } from './board-layout';
+import { enlargedIsland, islandOf, landPolygonsOf } from './island';
+
+describe('同梱の盤面の小さな島', () => {
+  it('島の駅の島は、どれも海岸線のデータに形があり、丸い島で代用しない', () => {
+    const atlas = JSON.parse(atlasJson) as LandAtlas;
+    const polygons = landPolygonsOf(feature(atlas, atlas.objects.land));
+    const { squares } = loadBundledBoard();
+    const { projection } = layoutBoard(squares);
+    const islandStations = squares.flatMap((s) => (s.kind === 'station' && s.island ? [s] : []));
+    expect(islandStations.length).toBeGreaterThan(0);
+    const missing = islandStations.filter((s) => !islandOf(s, polygons, projection, GRID_PX)).map((s) => s.id);
+    expect(missing).toEqual([]);
+  });
+});
 
 /** 中心 (cx, cy)、一辺 2·half の正方形の島。 */
 const squareIsland = (cx: number, cy: number, half: number) => [
