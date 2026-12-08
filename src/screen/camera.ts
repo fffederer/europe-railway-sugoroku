@@ -10,9 +10,8 @@ export type Offset = { x: number; y: number };
 /** 表示の中心を動かせる範囲。 */
 export type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
-/** 縮小の下限。盤面の全体(地図を描く大きさ)が表示に収まる倍率。 */
-export const MIN_ZOOM = 0.3;
-export const MAX_ZOOM = 3;
+/** いちばん拡大した倍率。初めの倍率でもあり、1格子が GRID_PX(px)に見える。 */
+export const MAX_ZOOM = 1;
 
 /** 倍率の上下限。 */
 export type ZoomLimits = { min: number; max: number };
@@ -49,7 +48,7 @@ export function zoomedAt(
   at: Offset,
   factor: number,
   bounds: Bounds,
-  limits: ZoomLimits = { min: MIN_ZOOM, max: MAX_ZOOM },
+  limits: ZoomLimits,
 ): Camera {
   const zoom = clamp(camera.zoom * factor, limits.min, limits.max);
   if (zoom === camera.zoom) return camera;

@@ -104,11 +104,11 @@ body {
  * 全体図: 駅名と色マスを省き、陸地・路線・駅の点と、社長と目的地の印だけを描く(国境・自然地理も描かない)。
  * 線は太さを倍率で変えず、点は倍率(--zoom。地図を動かし終えてから渡す)で割り戻して、画面の上で同じ大きさに見せる。
  */
-.overview-marks {
+:is(.overview-marks, .overview-stations) {
   display: none;
 }
 
-.board-map.is-overview .overview-marks {
+.board-map.is-overview :is(.overview-marks, .overview-stations) {
   display: inline;
 }
 
@@ -119,10 +119,7 @@ body {
     .border,
     .grid-lines,
     .overlay,
-    .square-sign,
-    .port-ring,
-    .shop-badge,
-    .square:not(.square-station)
+    .squares
   ) {
   display: none;
 }
@@ -136,10 +133,14 @@ body {
   stroke-dasharray: 5 4;
 }
 
-.board-map.is-overview .square-station {
+.overview-station {
   r: calc(3.5px / var(--zoom, 1));
   fill: var(--rail);
-  stroke: none;
+}
+
+/* 縮小したときに、ほかの駅名に重なるので省く駅名。 */
+.mark.is-omitted {
+  display: none;
 }
 
 .overview-destination {
@@ -217,15 +218,17 @@ body {
 }
 
 .link {
+  fill: none;
   stroke: var(--rail);
-  stroke-width: 3;
+  /* 線の太さは、倍率(--mark-scale)で割り戻して、画面の上で同じ太さに見せる。 */
+  stroke-width: calc(3px * var(--mark-scale, 1));
   stroke-linecap: round;
 }
 
 /* 航路は、路線と見分けられるよう、海の色の破線で描く。 */
 .link-sea {
   stroke: var(--sea-route);
-  stroke-dasharray: 8 6;
+  stroke-dasharray: calc(8px * var(--mark-scale, 1)) calc(6px * var(--mark-scale, 1));
   stroke-linecap: butt;
 }
 
@@ -354,7 +357,7 @@ body {
 .trail {
   fill: none;
   stroke: var(--undo);
-  stroke-width: 9;
+  stroke-width: calc(9px * var(--mark-scale, 1));
   stroke-opacity: 0.45;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -364,9 +367,9 @@ body {
 .closed-section {
   fill: none;
   stroke: var(--minus);
-  stroke-width: 8;
+  stroke-width: calc(8px * var(--mark-scale, 1));
   stroke-opacity: 0.75;
-  stroke-dasharray: 14 10;
+  stroke-dasharray: calc(14px * var(--mark-scale, 1)) calc(10px * var(--mark-scale, 1));
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;

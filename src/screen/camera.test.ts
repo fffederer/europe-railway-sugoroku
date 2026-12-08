@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_ZOOM,
-  MIN_ZOOM,
   cameraTransform,
   centeredOn,
   isOverview,
@@ -13,6 +11,7 @@ import {
 } from './camera';
 
 const BOUNDS = { minX: 0, minY: 0, maxX: 1000, maxY: 760 };
+const LIMITS = { min: 0.1, max: 3 };
 const VIEW = { width: 1000, height: 760 };
 
 describe('地図の表示位置と倍率', () => {
@@ -47,25 +46,19 @@ describe('地図の表示位置と倍率', () => {
 
   it('表示の中心で拡大すると、中心は変わらず倍率だけが上がる', () => {
     const camera: Camera = { x: 500, y: 380, zoom: 1 };
-    expect(zoomedAt(camera, { x: 0, y: 0 }, 2, BOUNDS)).toEqual({ x: 500, y: 380, zoom: 2 });
+    expect(zoomedAt(camera, { x: 0, y: 0 }, 2, BOUNDS, LIMITS)).toEqual({ x: 500, y: 380, zoom: 2 });
   });
 
   it('指の下の点は、拡大しても指の下にとどまる', () => {
     // 表示の中心から右へ 200 の位置(地図上の x=700)で2倍にする。
     // 拡大後も x=700 が中心から右へ 200 に見えるには、中心は 700 - 200 / 2 = 600。
     const camera: Camera = { x: 500, y: 380, zoom: 1 };
-    expect(zoomedAt(camera, { x: 200, y: 0 }, 2, BOUNDS)).toEqual({ x: 600, y: 380, zoom: 2 });
-  });
-
-  it('決めた倍率より大きくも小さくもならない', () => {
-    const camera: Camera = { x: 500, y: 380, zoom: 1 };
-    expect(zoomedAt(camera, { x: 0, y: 0 }, 100, BOUNDS).zoom).toBe(MAX_ZOOM);
-    expect(zoomedAt(camera, { x: 0, y: 0 }, 0.01, BOUNDS).zoom).toBe(MIN_ZOOM);
+    expect(zoomedAt(camera, { x: 200, y: 0 }, 2, BOUNDS, LIMITS)).toEqual({ x: 600, y: 380, zoom: 2 });
   });
 
   it('倍率の限界では、指の下で拡大しようとしても地図が動かない', () => {
-    const camera: Camera = { x: 500, y: 380, zoom: MAX_ZOOM };
-    expect(zoomedAt(camera, { x: 200, y: 100 }, 2, BOUNDS)).toEqual(camera);
+    const camera: Camera = { x: 500, y: 380, zoom: LIMITS.max };
+    expect(zoomedAt(camera, { x: 200, y: 100 }, 2, BOUNDS, LIMITS)).toEqual(camera);
   });
 });
 

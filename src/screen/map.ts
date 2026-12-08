@@ -22,6 +22,7 @@ import {
   type Size,
 } from './camera';
 import { enlargedIsland, islandOf, landPolygonsOf } from './island';
+import { labelMinZooms, stationPriority, type MapLabel } from './marks';
 import { placeNaturalLabel, type Rect } from './natural-labels';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -37,6 +38,11 @@ const SURROUNDINGS = 1200;
 export const OVERVIEW_ZOOM = 0.4;
 /** 全体図で、地図を動かし終えてから点の大きさを倍率に合わせ直すまでの時間(ミリ秒)。 */
 const MARKS_RESIZE_DELAY = 150;
+/**
+ * 画面の外のこの幅(px)までのマスと駅名も、倍率に合わせて大きさを直しておく。
+ * いちばん縮小したとき(OVERVIEW_ZOOM)の大きさのまま残った長い駅名(約190px の 1/0.4 倍)が、拡大したときに画面の端にはみ出さない幅。
+ */
+const MARKS_OVERSCAN = 500;
 /** 小さな島を大きく描くときに、駅の格子点から岸までにとる余白(格子)。 */
 const ISLAND_MARGIN = 0.35;
 
@@ -83,6 +89,17 @@ export function svgElement<K extends keyof SVGElementTagNameMap>(
 }
 
 /**
+ * 印を地図の上の位置 at に、画面の上で同じ大きさに描くための、CSS の transform。
+ * 印の中身は、at を原点とした画面の上の長さで描く。overlay の層に置く印に使う。
+ */
+export function markTransform(at: Point): string {
+  return `translate(${at.x}px, ${at.y}px) scale(var(--mark-scale, 1))`;
+}
+
+/** 画面の上で同じ大きさに描く、マスか駅名。minZoom より縮小したら描かない。 */
+type Mark = { element: SVGGElement; at: Point; minZoom: number; drawnZoom: number };
+
+/**
  * 格子の盤面を、実地図の上に描く。マスは格子点に置き、実地図は格子と同じ投影で変形せずに描く。
  * 海岸線と国境(Natural Earth)は読み込みが終わりしだい背景に加わる。
  */
@@ -124,19 +141,21 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
   const squares = svgElement('g', { class: 'squares' });
   const labels = svgElement('g', { class: 'labels' });
   const overlay = svgElement('g', { class: 'overlay' });
+  // 全体図で、駅の点を描く層。
+  const overviewStations = svgElement('g', { class: 'overview-stations' });
   // 全体図で、社長と目的地の印を描く層。
   const overviewMarks = svgElement('g', { class: 'overview-marks' });
   // 開発用の画面で、格子の線と番号を描く層。
   const gridLines = svgElement('g', { class: 'grid-lines' });
   // 地図の全体をまとめて動かす層。
   const camera = svgElement('g', { class: 'camera' });
-  camera.append(geography, natural, gridLines, links, naturalLabels, squares, labels, overlay, overviewMarks);
+  camera.append(geography, natural, gridLines, links, naturalLabels, squares, labels, overlay, overviewStations, overviewMarks);
   svg.append(camera);
   // 表示の中心は、盤面を収めた範囲の中で動かせる(盤面が画面の外へ出きらないようにする)。
   // 端の駅も表示の中心まで動かせるので、上部の窓やメッセージ欄に隠れた駅も見て押せる。
   const bounds: Bounds = { minX: 0, minY: 0, maxX: layout.width, maxY: layout.height };
   // 縮小の下限は、盤面の全体が表示に入る倍率。
-  const zoomLimits = () => ({ min: Math.min(1, wholeZoom(mapSize, view)), max: MAX_ZOOM });
+  const zoomLimits = () => ({ min: Math.min(MAX_ZOOM, wholeZoom(mapSize, view)), max: MAX_ZOOM });
   const overviewButton = document.createElement('button');
   overviewButton.type = 'button';
   overviewButton.className = 'overview-button';
@@ -147,15 +166,46 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
   let saved: Camera | null = null;
   // 全体図の点の大きさを倍率に合わせ直す時を待つタイマー。
   let resizeMarksTimer: number | null = null;
+  // 画面の上で同じ大きさに描く、マスと駅名。
+  const marks: Mark[] = [];
+  /**
+   * 表示 before から after に動く間に見えるマスと駅名の大きさを、after の倍率に合わせる。
+   * 約1,400のマスと駅名をすべて直すとスマホで引っかかるので、見える分だけを直し、残りは見えるときに直す。
+   */
+  const resizeMarks = (before: Camera, after: Camera): void => {
+    const halfWidth = (c: Camera) => (view.width / 2 + MARKS_OVERSCAN) / c.zoom;
+    const halfHeight = (c: Camera) => (view.height / 2 + MARKS_OVERSCAN) / c.zoom;
+    const left = Math.min(before.x - halfWidth(before), after.x - halfWidth(after));
+    const right = Math.max(before.x + halfWidth(before), after.x + halfWidth(after));
+    const top = Math.min(before.y - halfHeight(before), after.y - halfHeight(after));
+    const bottom = Math.max(before.y + halfHeight(before), after.y + halfHeight(after));
+    for (const mark of marks) {
+      const { x, y } = mark.at;
+      if (mark.drawnZoom === after.zoom || x < left || x > right || y < top || y > bottom) continue;
+      mark.element.setAttribute('transform', `translate(${x},${y}) scale(${1 / after.zoom})`);
+      const hidden = after.zoom < mark.minZoom;
+      if (hidden !== mark.element.classList.contains('is-omitted')) mark.element.classList.toggle('is-omitted', hidden);
+      mark.drawnZoom = after.zoom;
+    }
+    // 線路と、状態に応じて描き直す印は、数が少ないので、まとめて CSS で合わせる。
+    const scale = String(1 / after.zoom);
+    for (const layer of [links, overlay]) {
+      if (layer.style.getPropertyValue('--mark-scale') !== scale) layer.style.setProperty('--mark-scale', scale);
+    }
+  };
   const show = (next: Camera): void => {
     // 地図の欄の大きさが変わると縮小の下限も変わるので、中心を変えるだけのときも倍率を下限の中に収める。
     const limits = zoomLimits();
+    const before = shown;
     shown = { ...next, zoom: Math.min(limits.max, Math.max(limits.min, next.zoom)) };
     camera.style.transform = cameraTransform(shown, view);
     const overview = isOverview(shown, OVERVIEW_ZOOM);
     svg.classList.toggle('is-overview', overview);
     overviewButton.setAttribute('aria-pressed', String(overview));
-    if (!overview) return;
+    if (!overview) {
+      resizeMarks(before, shown);
+      return;
+    }
     // 全体図の点は、倍率によらず画面の上で同じ大きさに見せる(倍率を CSS に渡して割り戻す)。
     // 倍率を渡すと約1,000の点の大きさを計算し直すので、指やホイールで動かしている間は渡さず、止まってから渡す。
     if (resizeMarksTimer !== null) window.clearTimeout(resizeMarksTimer);
@@ -184,13 +234,21 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
   show(shown);
   if (options.showGrid) drawGridLines(gridLines, board, layout.pointOfGridPoint);
 
-  for (const link of board.links) {
-    const a = pointOf(link.a);
-    const b = pointOf(link.b);
-    // 航路は、路線と見分けられるよう、海の色の破線で描く。
-    const className = link.sea ? 'link link-sea' : 'link';
-    links.append(svgElement('line', { class: className, x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
-  }
+  // 航路は、路線と見分けられるよう、海の色の破線で描く。
+  // 太さを倍率に合わせて直す手間が少ないよう、路線と航路をそれぞれ1つの図形にまとめる。
+  const linkPath = (sea: boolean): string =>
+    board.links
+      .filter((link) => (link.sea ?? false) === sea)
+      .map((link) => {
+        const a = pointOf(link.a);
+        const b = pointOf(link.b);
+        return `M${a.x},${a.y}L${b.x},${b.y}`;
+      })
+      .join('');
+  links.append(
+    svgElement('path', { class: 'link', d: linkPath(false) }),
+    svgElement('path', { class: 'link link-sea', d: linkPath(true) }),
+  );
 
   const project = ([lat, lon]: LatLon): Point | null => {
     const projected = projection([lon, lat]);
@@ -200,12 +258,22 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
 
   // これまでに置いた駅名の範囲。近い駅どうしの駅名が重ならないようにする。
   const placedLabels: Rect[] = [];
+  const squarePoints = board.squares.map((s) => pointOf(s.id));
+  // 駅名と、駅名どうしの重なりを調べるための範囲。
+  const labelMarks: { mark: Mark; label: MapLabel }[] = [];
+  const addMark = (layer: SVGGElement, at: Point): Mark => {
+    // 画面の外のマスと駅名も位置は合わせておく。大きさは、見えるときに resizeMarks が直す。
+    const element = svgElement('g', { class: 'mark', transform: `translate(${at.x},${at.y})` });
+    const mark = { element, at, minZoom: 0, drawnZoom: MAX_ZOOM };
+    layer.append(element);
+    marks.push(mark);
+    return mark;
+  };
   for (const square of board.squares) {
-    const { x, y } = pointOf(square.id);
+    const at = pointOf(square.id);
+    const { element } = addMark(squares, at);
     const dot = svgElement('circle', {
       class: `square square-${square.kind}`,
-      cx: x,
-      cy: y,
       r: square.kind === 'station' ? 9 : 7,
     });
     // 開発用の画面では、マスにマウスを合わせると、ID・種類・格子点が出る。
@@ -214,24 +282,29 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
       tip.textContent = `${square.id}(${square.kind})格子 ${square.gridPoint.col},${square.gridPoint.row}`;
       dot.append(tip);
     }
-    squares.append(dot);
+    element.append(dot);
     // プラスマス・マイナスマスは、色だけでなく記号でも見分けられるようにする。
     // 文字は字形によって中心からずれるので、線で描いてマスの中心に合わせる。
     const sign = SIGNS[square.kind];
-    if (sign) squares.append(svgElement('path', { class: 'square-sign', d: `M${x},${y}${sign}` }));
+    if (sign) element.append(svgElement('path', { class: 'square-sign', d: `M0,0${sign}` }));
     if (square.kind === 'station') {
       // 港のある駅は、駅の丸の外側に海の色の輪を描いて見分けられるようにする。
-      if (square.port) squares.append(portRing({ x, y }));
+      if (square.port) element.append(portRing());
       // カード売り場のある駅は、駅の丸の中にカードの印を描いて見分けられるようにする。
-      if (square.cardShop) squares.append(shopBadge({ x, y }));
-      const others = board.squares.filter((s) => s.id !== square.id).map((s) => pointOf(s.id));
-      labels.append(stationLabel(square, { x, y }, others, placedLabels));
+      if (square.cardShop) element.append(shopBadge());
+      overviewStations.append(svgElement('circle', { class: 'overview-station', cx: at.x, cy: at.y }));
+      const placed = stationLabel(square, at, squarePoints, placedLabels);
+      const mark = addMark(labels, at);
+      mark.element.append(placed.element);
+      labelMarks.push({ mark, label: { at, box: placed.box, priority: stationPriority(square) } });
     }
   }
+  const minZooms = labelMinZooms(labelMarks.map(({ label }) => label), OVERVIEW_ZOOM);
+  labelMarks.forEach(({ mark }, i) => (mark.minZoom = minZooms[i]!));
+  resizeMarks(shown, shown);
 
   // 自然地理の名称は、駅名を置いたあとで、線路・マス・駅名に重なりにくい位置に置く。
   const railSegments = board.links.map((link) => [pointOf(link.a), pointOf(link.b)] as const);
-  const squarePoints = board.squares.map((s) => pointOf(s.id));
   for (const feature of BUNDLED_NATURAL_FEATURES) {
     const label = naturalFeatureLabel(feature, project, railSegments, squarePoints, placedLabels);
     if (label) naturalLabels.append(label);
@@ -449,10 +522,10 @@ function enableGestures(svg: SVGSVGElement, viewOf: () => Size, gestures: Gestur
 }
 
 /** カード売り場の印: 駅の丸の中に描く、小さなカード。駅名やほかのマスに重ならない。 */
-function shopBadge(at: Point): SVGGElement {
+function shopBadge(): SVGGElement {
   const badge = svgElement('g', {
     class: 'shop-badge',
-    transform: `translate(${at.x},${at.y}) rotate(15)`,
+    transform: 'rotate(15)',
   });
   const label = svgElement('title');
   label.textContent = 'カード売り場';
@@ -464,11 +537,11 @@ function shopBadge(at: Point): SVGGElement {
 }
 
 /** 港の印: 駅の丸を囲む、海の色の輪。 */
-function portRing(at: Point): SVGGElement {
+function portRing(): SVGGElement {
   const ring = svgElement('g', { class: 'port-ring' });
   const label = svgElement('title');
   label.textContent = '港';
-  ring.append(label, svgElement('circle', { cx: at.x, cy: at.y, r: 13 }));
+  ring.append(label, svgElement('circle', { r: 13 }));
   return ring;
 }
 
@@ -547,45 +620,56 @@ const LABEL_OVERLAP_PENALTY = 10;
 /**
  * 駅名をカタカナと英語名の2行で併記する。地図が見づらくならないよう、国旗や国名は添えない。
  * 駅の右・左・上・下のうち、先に置いた駅名(placed)とほかのマスに重なりにくい側に置き、置いた範囲を placed に加える。
+ * 駅名は駅を原点として描く。box は、駅から見た駅名の範囲。
  */
 function stationLabel(
   station: Extract<Square, { kind: 'station' }>,
   at: Point,
-  others: Point[],
+  squares: readonly Point[],
   placed: Rect[],
-): SVGGElement {
+): { element: SVGGElement; box: Rect } {
   const width = Math.max(station.nameKana.length * 15, station.nameEn.length * 6.5);
   const height = 30;
   const gap = 13;
-  // x は文字の基準位置、top は2行の上端。
+  // 駅を原点とした位置。x は文字の基準位置、top は2行の上端。
   const candidates = [
-    { anchor: 'start', x: at.x + gap, left: at.x + gap, top: at.y - 13 },
-    { anchor: 'end', x: at.x - gap, left: at.x - gap - width, top: at.y - 13 },
-    { anchor: 'middle', x: at.x, left: at.x - width / 2, top: at.y - gap - height },
-    { anchor: 'middle', x: at.x, left: at.x - width / 2, top: at.y + gap },
+    { anchor: 'start', x: gap, left: gap, top: -13 },
+    { anchor: 'end', x: -gap, left: -gap - width, top: -13 },
+    { anchor: 'middle', x: 0, left: -width / 2, top: -gap - height },
+    { anchor: 'middle', x: 0, left: -width / 2, top: gap },
   ];
+  /** 初めの倍率での、地図の上の駅名の範囲。 */
+  const rectOf = (c: (typeof candidates)[number]): Rect => ({
+    left: at.x + c.left,
+    top: at.y + c.top,
+    width,
+    height,
+  });
   const margin = 8;
-  const overlaps = (c: (typeof candidates)[number]): number =>
-    others.filter(
-      (p) =>
-        p.x > c.left - margin &&
-        p.x < c.left + width + margin &&
-        p.y > c.top - margin &&
-        p.y < c.top + height + margin,
-    ).length +
-    LABEL_OVERLAP_PENALTY *
-      placed.filter(
-        (r) =>
-          r.left < c.left + width &&
-          c.left < r.left + r.width &&
-          r.top < c.top + height &&
-          c.top < r.top + r.height,
-      ).length;
+  const overlaps = (c: (typeof candidates)[number]): number => {
+    const rect = rectOf(c);
+    const right = rect.left + rect.width;
+    const bottom = rect.top + rect.height;
+    return (
+      squares.filter(
+        (p) =>
+          p !== at &&
+          p.x > rect.left - margin &&
+          p.x < right + margin &&
+          p.y > rect.top - margin &&
+          p.y < bottom + margin,
+      ).length +
+      LABEL_OVERLAP_PENALTY *
+        placed.filter(
+          (r) => r.left < right && rect.left < r.left + r.width && r.top < bottom && rect.top < r.top + r.height,
+        ).length
+    );
+  };
   let best = candidates[0]!;
   for (const candidate of candidates) {
     if (overlaps(candidate) < overlaps(best)) best = candidate;
   }
-  placed.push({ left: best.left, top: best.top, width, height });
+  placed.push(rectOf(best));
 
   const group = svgElement('g', { class: 'station-label', 'text-anchor': best.anchor });
   const kana = svgElement('text', { class: 'name-kana', x: best.x, y: best.top + 14 });
@@ -593,7 +677,7 @@ function stationLabel(
   const english = svgElement('text', { class: 'name-en', x: best.x, y: best.top + 28 });
   english.textContent = station.nameEn;
   group.append(kana, english);
-  return group;
+  return { element: group, box: { left: best.left, top: best.top, width, height } };
 }
 
 /** 大きく描く島の駅: 駅と、その格子点の地図の上の位置。 */

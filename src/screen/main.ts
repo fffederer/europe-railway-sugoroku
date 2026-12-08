@@ -64,7 +64,7 @@ import {
   learningTable,
 } from './learning';
 import { drawTrainIcon } from './icons';
-import { createBoardMap, svgElement, type BoardMap, type Point } from './map';
+import { createBoardMap, markTransform, svgElement, type BoardMap, type Point } from './map';
 import { createShopWindow, createTimetableDialog } from './shop';
 import { createRandomEventDialog, EVENT_ICON, eventDefinition } from './random-event';
 import { balancePart, changePart, renderMessage, type Message } from './message';
@@ -369,7 +369,8 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       render();
       state = latest;
       const at = gameMap.pointOf(move.to);
-      const marker = svgElement('g', { class: 'warp-marker', transform: `translate(${at.x},${at.y})` });
+      const marker = svgElement('g', { class: 'warp-marker' });
+      marker.style.transform = markTransform(at);
       marker.style.setProperty('--president-color', colorCode(president.color));
       marker.append(
         svgElement('circle', { class: 'warp-ring', r: 20 }),
@@ -1559,11 +1560,8 @@ function renderOverlay(
     );
     const a = path[Math.floor((path.length - 1) / 2)]!;
     const b = path[Math.ceil((path.length - 1) / 2)]!;
-    const sign = svgElement('text', {
-      class: 'closed-section-sign',
-      x: (a.x + b.x) / 2,
-      y: (a.y + b.y) / 2,
-    });
+    const sign = svgElement('text', { class: 'closed-section-sign' });
+    sign.style.transform = markTransform({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     sign.textContent = '⛔';
     const title = svgElement('title');
     title.textContent = 'ランダムイベントで、今月は通れません';
@@ -1587,8 +1585,8 @@ function renderOverlay(
 
   const steps = choice.locked ? [] : availableSteps(board, state);
   for (const { to, effect } of steps) {
-    const { x, y } = pointOf(to);
-    const target = svgElement('circle', { class: `target target-${effect}`, cx: x, cy: y, r: 15 });
+    const target = svgElement('circle', { class: `target target-${effect}`, r: 15 });
+    target.style.transform = markTransform(pointOf(to));
     target.addEventListener('click', () => dispatch({ type: 'step', to }));
     overlay.append(target);
   }
@@ -1621,10 +1619,10 @@ function renderOverlay(
   for (const [squareId, group] of waiting) {
     const at = pointOf(squareId);
     group.forEach((index, i) => {
-      const x = at.x + (i - (group.length - 1) / 2) * WAITING_TOKEN_SPACING;
-      const y = at.y - WAITING_TOKEN_LIFT;
+      const x = (i - (group.length - 1) / 2) * WAITING_TOKEN_SPACING;
+      const y = -WAITING_TOKEN_LIFT;
       overlay.append(
-        presidentToken(state.presidents[index]!, { x, y }, 'waiting', kobold === index),
+        presidentToken(state.presidents[index]!, at, 'waiting', kobold === index, { x, y }),
       );
     });
   }
@@ -1674,9 +1672,9 @@ function stopMarker(
   const after = stop.routes[0]!.kobold;
   const marker = svgElement('g', {
     class: 'stop',
-    transform: `translate(${at.x},${at.y})`,
     role: 'button',
   });
+  marker.style.transform = markTransform(at);
   const isDestination = stop.square === state.destination;
   if (isDestination) marker.classList.add('stop-destination');
   let description = isDestination ? '目的地に止まれる' : '止まれるマス';
@@ -1715,10 +1713,8 @@ function stopMarker(
 
 /** 独占の目印: 駅を囲む社長の色の輪と、右上の星。 */
 function monopolyMarker(at: Point, president: President): SVGGElement {
-  const marker = svgElement('g', {
-    class: 'monopoly-marker',
-    transform: `translate(${at.x},${at.y})`,
-  });
+  const marker = svgElement('g', { class: 'monopoly-marker' });
+  marker.style.transform = markTransform(at);
   marker.style.setProperty('--president-color', colorCode(president.color));
   const label = svgElement('title');
   label.textContent = `${president.name}社長が独占`;
@@ -1730,10 +1726,8 @@ function monopolyMarker(at: Point, president: President): SVGGElement {
 
 /** 目的地の目印: 駅を囲む輪と旗。広がる輪で、場所が変わっても見つけやすくする。 */
 function destinationMarker(at: Point): SVGGElement {
-  const marker = svgElement('g', {
-    class: 'destination-marker',
-    transform: `translate(${at.x},${at.y})`,
-  });
+  const marker = svgElement('g', { class: 'destination-marker' });
+  marker.style.transform = markTransform(at);
   const label = svgElement('title');
   label.textContent = '目的地';
   marker.append(
@@ -1768,10 +1762,8 @@ function destinationPointer(center: Point, destination: Point): SVGGElement | nu
   const x = center.x + dx * scale;
   const y = center.y + dy * scale;
   const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const pointer = svgElement('g', {
-    class: 'destination-pointer',
-    transform: `translate(${x},${y})`,
-  });
+  const pointer = svgElement('g', { class: 'destination-pointer' });
+  pointer.style.transform = markTransform({ x, y });
   const label = svgElement('title');
   label.textContent = '目的地の方向';
   pointer.append(
@@ -1810,12 +1802,14 @@ function presidentToken(
   at: Point,
   role: 'current' | 'waiting',
   hasKobold: boolean,
+  /** マスからずらす、画面の上の長さ。 */
+  offset: Point = { x: 0, y: 0 },
 ): SVGGElement {
   const scale = role === 'current' ? 1 : 0.6;
   const token = svgElement('g', {
     class: `president president-${role}`,
-    transform: `translate(${at.x},${at.y}) scale(${scale})`,
   });
+  token.style.transform = `${markTransform(at)} translate(${offset.x}px, ${offset.y}px) scale(${scale})`;
   token.style.setProperty('--president-color', colorCode(president.color));
   const label = svgElement('title');
   label.textContent = hasKobold ? `${president.name}社長(コボルトが付いている)` : `${president.name}社長`;
@@ -1863,8 +1857,8 @@ function mapTag(
 
   const tag = svgElement('g', {
     class: `map-tag map-tag-${kind}`,
-    transform: `translate(${at.x},${at.y})`,
   });
+  tag.style.transform = markTransform(at);
   if (onClick) {
     tag.setAttribute('role', 'button');
     tag.setAttribute('aria-label', label);
