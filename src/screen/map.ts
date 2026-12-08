@@ -34,15 +34,15 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const INITIAL_VIEW: Size = { width: 1000, height: 760 };
 /** 盤面の外側に描いておく地図の幅。 */
 const SURROUNDINGS = 1200;
-/** この倍率より縮小すると、全体図に切り替わる。1格子が 48px より小さく、駅名が読めなくなるころ。 */
-export const OVERVIEW_ZOOM = 0.4;
+/** この倍率より縮小すると、全体図に切り替わる。1格子が 30px より小さく、隣り合う駅の丸や港の輪が重なり始めるころ。 */
+export const OVERVIEW_ZOOM = 0.25;
 /** 全体図で、地図を動かし終えてから点の大きさを倍率に合わせ直すまでの時間(ミリ秒)。 */
 const MARKS_RESIZE_DELAY = 150;
 /**
- * 画面の外のこの幅(px)までのマスと駅名も、倍率に合わせて大きさを直しておく。
- * いちばん縮小したとき(OVERVIEW_ZOOM)の大きさのまま残った長い駅名(約190px の 1/0.4 倍)が、拡大したときに画面の端にはみ出さない幅。
+ * 画面の外のこの幅(地図を描く座標の長さ)までのマスと駅名も、倍率に合わせて大きさを直しておく。
+ * いちばん縮小したとき(OVERVIEW_ZOOM)の大きさのまま残った長い駅名(約200px)が、拡大したときに画面の端にはみ出さない幅。
  */
-const MARKS_OVERSCAN = 500;
+const MARKS_OVERSCAN = 200 / OVERVIEW_ZOOM;
 /** 小さな島を大きく描くときに、駅の格子点から岸までにとる余白(格子)。 */
 const ISLAND_MARGIN = 0.35;
 
@@ -173,8 +173,8 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
    * 約1,400のマスと駅名をすべて直すとスマホで引っかかるので、見える分だけを直し、残りは見えるときに直す。
    */
   const resizeMarks = (before: Camera, after: Camera): void => {
-    const halfWidth = (c: Camera) => (view.width / 2 + MARKS_OVERSCAN) / c.zoom;
-    const halfHeight = (c: Camera) => (view.height / 2 + MARKS_OVERSCAN) / c.zoom;
+    const halfWidth = (c: Camera) => view.width / 2 / c.zoom + MARKS_OVERSCAN;
+    const halfHeight = (c: Camera) => view.height / 2 / c.zoom + MARKS_OVERSCAN;
     const left = Math.min(before.x - halfWidth(before), after.x - halfWidth(after));
     const right = Math.max(before.x + halfWidth(before), after.x + halfWidth(after));
     const top = Math.min(before.y - halfHeight(before), after.y - halfHeight(after));
