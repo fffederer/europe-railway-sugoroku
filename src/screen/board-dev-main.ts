@@ -233,7 +233,7 @@ function stressBoard(): WorkingBoardData {
   for (let i = 1; i < rows.length; i++) {
     for (const col of cols.filter((_, j) => j % 4 === 0)) data.links.push({ a: idAt(col, rows[i - 1]!), b: idAt(col, rows[i]!) });
   }
-  // 小さな島の駅(格子点が海にあり、島の絵を大きく描く)の見本。海岸線のデータに載らないヘルゴラント島。
+  // 小さな島の駅(格子点が海にあってよく、島の絵は実際の大きさのまま)の見本。海岸線のデータに載らないヘルゴラント島。
   data.stations.push({
     id: 'helgoland',
     col: 41,

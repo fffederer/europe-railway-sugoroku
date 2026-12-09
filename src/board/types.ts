@@ -161,7 +161,7 @@ export type StationSquare = {
   port?: true;
   /** 駅を置く格子点。lat・lon は実際の位置のまま。地図に描かないテスト用の小さな盤面では省ける。 */
   gridPoint?: GridPoint;
-  /** 小さな島(格子点が陸にない島)の駅。格子点が海にあってよく、島の絵を格子点まで大きく描く。 */
+  /** 小さな島(格子点が陸にない島)の駅。格子点が海にあってよく、島の絵は大きくせず、実際の大きさのまま描く。 */
   island?: true;
   properties: Property[];
   /**

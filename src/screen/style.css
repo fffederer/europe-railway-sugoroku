@@ -160,13 +160,6 @@ body {
   r: calc(9px / var(--zoom, 1));
 }
 
-/* 大きく描いた小さな島。岸の線は、大きくしても太くならないようにする。 */
-.enlarged-island {
-  stroke: var(--coast);
-  stroke-width: 1.2;
-  vector-effect: non-scaling-stroke;
-}
-
 /* 開発用の画面の格子の線と番号。 */
 .grid-line {
   stroke: #7a8a99;

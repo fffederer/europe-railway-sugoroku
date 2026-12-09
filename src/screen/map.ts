@@ -1,12 +1,11 @@
-import { geoPath, type GeoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo';
-import type { Polygon } from 'geojson';
+import { geoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import atlasUrl from 'world-atlas/countries-50m.json?url';
 import { BUNDLED_NATURAL_FEATURES, type LatLon, type NaturalFeature } from '../board/natural-features';
 import type { GridPoint } from '../board/grid';
 import type { Board, Square, SquareId } from '../board/types';
-import { GRID_PX, layoutBoard, type Point } from './board-layout';
+import { layoutBoard, type Point } from './board-layout';
 import {
   MAX_ZOOM,
   cameraTransform,
@@ -21,7 +20,6 @@ import {
   type Offset,
   type Size,
 } from './camera';
-import { enlargedIsland, islandOf, landPolygonsOf } from './island';
 import { labelMinZooms, stationPriority, type MapLabel } from './marks';
 import { placeNaturalLabel, type Rect } from './natural-labels';
 
@@ -43,8 +41,6 @@ const MARKS_RESIZE_DELAY = 150;
  * いちばん縮小したとき(OVERVIEW_ZOOM)の大きさのまま残った長い駅名(約200px)が、拡大したときに画面の端にはみ出さない幅。
  */
 const MARKS_OVERSCAN = 200 / OVERVIEW_ZOOM;
-/** 小さな島を大きく描くときに、駅の格子点から岸までにとる余白(格子)。 */
-const ISLAND_MARGIN = 0.35;
 
 type Atlas = Topology<{ countries: GeometryCollection; land: GeometryCollection }>;
 
@@ -310,10 +306,7 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
     if (label) naturalLabels.append(label);
   }
 
-  const islands = board.squares.flatMap((s) =>
-    s.kind === 'station' && s.island ? [{ station: s, at: pointOf(s.id) }] : [],
-  );
-  void drawGeography(geography, projection, islands);
+  void drawGeography(geography, projection);
 
   const markOverview = ({ destination, presidents }: OverviewMarks): void => {
     const at = pointOf(destination);
@@ -680,19 +673,15 @@ function stationLabel(
   return { element: group, box: { left: best.left, top: best.top, width, height } };
 }
 
-/** 大きく描く島の駅: 駅と、その格子点の地図の上の位置。 */
-type IslandStation = { station: Extract<Square, { kind: 'station' }>; at: Point };
-
-async function drawGeography(layer: SVGGElement, projection: GeoProjection, islands: IslandStation[]): Promise<void> {
+async function drawGeography(layer: SVGGElement, projection: GeoProjection): Promise<void> {
   const path = geoPath(projection);
   try {
     const response = await fetch(atlasUrl);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const atlas = (await response.json()) as Atlas;
     const { countries, land } = atlas.objects;
-    const landShape = feature(atlas, land);
     const shapes: [string, GeoPermissibleObjects][] = [
-      ['land', landShape],
+      ['land', feature(atlas, land)],
       ['border', mesh(atlas, countries, (a, b) => a !== b)],
       ['coastline', mesh(atlas, countries, (a, b) => a === b)],
     ];
@@ -700,42 +689,8 @@ async function drawGeography(layer: SVGGElement, projection: GeoProjection, isla
       const d = path(shape);
       if (d) layer.append(svgElement('path', { class: className, d }));
     }
-    if (islands.length > 0) drawEnlargedIslands(layer, projection, path, landPolygonsOf(landShape), islands);
   } catch (error) {
     // 地図の背景が読めなくても、盤面だけで遊べるようにする。
     console.error('地図データを読み込めませんでした', error);
-  }
-}
-
-/**
- * 小さな島の駅の格子点が島の外(海)にあるときは、その島の絵だけを、格子点を含む必要最低限の大きさまで大きく描く。
- * 島は、駅の実際の位置を含む陸の形か、なければ実際の位置から1格子以内にある小さな陸の形のうち、いちばん近いもの。
- * 海岸線のデータに載らないほど小さな島(どちらもない)は、格子点に、格子点を含む小さな島の形を描く。
- */
-function drawEnlargedIslands(
-  layer: SVGGElement,
-  projection: GeoProjection,
-  path: GeoPath,
-  polygons: Polygon[],
-  islands: IslandStation[],
-): void {
-  const margin = ISLAND_MARGIN * GRID_PX;
-  for (const { station, at } of islands) {
-    const island = islandOf(station, polygons, projection, GRID_PX);
-    if (!island) {
-      layer.append(svgElement('circle', { class: 'land enlarged-island', cx: at.x, cy: at.y, r: margin * 1.3 }));
-      continue;
-    }
-    const enlarged = enlargedIsland(island.ring, at, margin);
-    const d = enlarged && path(island.polygon);
-    if (!enlarged || !d) continue;
-    const { center, scale } = enlarged;
-    layer.append(
-      svgElement('path', {
-        class: 'land enlarged-island',
-        d,
-        transform: `translate(${center.x},${center.y}) scale(${scale}) translate(${-center.x},${-center.y})`,
-      }),
-    );
   }
 }
