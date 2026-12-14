@@ -12,21 +12,30 @@
 
 ## 完成したときの公開(利用者が行う)
 
-1. リポジトリを public にする。Settings → General → Danger Zone → Change visibility で切り替える。CLI なら、このフォルダで次でもよい。
+1. 手元のコミットをすべて GitHub に push する。配置されるのは GitHub にある `master` で、手元にだけあるコミットは公開用の URL に反映されない。
+
+   ```sh
+   git status -sb
+   git push
+   ```
+
+   `git status -sb` の1行目に `[ahead 83]` のように出ていれば、その数だけ push していないコミットがある。push したあとにもう一度実行し、`ahead` が消えていればよい。
+
+2. リポジトリを public にする。Settings → General → Danger Zone → Change visibility で切り替える。CLI なら、このフォルダで次でもよい。
 
    ```sh
    gh repo edit --visibility public --accept-visibility-change-consequences
    ```
 
-2. リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする。CLI なら、このフォルダで次でもよい。
+3. リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする。CLI なら、このフォルダで次でもよい。
 
    ```sh
    gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow
    ```
 
-3. **Actions** の画面で「Deploy to GitHub Pages」を開き、「Run workflow」で走らせる(CLI なら `gh workflow run deploy-pages.yml`)。成功するのを待つ。
+4. **Actions** の画面で「Deploy to GitHub Pages」を開き、「Run workflow」で走らせる(CLI なら `gh workflow run deploy-pages.yml`)。成功するのを待つ。
 
-4. 公開用の URL は `https://<ユーザー名>.github.io/europe-railway-sugoroku/`。Settings → Pages にも表示される。
+5. 公開用の URL は `https://<ユーザー名>.github.io/europe-railway-sugoroku/`。Settings → Pages にも表示される。
 
 ## 公開後に確かめること
 
@@ -37,7 +46,7 @@
 ## 更新を反映する
 
 1. 変更をコミットして `master` に push する(`git push`)。
-2. Actions の画面で、テストとビルド(public なら配置も)が成功したのを確かめる。失敗したときは、ログでテストかビルドのどこで止まったかを見て直し、もう一度 push する。
+2. Actions の画面で、テストとビルド(public なら配置も)が成功したのを確かめる。失敗したときは、ログでテストかビルドのどこで止まったかを見て直し、もう一度 push する。「Run workflow」は GitHub にある `master` を配置し直すだけなので、push の代わりにはならない。
 3. 遊ぶ側では、次にオンラインで開いたときに新しい版を読み込み、開始画面か設定画面にいるときに画面を読み込み直して切り替わる。ゲームの途中では切り替えず、開始画面に戻ったときに切り替わる。
 
 ブラウザの古い保存(キャッシュ)が残って新しい版にならないときは、ページを開き直す。それでも変わらなければ、ブラウザのサイトデータを消して開き直す(セーブデータも消えるので注意)。
