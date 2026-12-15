@@ -244,6 +244,12 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     const gameMap = map;
     const panel = document.createElement('aside');
     panel.className = 'panel';
+    // 右の欄のうち、状態が変わるたびに描き直す部分と、描き直さない末尾のボタン。
+    // 描き直す部分に早送りのボタンを置くと、早送りの間は押している途中で作り直されて、押せないことがある。
+    const panelBody = document.createElement('div');
+    const footer = document.createElement('div');
+    footer.className = 'panel-footer';
+    panel.append(panelBody, footer);
     const mapArea = document.createElement('main');
     mapArea.className = 'map-area';
     const hud = createHud();
@@ -420,18 +426,17 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     let fastForward = false;
     // CPU の次のコマンドを待っているタイマー。
     let cpuTimer: number | null = null;
-    const cpuBar = document.createElement('div');
-    cpuBar.className = 'cpu-bar';
-    // CPU の社長がいるゲームでは、人間の番にも出して、早送りを切り替えられるようにする。
-    cpuBar.hidden = true;
     const hasCpu = state.presidents.some((president) => president.cpu !== null);
-    const cpuLabel = document.createElement('span');
-    cpuLabel.className = 'cpu-bar-label';
+    const fastState = document.createElement('span');
+    fastState.className = 'fast-forward-state';
+    // オンかオフかは aria-pressed で伝わる。
+    fastState.setAttribute('aria-hidden', 'true');
     const showFastForward = (): void => {
       fastButton.classList.toggle('is-selected', fastForward);
       fastButton.setAttribute('aria-pressed', String(fastForward));
+      fastState.textContent = fastForward ? 'オン' : 'オフ';
     };
-    const fastButton = button('⏩ 早送り', true, () => {
+    const fastButton = button('⏩ CPU の番を早送り', true, () => {
       fastForward = !fastForward;
       showFastForward();
       // 演出の途中では描き直さない(演出のあとで描く新しい状態が、先に見えてしまう)。次の1手から速さが変わる。
@@ -441,9 +446,16 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       cpuTimer = null;
       render();
     });
-    fastButton.className = 'cpu-bar-fast';
-    cpuBar.append(cpuLabel, fastButton);
-    mapArea.append(cpuBar);
+    fastButton.className = 'fast-forward';
+    fastButton.append(fastState);
+    const restart = button('開始画面に戻る', true, () => {
+      if (isOver(state)) showStart();
+      else confirmQuit(showStart);
+    });
+    restart.classList.add('restart');
+    // 早送りは一度オンにすれば続くので、欄の末尾に置く。CPU の社長がいるゲームでは、人間の番にも切り替えられる。
+    // 地図の上には置かない(物件を買う窓や売り場の窓のボタンに重なり、窓を閉じられなくなる)。
+    footer.append(fastButton, restart);
 
     /** 窓や演出を出している間は、CPU の番を進めない。 */
     const cpuPaused = (): boolean =>
@@ -1009,14 +1021,13 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         noticeWait,
       );
       renderPanel(
-        panel,
+        panelBody,
         shown,
         board,
         shownMessage,
         squareName,
         gameMap,
         dispatch,
-        showStart,
         () => {
           assetsOpen = true;
           render();
@@ -1034,8 +1045,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           render();
         },
       );
-      cpuBar.hidden = !hasCpu || isOver(state);
-      cpuLabel.textContent = cpu ? `🤖 ${currentPresident(shown).name}社長(CPU)の番` : '🤖 CPU の番を';
+      fastButton.hidden = !hasCpu || isOver(state);
       showFastForward();
       // 物件を買う窓・売る窓は作り直すので、一覧をスクロールした位置を引き継ぐ。
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
@@ -1908,7 +1918,6 @@ function renderPanel(
   squareName: (id: SquareId) => string,
   map: BoardMap,
   dispatch: (command: Command) => void,
-  quit: () => void,
   openAssets: () => void,
   openHand: () => void,
   openHowTo: () => void,
@@ -2049,12 +2058,6 @@ function renderPanel(
   koboldItem.textContent = `${KOBOLD_ICON} コボルト`;
   legend.append(destinationItem, stopItem, koboldItem);
 
-  const restart = button('開始画面に戻る', true, () => {
-    if (over) quit();
-    else confirmQuit(quit);
-  });
-  restart.classList.add('restart');
-
   panel.replaceChildren(
     title,
     turn,
@@ -2084,7 +2087,6 @@ function renderPanel(
     actions,
     directions,
     legend,
-    restart,
   );
 }
 
