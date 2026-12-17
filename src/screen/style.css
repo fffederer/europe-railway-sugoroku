@@ -2,7 +2,7 @@
   --sea: #cfe3f1;
   --land: #f6f1e3;
   --coast: #6f93ab;
-  --border: #b3a488;
+  --border: #8d5a97;
   --sea-route: #1f6fa8;
   --sea-label: #3d6f91;
   --river: #4a90c2;
@@ -101,7 +101,7 @@ body {
 }
 
 /*
- * 全体図: 駅名と色マスを省き、陸地・路線・駅の点と、社長と目的地の印だけを描く(国境・自然地理も描かない)。
+ * 全体図: 駅名と色マスを省き、陸地・路線・駅の点と、国ごとの塗り分け・国境・国名、社長と目的地の印だけを描く(自然地理は描かない)。
  * 線は太さを倍率で変えず、点は倍率(--zoom。地図を動かし終えてから渡す)で割り戻して、画面の上で同じ大きさに見せる。
  */
 :is(.overview-marks, .overview-stations) {
@@ -116,7 +116,6 @@ body {
     .labels,
     .natural-labels,
     .natural-features,
-    .border,
     .grid-lines,
     .overlay,
     .squares
@@ -178,6 +177,11 @@ body {
   transition: transform 0.4s ease;
 }
 
+/* カードで飛ばされた社長を追うときは、ゆっくり動き出し、ゆっくり止まる(時間は距離に合わせて指定する)。 */
+.camera.is-flying {
+  transition-timing-function: ease-in-out;
+}
+
 /* 指やマウスで動かしている間は、指に遅れずについてくるようにする。 */
 .board-map.is-moving .camera {
   transition: none;
@@ -206,8 +210,68 @@ body {
 .border {
   fill: none;
   stroke: var(--border);
-  stroke-width: 1;
-  stroke-dasharray: 5 3;
+  /* 線路と同じく、画面の上で同じ太さに見せる。 */
+  stroke-width: calc(3px * var(--mark-scale, 1));
+  stroke-linejoin: round;
+}
+
+/* 国境の線の縁取り。塗り分けた色の上でも、線路の上でも見分けやすくする。 */
+.border-edge {
+  stroke: #ffffff;
+  stroke-opacity: 0.9;
+  stroke-width: calc(7px * var(--mark-scale, 1));
+}
+
+.board-map.is-overview .border {
+  stroke-width: calc(1.3px / var(--zoom, 1));
+}
+
+.board-map.is-overview .border-edge {
+  stroke-width: calc(3px / var(--zoom, 1));
+}
+
+/* 国ごとの塗り分け。隣り合う国は別の色にする(色の番号は country-areas.ts)。 */
+.country-0 {
+  fill: #f7dcc4;
+}
+
+.country-1 {
+  fill: #d9ebc6;
+}
+
+.country-2 {
+  fill: #e4d8f0;
+}
+
+.country-3 {
+  fill: #fbeeb0;
+}
+
+.country-4 {
+  fill: #f6cfd4;
+}
+
+.country-5 {
+  fill: #cfe8dc;
+}
+
+.country-name {
+  fill: #3b3454;
+  fill-opacity: 0.55;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-opacity: 0.6;
+  stroke-width: 0.12em;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.country-name.is-omitted {
+  display: none;
 }
 
 .link {
@@ -422,6 +486,47 @@ body {
 }
 
 /* 目的地に止まれるときは、目的地の色で、太く囲む。 */
+/* 目的地への最短の方向の矢印。 */
+.shortest-arrow {
+  fill: var(--destination);
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.shortest-arrow path {
+  animation: shortest-nudge 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes shortest-nudge {
+  to {
+    transform: translateX(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortest-arrow path {
+    animation: none;
+  }
+}
+
+/* 駅を調べる間: 押せる駅の輪。止まれるマスの印は、見えるだけで押せない。 */
+.inspect-target {
+  fill: rgba(29, 78, 216, 0.12);
+  stroke: #1d4ed8;
+  stroke-width: 3;
+  cursor: pointer;
+}
+
+.inspect-target:hover {
+  fill: rgba(29, 78, 216, 0.35);
+}
+
+.stop.is-passive {
+  pointer-events: none;
+}
+
 .stop-destination .stop-ring {
   fill: rgba(230, 0, 126, 0.3);
   stroke: var(--destination);
@@ -1321,6 +1426,102 @@ button.hud-route-choice.is-selected {
   border-color: #15803d;
   box-shadow: inset 0 0 0 2px #15803d;
   background: #dcfce7;
+}
+
+/* 左下の列: 地図の操作の切り替えと、行動の窓(移動中はサイコロ)。 */
+.hud-left {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* 地図の操作の切り替え。オンのものは、地を濃くして見分ける。 */
+.map-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+button.map-tool {
+  padding: 8px 10px;
+  border: 3px solid var(--hud-ink);
+  border-radius: 12px;
+  background: var(--hud-paper);
+  box-shadow: 0 3px 0 rgba(20, 33, 61, 0.35);
+  color: var(--hud-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+button.map-tool[aria-pressed='true'] {
+  background: var(--hud-ink);
+  color: #ffffff;
+}
+
+/* サイコロやルーレットを止めるボタン。 */
+button.stop-button {
+  align-self: center;
+  padding: 10px 26px;
+  border: 3px solid #14213d;
+  border-radius: 999px;
+  background: #d62839;
+  box-shadow: 0 4px 0 rgba(20, 33, 61, 0.45);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+button.stop-button.is-pressed {
+  opacity: 0.35;
+  box-shadow: none;
+  transform: translateY(4px);
+}
+
+button.stop-button[hidden] {
+  display: none;
+}
+
+.hud-tumbling-dice {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.hud-tumbling-dice.is-multi {
+  grid-template-columns: repeat(2, 44px);
+}
+
+/* 遠くへ移るときに、地図を暗くしてから位置を変え、明るくする。 */
+.map-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #14213d;
+  animation: curtain-fall 0.25s ease-out both;
+}
+
+.map-curtain.is-lifting {
+  animation: curtain-lift 0.25s ease-in both;
+}
+
+@keyframes curtain-fall {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes curtain-lift {
+  to {
+    opacity: 0;
+  }
 }
 
 .hud-actions,
@@ -2726,4 +2927,22 @@ button.howto-open {
 /* 開始画面に戻るかを確かめる窓のボタン。右に寄せる。 */
 .confirm-quit-actions {
   justify-content: flex-end;
+}
+
+/* 駅を調べる窓。物件とカードの一覧だけをスクロールする。 */
+.inspect .dialog-card {
+  max-width: 760px;
+}
+
+.inspect-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.inspect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
 }

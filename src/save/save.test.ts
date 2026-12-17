@@ -279,3 +279,42 @@ describe('保存領域が使えないとき', () => {
     expect(() => clearSlot(unusable, 0)).not.toThrow();
   });
 });
+
+describe('カード売り場の品ぞろえの記録', () => {
+  const bundled = loadBundledBoard();
+  const state = startGame(
+    bundled,
+    { presidents: [{ name: 'あか', color: 'red', cpu: null }, { name: 'あお', color: 'blue', cpu: null }], years: 1 },
+    mulberry32,
+    1,
+  );
+  const reload = (change: (data: { version: number; state: Record<string, unknown> }) => void) => {
+    const storage = memoryStorage();
+    saveGame(storage, 0, state, 1);
+    const [key, text] = [...storage.items][0]!;
+    const data = JSON.parse(text);
+    change(data);
+    storage.items.set(key, JSON.stringify(data));
+    const [slot] = loadSlots(storage, bundled);
+    if (slot?.kind !== 'saved') throw new Error(`読み込めない: ${slot?.kind}`);
+    return slot.state;
+  };
+
+  it('記録のない版5のデータは、今月分を抽選して再開できる。ほかの記録は変わらない', () => {
+    const loaded = reload((data) => {
+      data.version = 5;
+      delete data.state.shopLineups;
+    });
+    expect(Object.keys(loaded.shopLineups).sort()).toEqual(Object.keys(state.shopLineups).sort());
+    for (const lineup of Object.values(loaded.shopLineups)) expect(new Set(lineup).size).toBe(4);
+    expect({ ...loaded, shopLineups: null, rngState: 0 }).toEqual({ ...state, shopLineups: null, rngState: 0 });
+  });
+
+  it('なくなったカードが並んでいるデータも、抽選し直して再開できる', () => {
+    const shop = Object.keys(state.shopLineups)[0]!;
+    const loaded = reload((data) => {
+      (data.state.shopLineups as Record<string, string[]>)[shop] = ['no-such-card'];
+    });
+    expect(loaded.shopLineups[shop]).toHaveLength(4);
+  });
+});

@@ -88,6 +88,7 @@ const plain: CpuSettings = {
   ticketDistance: 10,
   attackDistance: 4,
   shopHandSize: 2,
+  readsShops: false,
 };
 
 /** 番の社長(行動順の最初)を、決めた状態にしたゲーム。 */
@@ -546,7 +547,7 @@ const shopBoard: Board = {
 describe('CPU のカード売り場', () => {
   /** 番の社長が、H の売り場にいる。 */
   const shopping = (first: Partial<President> = {}): GameState =>
-    game({ position: 'H', ...first }, { turn: { phase: 'shopping', lineup: ['steps-2', 'ticket-2', 'blow'] } });
+    game({ position: 'H', ...first }, { turn: { phase: 'shopping' }, shopLineups: { H: ['steps-2', 'ticket-2', 'blow'] } });
   const shop = (first: Partial<President>, settings: CpuSettings = plain) =>
     playTurn(shopBoard, shopping(first), diceSequence(1), settings);
   const buy = (id: string): Command => ({ type: 'buyCard', card: id });
@@ -582,6 +583,33 @@ describe('CPU のカード売り場', () => {
   it('決めた枚数が手札の上限より多くても、上限を超えては買わない', () => {
     const hand = Array.from({ length: 8 }, () => held('fair'));
     expect(shop({ hand }, { ...plain, shopHandSize: 99 }).commands).toEqual([leave]);
+  });
+});
+
+describe('CPU の、品ぞろえを見た行先の選び方', () => {
+  /** 番の社長が M で出目2を出し、H(売り場。品ぞろえは ticket-2)か、反対側の P(プラスマス)に止まる。止まったマスを返す。 */
+  const stopFrom = (settings: CpuSettings, destination: string, money = 300 * MAN) => {
+    const from = game({ position: 'M', money }, { destination, shopLineups: { H: ['ticket-2'] } });
+    const { events } = playTurn(shopBoard, from, diceSequence(2), settings);
+    return events.flatMap((event) => (event.type === 'moveConfirmed' ? [event.to] : []));
+  };
+  const reader: CpuSettings = { ...plain, readsShops: true };
+
+  it('欲しいカードを買える売り場に、プラスマスより優先して止まる', () => {
+    expect(stopFrom(reader, 'T')).toEqual(['H']);
+    expect(stopFrom(plain, 'T')).toEqual(['P']);
+  });
+
+  it('買えるカードのない売り場は、優先しない', () => {
+    expect(stopFrom(reader, 'T', 100 * MAN)).toEqual(['P']);
+  });
+
+  it('「ふつう」と「つよい」だけが、品ぞろえを見る', () => {
+    expect([CPU_SETTINGS.weak, CPU_SETTINGS.normal, CPU_SETTINGS.strong].map((s) => s.readsShops)).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });
 

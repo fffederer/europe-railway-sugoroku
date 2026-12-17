@@ -19,6 +19,7 @@ import {
   propertiesOf,
   salePriceOf,
   shopLineup,
+  shopLineupAt,
   shopPriceOf,
   totalAssets,
   yearMultiplier,
@@ -62,6 +63,8 @@ export type CpuSettings = {
    * 手札の上限より多くしても、上限までしか買わない。
    */
   shopHandSize: number;
+  /** 止まるマスを選ぶときに、カード売り場の今月の品ぞろえを見るか。 */
+  readsShops: boolean;
 };
 
 /**
@@ -78,6 +81,7 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
     ticketDistance: 15,
     attackDistance: 2,
     shopHandSize: 2,
+    readsShops: false,
   },
   normal: {
     reserve: 5000 * MAN,
@@ -85,6 +89,7 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
     ticketDistance: 10,
     attackDistance: 4,
     shopHandSize: 4,
+    readsShops: true,
   },
   strong: {
     reserve: 500 * MAN,
@@ -92,6 +97,7 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
     ticketDistance: 7,
     attackDistance: 6,
     shopHandSize: 6,
+    readsShops: true,
   },
 };
 
@@ -373,7 +379,8 @@ function nextMove(board: Board, state: GameState, turn: MovingTurn, settings: Cp
 /**
  * 止まるマスまでの経路を選ぶ。
  * 目的地にぴったり止まれるなら、行く。そうでなければ、寄り道の幅に収まるマスのうち、
- * 物件を買える駅、プラスマス、カードマス、ほかの駅、マイナスマスの順に選ぶ。
+ * 物件を買える駅、欲しいカードを買える売り場(品ぞろえを見る強さだけ)、プラスマス、カードマス、ほかの駅、
+ * マイナスマスの順に選ぶ。
  * 同じ種類なら目的地に近いマス、それも同じなら盤面のマスの順で先のマスにする。
  * 同じマスへの経路がいくつかあれば、コボルトが自分に付かない経路(先頭)を選ぶ。
  */
@@ -387,9 +394,10 @@ function chooseRoute(board: Board, state: GameState, settings: CpuSettings): Rou
   const rankOf = (id: SquareId): number => {
     const square = squares.get(id);
     if (unownedAt(state, square).some((p) => p.price <= budget)) return 0;
-    if (square?.kind === 'plus') return 1;
-    if (square?.kind === 'card') return 2;
-    return square?.kind === 'minus' ? 4 : 3;
+    if (settings.readsShops && wantedCard(state, settings, budget, shopLineupAt(board, state, id)) !== null) return 1;
+    if (square?.kind === 'plus') return 2;
+    if (square?.kind === 'card') return 3;
+    return square?.kind === 'minus' ? 5 : 4;
   };
 
   const distances = new Map(
@@ -434,17 +442,26 @@ function propertiesToBuy(board: Board, state: GameState, settings: CpuSettings):
   return chosen;
 }
 
+/** カード売り場で次に買うカード。買わずに出るなら null。 */
+function cardToBuy(board: Board, state: GameState, settings: CpuSettings): CardId | null {
+  return wantedCard(state, settings, budgetOf(board, state, settings), shopLineup(board, state));
+}
+
 /**
- * カード売り場で次に買うカード。買わずに出るなら null。
+ * 売り場に並ぶカード lineup のうち、使える金額 budget で買いたいもの。なければ null。
  * 手札が、売り場でそろえる枚数(手札の上限まで)になるまで、手札にないカードのうち、
  * 手元に残す金額を割らずに買えるものを、残す値打ちの高い順(同じなら売り場の並びの順)に買う。
  */
-function cardToBuy(board: Board, state: GameState, settings: CpuSettings): CardId | null {
+function wantedCard(
+  state: GameState,
+  settings: CpuSettings,
+  budget: number,
+  lineup: CardDefinition[],
+): CardId | null {
   const { hand } = currentPresident(state);
   if (hand.length >= Math.min(settings.shopHandSize, HAND_LIMIT)) return null;
-  const budget = budgetOf(board, state, settings);
   let best: CardDefinition | null = null;
-  for (const sold of shopLineup(board, state)) {
+  for (const sold of lineup) {
     if (hand.some((held) => held.card === sold.id)) continue;
     if (shopPriceOf(state, sold) > budget) continue;
     if (!best || keepValueOf(sold) > keepValueOf(best)) best = sold;

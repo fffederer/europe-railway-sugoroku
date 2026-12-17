@@ -4,11 +4,11 @@ import { formatMoney } from './money';
 /**
  * 地図の上に重ねる演出。目的地に着いたときのお祝いと、
  * 次の目的地、プラスマス・マイナスマスの金額、カードマスのカードを決めるルーレット。
- * どちらも見た目だけのもので、結果はエンジンが決めている。押すと先へ進める。
+ * 見た目だけのもので、結果はエンジンが決める。ルーレットは、押した瞬間に結果を決めて止まる。
  * 動きを減らす設定の利用者には、動きを省いて結果だけを出す。
  */
 
-function prefersReducedMotion(): boolean {
+export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
@@ -230,58 +230,71 @@ export function holdSpotlight(host: HTMLElement, milliseconds: number, onDone: (
   layer.addEventListener('click', finish);
 }
 
-const REEL_FIRST_MILLISECONDS = 50;
-/** 1つ進むごとに、次が入ってくるまでの時間をこの倍率で延ばす(だんだん遅くなる)。 */
-const REEL_SLOWDOWN = 1.1;
+/** 回っている間、次の候補が入ってくるまでの時間。 */
+const REEL_SPIN_MILLISECONDS = 90;
+/** 押されてから止まるまでに、上から入ってくる2つの時間。だんだん遅くなって止まる。 */
+const REEL_STOP_MILLISECONDS = [150, 240] as const;
 
 /**
- * ルーレットの種類ごとの長さ。steps はリールが止まるまでに上から入ってくる候補の数、
+ * ルーレットの種類ごとの時間。autoMilliseconds は、CPU の番に自動で止めるまでの時間、
  * decidedMilliseconds は止まったあとに結果を見せておく時間。
- * 目的地は約3秒かけて回す。プラスマス・マイナスマス・カードマスは何度も止まるので、約1.4秒で止め、結果を見せる時間も短くする。
  */
 const REEL_PACES = {
-  destination: { steps: 22, decidedMilliseconds: 2000 },
-  plus: { steps: 14, decidedMilliseconds: 650 },
-  minus: { steps: 14, decidedMilliseconds: 650 },
-  card: { steps: 14, decidedMilliseconds: 900 },
+  destination: { autoMilliseconds: 1800, decidedMilliseconds: 2000 },
+  plus: { autoMilliseconds: 900, decidedMilliseconds: 900 },
+  minus: { autoMilliseconds: 900, decidedMilliseconds: 900 },
+  card: { autoMilliseconds: 900, decidedMilliseconds: 1100 },
 } as const;
 
 /**
  * ルーレットに出す内容。kind は何を決めるか(目的地、プラスマスの金額、マイナスマスの金額、カードマスのカード)。
- * heading は見出し、candidates は候補、chosen は決まったもの、result は止まったあとに出す文。
+ * heading は見出し、candidates は候補、result は止まったあとに出す文。auto なら、押さなくても少し待って止まる(CPU の番)。
  */
 export type Roulette = {
   kind: keyof typeof REEL_PACES;
   heading: string;
   candidates: string[];
-  chosen: string;
   result: string;
+  auto: boolean;
 };
 
 /**
- * ルーレット。画面の中央の3段のリールを、候補が上から下へ流れ、
- * だんだん遅くなって、中段に chosen が来たところで止まる。
+ * ルーレット。画面の中央の3段のリールを、候補が上から下へ流れ続け、押すと止まる。
+ * 押した瞬間に decide を呼び、返された文字列(決まったもの)を中段にして止める。止まったあとに押すと閉じる。
+ * 動きを減らす設定の利用者には、候補を流さずに「？」を出し、押すと結果に替える。
  */
-export function playRoulette(host: HTMLElement, roulette: Roulette, onDone: () => void): void {
-  const { kind, heading, candidates, chosen, result } = roulette;
-  const { steps, decidedMilliseconds } = REEL_PACES[kind];
+export function playRoulette(
+  host: HTMLElement,
+  roulette: Roulette,
+  decide: () => string,
+  onDone: () => void,
+): void {
+  const { kind, heading, candidates, result, auto } = roulette;
+  const { autoMilliseconds, decidedMilliseconds } = REEL_PACES[kind];
   const layer = document.createElement('div');
   layer.className = `roulette roulette-${kind}`;
-  layer.setAttribute('role', 'status');
   const reel = document.createElement('div');
   reel.className = 'roulette-reel';
+  // 回っている間の候補は読み上げず、止まってから決まったものを読み上げる。
+  reel.setAttribute('aria-hidden', 'true');
+  const decided = paragraph('roulette-result', result);
+  decided.setAttribute('role', 'status');
+  const stopButton = createStopButton();
+  stopButton.hidden = auto;
   const box = document.createElement('div');
   box.className = 'roulette-box';
-  box.append(paragraph('roulette-heading', heading), reel, paragraph('roulette-result', result));
-  layer.append(box, paragraph('effect-skip', '押すと先へ進みます'));
+  box.append(paragraph('roulette-heading', heading), reel, decided, stopButton);
+  const skip = paragraph('effect-skip', auto ? '' : '押すと止まります');
+  layer.append(box, skip);
   host.append(layer);
+  if (!auto) stopButton.focus();
 
-  // 上下の段には、決まったものとは別の候補を出す。直前と同じ候補は続けない。
-  const fillers = candidates.filter((name) => name !== chosen);
+  // 直前と同じ候補は続けない。止めるときは、決まったものも上下の段に出さない。
+  let chosen: string | null = null;
   let lastFiller = '';
   const filler = (): string => {
-    const others = fillers.filter((name) => name !== lastFiller);
-    lastFiller = others[Math.floor(Math.random() * others.length)] ?? fillers[0] ?? chosen;
+    const others = candidates.filter((name) => name !== lastFiller && name !== chosen);
+    lastFiller = others[Math.floor(Math.random() * others.length)] ?? candidates[0] ?? '';
     return lastFiller;
   };
 
@@ -300,44 +313,63 @@ export function playRoulette(host: HTMLElement, roulette: Roulette, onDone: () =
     reel.replaceChildren(strip);
   };
 
+  const still = prefersReducedMotion();
+  let phase: 'spinning' | 'stopping' | 'decided' | 'closed' = 'spinning';
   let timer = 0;
-  let decided = false;
-  let finished = false;
-  const finish = (): void => {
-    if (finished) return;
-    finished = true;
+  let autoTimer = 0;
+  // 見えている3段(上・中・下)。1つ進むごとに、上から新しい候補が入り、下の段が出ていく。
+  let visible = still ? ['？', '？', '？'] : [filler(), filler(), filler()];
+  const roll = (entering: string, wait: number, next: () => void): void => {
+    show([entering, ...visible], wait);
+    visible = [entering, visible[0]!, visible[1]!];
+    timer = window.setTimeout(next, wait);
+  };
+  const close = (): void => {
+    if (phase === 'closed') return;
+    phase = 'closed';
     window.clearTimeout(timer);
     layer.remove();
     onDone();
   };
-  /** chosen を中段にして止める。上下の段には top と bottom を出す。 */
-  const decide = (top: string, bottom: string): void => {
-    decided = true;
-    window.clearTimeout(timer);
-    show([top, chosen, bottom]);
+  const settle = (): void => {
+    phase = 'decided';
+    show(visible);
     layer.classList.add('is-decided');
-    timer = window.setTimeout(finish, decidedMilliseconds);
+    decided.setAttribute('aria-label', `${chosen}${result}`);
+    skip.textContent = '押すと先へ進みます';
+    timer = window.setTimeout(close, decidedMilliseconds);
   };
-  // 回っている間に押すと止まり、止まったあとに押すと閉じる。
-  layer.addEventListener('click', () => (decided ? finish() : decide(filler(), filler())));
-
-  if (prefersReducedMotion()) {
-    decide(filler(), filler());
-    return;
-  }
-
-  // 見えている3段(上・中・下)。1つ進むごとに、上から新しい候補が入り、下の段が出ていく。
-  let visible = [filler(), filler(), filler()];
-  const spin = (step: number, wait: number): void => {
-    if (step >= steps) {
-      decide(visible[0]!, visible[2]!);
+  const spin = (): void => {
+    if (phase === 'spinning') {
+      roll(filler(), REEL_SPIN_MILLISECONDS, spin);
       return;
     }
-    // 最後から2つ目に決まったものを入れると、最後の1つが入ったときに中段へ来る。
-    const entering = step === steps - 2 ? chosen : filler();
-    show([entering, ...visible], wait);
-    visible = [entering, visible[0]!, visible[1]!];
-    timer = window.setTimeout(() => spin(step + 1, wait * REEL_SLOWDOWN), wait);
+    // 決まったものを入れ、もう1つ入れると、決まったものが中段へ来て止まる。
+    roll(chosen!, REEL_STOP_MILLISECONDS[0], () => roll(filler(), REEL_STOP_MILLISECONDS[1], settle));
   };
-  spin(0, REEL_FIRST_MILLISECONDS);
+  const press = (): void => {
+    if (phase === 'decided') close();
+    if (phase !== 'spinning') return;
+    phase = 'stopping';
+    window.clearTimeout(autoTimer);
+    // ボタンは隠さずに押せなくするだけにして、窓の大きさが変わらないようにする。
+    stopButton.classList.add('is-pressed');
+    chosen = decide();
+    if (!still) return;
+    visible = [filler(), chosen, filler()];
+    settle();
+  };
+  layer.addEventListener('click', press);
+  if (auto) autoTimer = window.setTimeout(press, autoMilliseconds);
+  if (still) show(visible);
+  else spin();
+}
+
+/** ルーレットやサイコロを止めるボタン。まわりの幕のどこを押しても止まるので、押したことは幕が受け取る。 */
+export function createStopButton(): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'stop-button';
+  button.textContent = '止める';
+  return button;
 }

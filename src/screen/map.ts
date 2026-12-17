@@ -1,11 +1,10 @@
 import { geoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo';
 import { feature, mesh } from 'topojson-client';
-import type { GeometryCollection, Topology } from 'topojson-specification';
 import atlasUrl from 'world-atlas/countries-50m.json?url';
 import { BUNDLED_NATURAL_FEATURES, type LatLon, type NaturalFeature } from '../board/natural-features';
 import type { GridPoint } from '../board/grid';
 import type { Board, Square, SquareId } from '../board/types';
-import { layoutBoard, type Point } from './board-layout';
+import { GRID_PX, layoutBoard, type Point } from './board-layout';
 import {
   MAX_ZOOM,
   cameraTransform,
@@ -20,6 +19,7 @@ import {
   type Offset,
   type Size,
 } from './camera';
+import { atlasName, COUNTRY_AREAS, COUNTRY_LABELS, countryFontSize, countryShapes, shapeOf, type CountryAtlas } from './country-areas';
 import { labelMinZooms, stationPriority, type MapLabel } from './marks';
 import { placeNaturalLabel, type Rect } from './natural-labels';
 
@@ -41,8 +41,6 @@ const MARKS_RESIZE_DELAY = 150;
  * いちばん縮小したとき(OVERVIEW_ZOOM)の大きさのまま残った長い駅名(約200px)が、拡大したときに画面の端にはみ出さない幅。
  */
 const MARKS_OVERSCAN = 200 / OVERVIEW_ZOOM;
-
-type Atlas = Topology<{ countries: GeometryCollection; land: GeometryCollection }>;
 
 export type { Point };
 
@@ -67,8 +65,11 @@ export type BoardMap = {
   overviewButton: HTMLButtonElement;
   /** マスの地図上の位置。 */
   pointOf(id: SquareId): Point;
-  /** マスが表示の中心に来るように、地図を動かす。倍率は変えない。 */
-  centerOn(id: SquareId): void;
+  /**
+   * マスが表示の中心に来るように、地図を動かす。倍率は変えない。
+   * milliseconds は、すべらせる時間。0 なら一瞬で移し、省くと1マス進むときの速さですべらせる。
+   */
+  centerOn(id: SquareId, milliseconds?: number): void;
   /** 全体図に描く、社長と目的地の印を描き直す。 */
   markOverview(marks: OverviewMarks): void;
 };
@@ -131,6 +132,8 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
 
   const geography = svgElement('g', { class: 'geography' });
   const natural = svgElement('g', { class: 'natural-features' });
+  // 国名は、線路・マス・駅名の下に敷く。
+  const countryNames = svgElement('g', { class: 'country-names' });
   const links = svgElement('g', { class: 'links' });
   // 山脈・河川・海・海峡の名称は、線路の上に重ねて描き、線路に隠れて読めなくならないようにする。
   const naturalLabels = svgElement('g', { class: 'natural-labels' });
@@ -145,7 +148,7 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
   const gridLines = svgElement('g', { class: 'grid-lines' });
   // 地図の全体をまとめて動かす層。
   const camera = svgElement('g', { class: 'camera' });
-  camera.append(geography, natural, gridLines, links, naturalLabels, squares, labels, overlay, overviewStations, overviewMarks);
+  camera.append(geography, natural, countryNames, gridLines, links, naturalLabels, squares, labels, overlay, overviewStations, overviewMarks);
   svg.append(camera);
   // 表示の中心は、盤面を収めた範囲の中で動かせる(盤面が画面の外へ出きらないようにする)。
   // 端の駅も表示の中心まで動かせるので、上部の窓やメッセージ欄に隠れた駅も見て押せる。
@@ -185,8 +188,27 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
     }
     // 線路と、状態に応じて描き直す印は、数が少ないので、まとめて CSS で合わせる。
     const scale = String(1 / after.zoom);
-    for (const layer of [links, overlay]) {
+    for (const layer of [geography, links, overlay]) {
       if (layer.style.getPropertyValue('--mark-scale') !== scale) layer.style.setProperty('--mark-scale', scale);
+    }
+  };
+  const countryLabels = COUNTRY_LABELS.flatMap(({ name, label: [lat, lon], span }) => {
+    const at = projection([lon, lat]);
+    if (!at) return [];
+    const element = svgElement('text', { class: 'country-name', x: at[0], y: at[1] });
+    element.textContent = name;
+    countryNames.append(element);
+    return [{ element, name, span }];
+  });
+  let countryNamesZoom = 0;
+  /** 国名の文字の大きさを、倍率に合わせる。 */
+  const sizeCountryNames = (zoom: number, overview: boolean): void => {
+    if (zoom === countryNamesZoom) return;
+    countryNamesZoom = zoom;
+    for (const { element, name, span } of countryLabels) {
+      const size = countryFontSize(name, span * GRID_PX * zoom, zoom, overview);
+      element.classList.toggle('is-omitted', size === null);
+      if (size !== null) element.setAttribute('font-size', String(size / zoom));
     }
   };
   const show = (next: Camera): void => {
@@ -196,6 +218,7 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
     shown = { ...next, zoom: Math.min(limits.max, Math.max(limits.min, next.zoom)) };
     camera.style.transform = cameraTransform(shown, view);
     const overview = isOverview(shown, OVERVIEW_ZOOM);
+    sizeCountryNames(shown.zoom, overview);
     svg.classList.toggle('is-overview', overview);
     overviewButton.setAttribute('aria-pressed', String(overview));
     if (!overview) {
@@ -211,15 +234,31 @@ export function createBoardMap(board: Board, options: BoardMapOptions = {}): Boa
       svg.style.setProperty('--zoom', String(zoom));
     }, MARKS_RESIZE_DELAY);
   };
-  const centerOn = (id: SquareId): void => show(centeredOn(shown, pointOf(id)));
+  const centerOn = (id: SquareId, milliseconds?: number): void => {
+    camera.style.transitionDuration = milliseconds === undefined ? '' : `${milliseconds}ms`;
+    camera.classList.toggle('is-flying', (milliseconds ?? 0) > 0);
+    show(centeredOn(shown, pointOf(id)));
+  };
+  // ボタンや指で動かすときは、いつもの速さに戻す。
+  const resetSpeed = (): void => {
+    camera.style.transitionDuration = '';
+    camera.classList.remove('is-flying');
+  };
   overviewButton.addEventListener('click', () => {
+    resetSpeed();
     const next = toggledOverview({ shown, saved }, mapSize, view, OVERVIEW_ZOOM);
     saved = next.saved;
     show(next.shown);
   });
   enableGestures(svg, () => view, {
-    pan: (drag) => show(panned(shown, drag, bounds)),
-    zoom: (at, factor) => show(zoomedAt(shown, at, factor, bounds, zoomLimits())),
+    pan: (drag) => {
+      resetSpeed();
+      show(panned(shown, drag, bounds));
+    },
+    zoom: (at, factor) => {
+      resetSpeed();
+      show(zoomedAt(shown, at, factor, bounds, zoomLimits()));
+    },
   });
   fitViewToElement(svg, (size) => {
     view = size;
@@ -678,11 +717,19 @@ async function drawGeography(layer: SVGGElement, projection: GeoProjection): Pro
   try {
     const response = await fetch(atlasUrl);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const atlas = (await response.json()) as Atlas;
-    const { countries, land } = atlas.objects;
+    const atlas = (await response.json()) as CountryAtlas;
+    const countries = countryShapes(atlas);
+    const colors = new Map(Object.values(COUNTRY_AREAS).map((area) => [area.atlas, area.color]));
+    const borders = mesh(atlas, countries, (a, b) => a !== b);
     const shapes: [string, GeoPermissibleObjects][] = [
-      ['land', feature(atlas, land)],
-      ['border', mesh(atlas, countries, (a, b) => a !== b)],
+      ['land', feature(atlas, atlas.objects.land)],
+      // 盤面にある国は、国ごとに淡く塗り分ける。盤面にない国は、陸地の色のままにする。
+      ...countries.geometries.flatMap((shape): [string, GeoPermissibleObjects][] => {
+        const color = colors.get(atlasName(shape));
+        return color === undefined ? [] : [[`country country-${color}`, shapeOf(atlas, shape)]];
+      }),
+      ['border border-edge', borders],
+      ['border', borders],
       ['coastline', mesh(atlas, countries, (a, b) => a === b)],
     ];
     for (const [className, shape] of shapes) {

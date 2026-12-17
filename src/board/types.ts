@@ -166,7 +166,7 @@ export type StationSquare = {
   properties: Property[];
   /**
    * カード売り場のある駅。売り場のない駅では省く。
-   * 品ぞろえは、止まるたびに、売り場での価格(CardDefinition.price)があるカードから抽選する。
+   * 品ぞろえは、毎月の初めに、売り場での価格(CardDefinition.price)があるカードから抽選する。
    */
   cardShop?: true;
   /** 都市の解説。テスト用の小さな盤面では省ける。 */

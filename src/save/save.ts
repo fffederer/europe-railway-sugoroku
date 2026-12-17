@@ -6,8 +6,12 @@ import {
   MIN_PRESIDENTS,
   MIN_YEARS,
   PRESIDENT_COLORS,
+  drawShopLineups,
+  hasCardShop,
+  shopCards,
   type GameState,
 } from '../engine/engine';
+import { mulberry32 } from '../engine/random';
 
 /**
  * セーブ: ゲーム状態を、ブラウザ内の保存領域の保存枠に保存し、読み込む。
@@ -19,9 +23,11 @@ export const SLOT_COUNT = 3;
 
 /**
  * 保存データの形式の版番号。保存する形(ゲーム状態の持ち方を含む)を変えたら上げる。
- * 5 は、同梱の盤面を格子の盤面に切り替えた版。
+ * 5 は、同梱の盤面を格子の盤面に切り替えた版。6 は、カード売り場の今月の品ぞろえを加えた版。6 は、カード売り場の今月の品ぞろえを加えた版。
  */
-export const SAVE_FORMAT_VERSION = 5;
+export const SAVE_FORMAT_VERSION = 6;
+/** 読み込める形式の版番号。5 は、カード売り場の品ぞろえの記録がない形式。 */
+const READABLE_VERSIONS: ReadonlySet<number> = new Set([5, SAVE_FORMAT_VERSION]);
 
 /**
  * 格子の盤面に切り替える前の、古い盤面で保存した版(2〜4)。マスも駅も今の盤面と合わないので再開できず、読み込むときに捨てる。
@@ -107,9 +113,9 @@ function loadSlot(storage: SaveStorage, board: Board, slot: number): SlotContent
     clearSlot(storage, slot);
     return { kind: 'discarded' };
   }
-  if (data.version !== SAVE_FORMAT_VERSION) return { kind: 'broken', problem: 'unsupportedVersion' };
+  if (!READABLE_VERSIONS.has(data.version)) return { kind: 'broken', problem: 'unsupportedVersion' };
   const { savedAt } = data;
-  const state = relocatePresidents(board, data.state);
+  const state = restockShops(board, relocatePresidents(board, data.state));
   if (typeof savedAt !== 'number' || !Number.isFinite(savedAt) || !isGameState(board, state)) {
     return { kind: 'broken', problem: 'corrupted' };
   }
@@ -136,6 +142,30 @@ function relocatePresidents(board: Board, state: unknown): unknown {
       isRecord(president) ? { ...president, position: relocate(president.position) } : president,
     ),
   };
+}
+
+/**
+ * カード売り場の品ぞろえの記録がないか、いまの盤面の売り場やカードと合わないときは、今月分を抽選し直す。
+ * ほかの記録は変えない。
+ */
+function restockShops(board: Board, state: unknown): unknown {
+  if (!isRecord(state) || !isNonNegativeInteger(state.rngState) || isShopLineups(board, state.shopLineups)) return state;
+  const { lineups, rngState } = drawShopLineups(board, mulberry32, state.rngState);
+  return { ...state, shopLineups: lineups, rngState };
+}
+
+/** 盤面 board のすべての売り場に、売り場に置けるカードが並んでいるか。 */
+function isShopLineups(board: Board, value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const sold = new Set(shopCards(board).map((card) => card.id));
+  const shops = board.squares.filter((square) => hasCardShop(board, square.id)).map((square) => square.id);
+  return (
+    Object.keys(value).length === shops.length &&
+    shops.every((id) => {
+      const lineup = value[id];
+      return Array.isArray(lineup) && lineup.length > 0 && lineup.every((card) => sold.has(card));
+    })
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

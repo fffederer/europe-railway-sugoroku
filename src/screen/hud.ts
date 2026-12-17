@@ -8,6 +8,7 @@ import {
 } from '../engine/engine';
 import { colorCode } from './colors';
 import { KOBOLD_ICON } from './condition';
+import { createStopButton, prefersReducedMotion } from './effects';
 import { renderMessage, type Message } from './message';
 import { moneyElement } from './money';
 
@@ -28,6 +29,7 @@ export type HudDestination = { name: string; distance: number };
  * message が null のときは、メッセージ欄を出さない。openHand は、手札の窓を開く。
  * routeChoices は、移動中に経路の結果を選ぶ選択肢(なければ null)。メッセージ欄と同じ中央の列に出す。
  * locked は、CPU の番で操作を受け付けないか。行動を選ぶ窓を出さない。
+ * mapTools は、地図の操作を切り替えるボタン(出さないときは null)。左下の窓の上に出す。
  * onMessageNext は、メッセージ欄を押して次の文章へ進めるときに呼ぶ(進めないときは null)。
  */
 export function renderHud(
@@ -40,6 +42,7 @@ export function renderHud(
   routeChoices: HTMLElement | null = null,
   locked = false,
   onMessageNext: (() => void) | null = null,
+  mapTools: HTMLElement | null = null,
 ): void {
   if (isOver(state)) {
     hud.replaceChildren();
@@ -51,9 +54,13 @@ export function renderHud(
   const bottom = document.createElement('div');
   bottom.className = 'hud-bottom';
   // 物件を買う段階では、行動の窓を出さない(物件を買う窓が代わりに出る)。
-  if (state.turn.phase === 'moving') bottom.append(movingWindow(state.turn, destination));
+  const left = document.createElement('div');
+  left.className = 'hud-left';
+  bottom.append(left);
+  if (mapTools) left.append(mapTools);
+  if (state.turn.phase === 'moving') left.append(movingWindow(state.turn, destination));
   else if (state.turn.phase === 'awaitingRoll' && !locked) {
-    bottom.append(actionWindow(currentPresident(state).hand.length > 0, dispatch, openHand));
+    left.append(actionWindow(currentPresident(state).hand.length > 0, dispatch, openHand));
   }
   if (routeChoices !== null) bottom.append(routeChoices);
   if (message !== null) {
@@ -88,39 +95,62 @@ export function renderHud(
   hud.replaceChildren(statusWindow(state, destination), bottom);
 }
 
-const TUMBLE_MILLISECONDS = 1000;
+/** CPU の番に、サイコロを自動で止めるまでの時間。 */
+const TUMBLE_AUTO_MILLISECONDS = 800;
 const TUMBLE_FACE_MILLISECONDS = 90;
 
 /**
- * サイコロを振る演出。左下の窓で count 個のサイコロを同時に転がし、同時に止めて、終わったら onDone を呼ぶ。
- * 転がっている間の目は見た目だけのもので、出目はエンジンが決める。
- * 動きを減らす設定の利用者には、演出を省く。
+ * サイコロを振る演出。左下の窓で count 個のサイコロを同時に転がし続け、host のどこかを押すと、同時に止めて onStop を呼ぶ。
+ * auto なら、押さなくても少し待って止まる(CPU の番)。
+ * 転がっている間の目は見た目だけのもので、出目は止めた瞬間にエンジンが決める。
  */
-export function tumbleDice(hud: HTMLElement, count: number, onDone: () => void): void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    onDone();
-    return;
-  }
-  let faces = Array.from({ length: count }, () => 1);
-  // 転がっている間は、合計を出さない。
-  const box = dieWindow(faces, false);
-  box.classList.add('is-tumbling');
-  const bottom = hud.querySelector('.hud-bottom');
-  if (!bottom) {
-    onDone();
-    return;
-  }
-  bottom.replaceChildren(box);
+export function tumbleDice(
+  hud: HTMLElement,
+  host: HTMLElement,
+  count: number,
+  auto: boolean,
+  onStop: () => void,
+): void {
+  // 動きを減らす設定の利用者には、転がさずに、押すのを待つ。
+  const still = prefersReducedMotion();
+  let faces = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * 6));
+  const dice = document.createElement('div');
+  dice.className = 'hud-tumbling-dice';
+  if (count > 1) dice.classList.add('is-multi');
+  if (!still) dice.classList.add('is-tumbling');
+  dice.append(...faces.map(drawDie));
+  const box = document.createElement('div');
+  box.className = 'hud-die-window';
+  box.append(dice);
+  hud.querySelector('.hud-left')?.replaceChildren(box);
+  const layer = document.createElement('div');
+  layer.className = 'spotlight';
+  host.append(layer);
 
-  const timer = window.setInterval(() => {
-    // 同じ目が続くと止まって見えるので、必ず別の目に変える。
-    faces = faces.map((face) => ((face - 1 + 1 + Math.floor(Math.random() * 5)) % 6) + 1);
-    box.replaceChildren(...faces.map(drawDie));
-  }, TUMBLE_FACE_MILLISECONDS);
-  window.setTimeout(() => {
+  const timer = still
+    ? 0
+    : window.setInterval(() => {
+        // 同じ目が続くと止まって見えるので、必ず別の目に変える。
+        faces = faces.map((face) => ((face - 1 + 1 + Math.floor(Math.random() * 5)) % 6) + 1);
+        dice.replaceChildren(...faces.map(drawDie));
+      }, TUMBLE_FACE_MILLISECONDS);
+  let stopped = false;
+  const stop = (): void => {
+    if (stopped) return;
+    stopped = true;
     window.clearInterval(timer);
-    onDone();
-  }, TUMBLE_MILLISECONDS);
+    window.clearTimeout(autoTimer);
+    layer.remove();
+    box.remove();
+    onStop();
+  };
+  const autoTimer = auto ? window.setTimeout(stop, TUMBLE_AUTO_MILLISECONDS) : 0;
+  layer.addEventListener('click', stop);
+  if (auto) return;
+  const button = createStopButton();
+  button.addEventListener('click', stop);
+  box.append(button);
+  button.focus();
 }
 
 /**

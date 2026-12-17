@@ -2,6 +2,7 @@ import './style.css';
 import { loadBundledBoard } from '../board/bundled';
 import { applyEdits, loadEdits } from '../edit/edits';
 import {
+  neighborsOf,
   sectionSquares,
   type Board,
   type CardId,
@@ -26,6 +27,7 @@ import {
   monopolistOf,
   quizPrize,
   remainingSteps,
+  shortestSteps,
   squareAmountCandidates,
   standings,
   startGame,
@@ -39,6 +41,7 @@ import {
   type Standing,
 } from '../engine/engine';
 import { mulberry32 } from '../engine/random';
+import { applyRecorded, redrawn, stirred } from '../engine/redraw';
 import { planRoutes, routeCommands, type Route, type RoutePlan, type Stop } from '../engine/route';
 import {
   actionButton,
@@ -53,7 +56,7 @@ import {
 } from './assets';
 import { colorCode } from './colors';
 import { conditionLabels, KOBOLD_ICON } from './condition';
-import { holdSpotlight, playCelebration, playRoulette } from './effects';
+import { holdSpotlight, playCelebration, playRoulette, prefersReducedMotion, type Roulette } from './effects';
 import { createDiscardDialog, createHandDialog } from './hand';
 import { createHowToDialog } from './howto';
 import { createHud, renderHud, tumbleDice } from './hud';
@@ -64,6 +67,7 @@ import {
   learningTable,
 } from './learning';
 import { drawTrainIcon } from './icons';
+import { createInspectDialog } from './inspect';
 import { createBoardMap, markTransform, svgElement, type BoardMap, type Point } from './map';
 import { createShopWindow, createTimetableDialog } from './shop';
 import { createRandomEventDialog, EVENT_ICON, eventDefinition } from './random-event';
@@ -257,124 +261,171 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     root.replaceChildren(mapArea, panel);
 
     let state =
-      'saved' in from ? from.saved : startGame(board, from.setup, mulberry32, Date.now() >>> 0);
+      'saved' in from ? from.saved : startGame(board, from.setup, mulberry32, entropy());
     /** いまの状態を保存枠に保存する。保存できたかを返す。番の初めか、ゲームが終わったときに呼ぶ。 */
     const autosave = (): boolean => saveGame(storage, slot, state, Date.now());
-    // 始めたとき・再開したときのメッセージ。1枚目を出してから、メッセージ欄を押すと次の1枚を出す。
-    const openingPages: Message[] =
-      'saved' in from
-        ? isOver(state)
-          ? [[endingMessage(state)]]
-          : [
-              [`${calendarLabel(calendar(state))}から再開します。`],
-              [turnMessage(currentPresident(state))],
-            ]
-        : [
-            ['行動順が決まりました。'],
-            [`最初の目的地は「${squareName(state.destination)}」です。\n${turnMessage(currentPresident(state))}`],
-          ];
-    // 新しいゲームは、始めたときにも保存して、選んだ枠をこのゲームのものにする。
-    if ('setup' in from && !autosave()) openingPages.at(-1)!.push(`\n${SAVE_FAILED_MESSAGE}`);
-    let message: Message = openingPages.shift()!;
+    let message: Message = [];
     /** 目的地の候補の駅名。excluded(いまの目的地か、開始駅)は候補にならない。 */
     const candidateNames = (excluded: SquareId): string[] =>
       board.squares.filter((s) => s.kind === 'station' && s.id !== excluded).map((s) => squareName(s.id));
     // 地図の上のメッセージ欄は、メッセージが変わってから次の操作(1歩進むなど)が始まるまで出す。
     let messageOnMap = true;
 
-    // サイコロ・到着・ルーレットの演出の間は、操作を受け付けない。
+    // 演出と案内の間は、操作を受け付けない。
     let busy = false;
     // メッセージ欄を押して次の1枚へ進めるのを待っている間の、次へ進める関数。待っていなければ null。
     let noticeWait: (() => void) | null = null;
     /**
-     * 番が移ったあとも、前の番の文章を出している間は、前の番の社長の番として描く
-     * (地図の中心・社長の印・上部の窓・右の欄の番の社長と月)。
-     * president は前の番の社長、elapsedMonths は前の番の経過月数、until は番の案内の1枚で、
-     * その1枚を出したところで(前の文章が押されたところで)次の社長の番の描き方に替える。
+     * まだ見せていない出来事を隠すための、描くときだけ state に重ねる値。エンジンの返した新しい状態をそのまま描くと、
+     * あとで発表するもの(次の目的地、決算の収益、次の社長の番など)が先に見えてしまう。
      */
-    let heldFocus: { president: number; elapsedMonths: number; until: Message } | null = null;
+    let veil: Partial<GameState> = {};
     /**
-     * 移動ですれ違ってコボルトを移したことと、目的地に着いて最も遠い社長にコボルトが付いたことの文章。
-     * 止まったマスでのこと(クイズ・物件の購入・売り場など)がすべて済んで番が終わるところで出す
-     * (コボルトの悪さがあれば、その前)。
+     * コボルトが移ったことの文章で、まだ出していないもの。止まったマスでのこと(クイズ・物件の購入・売り場など)が
+     * 済んで番が終わるところか、目的地に着いたときは次の目的地を発表したあとで出す。
+     * hidden は、出すまで地図に描いておく、移る前に付いていた社長(隠さないなら undefined)。
      */
-    const passedKobold: Message[] = [];
-    /**
-     * 移動を始めるカードを使ってサイコロを転がし終えるまでの間、描くのに使う、カードを使う前の番の段階。
-     * 出目(左下の窓・地図の残り歩数)が、サイコロが止まる前に見えないようにする。隠していなければ null。
-     */
-    let turnBeforeRoll: GameState['turn'] | null = null;
-    /**
-     * いまの1枚を出したまま、メッセージ欄が押されたら(auto なら少し待って)、rest の次の1枚に替える。
-     * rest を出し終えたら done を呼ぶ。
-     */
-    const showPages = (rest: Message[], auto: boolean, done: () => void): void => {
-      const page = rest.shift();
-      if (page === undefined) {
-        done();
-        return;
-      }
-      waitForClick(auto, () => {
-        message = page;
-        if (heldFocus?.until === page) heldFocus = null;
-        showPages(rest, auto, done);
-      });
-    };
-    /** いまの1枚を出したまま、メッセージ欄が押されたら(auto なら少し待って) done を呼ぶ。 */
-    const waitForClick = (auto: boolean, done: () => void): void => {
-      let timer: number | null = null;
-      const next = (): void => {
-        if (noticeWait !== next) return;
-        if (timer !== null) window.clearTimeout(timer);
-        noticeWait = null;
-        done();
-      };
-      noticeWait = next;
-      render();
-      if (auto) {
-        timer = window.setTimeout(next, fastForward ? NOTICE_FAST_MILLISECONDS : CPU_ACTION_MILLISECONDS);
-      }
-    };
-    // 到着の演出の間は、物件を買う窓を出さずに、メッセージ欄を出す。
-    let celebrating = false;
-    // 決まった目的地を見せている間は、その駅を地図の中心にし、決算などの窓を出さない。
+    const koboldNews: { pages: Message[]; hidden: number | null | undefined } = { pages: [], hidden: undefined };
+    // 決まった目的地や、カードの効果で移動した社長を見せている間は、そのマスを地図の中心にする。
     let spotlight: SquareId | null = null;
-
-    /** ルーレットで決まった目的地まで地図を動かし、旗を立てて見せる。 */
-    const showDestination = (done: () => void): void => {
-      spotlight = state.destination;
-      render();
-      gameMap.overlay.querySelector('.destination-marker')?.classList.add('is-planting');
-      holdSpotlight(mapArea, DESTINATION_SPOTLIGHT_MILLISECONDS, () => {
-        spotlight = null;
-        done();
-      });
-    };
-    // カードの効果で移動した社長を見せている間は、その社長と着いたマスを地図の上に示す。
-    let warpShown: Extract<GameEvent, { type: 'presidentMoved' }> | null = null;
+    // カードの効果で移動した社長を見せている間は、地図の上の札が知らせるので、メッセージ欄を出さない。
+    let warping = false;
     // 駅に着いた番の社長には、物件を買う窓の前に、買うかどうかを尋ねる
     // (サイコロで止まったときも、カードの効果で移動したときも)。割引のカードで開く窓の前には尋ねない。
     let askBeforeBuying = false;
+    /**
+     * 地図のマスを押したときの働き。move は隣のマスへ進む・戻る、stops は止まれるマスまで進む、inspect は駅を調べる。
+     * 番が終わると move に戻す。
+     */
+    let mapMode: MapMode = 'move';
+    // 調べている駅。閉じるまで窓で出す。
+    let inspected: StationSquare | null = null;
+
+    /** ゲームの画面を離れたあとは、演出の続きを進めない(別のゲームの保存枠に触れないように)。 */
+    const alive = (): Promise<void> => (mapArea.isConnected ? Promise.resolve() : new Promise(() => {}));
+    const pause = async (milliseconds: number): Promise<void> => {
+      await new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+      await alive();
+    };
+    /** 見せたいものを出したまま待つ。押すと先へ進める。 */
+    const hold = async (milliseconds: number): Promise<void> => {
+      await new Promise<void>((resolve) => holdSpotlight(mapArea, milliseconds, resolve));
+      await alive();
+    };
+    /** 押されるまで回るルーレット。押した瞬間に decide で結果を決める。 */
+    const spinRoulette = async (roulette: Roulette, decide: () => string): Promise<void> => {
+      await new Promise<void>((resolve) => playRoulette(mapArea, roulette, decide, resolve));
+      await alive();
+    };
+    /** いまの1枚を出したまま、メッセージ欄が押されるのを待つ。auto なら少し待って進む。 */
+    const waitForClick = async (auto: boolean): Promise<void> => {
+      await new Promise<void>((resolve) => {
+        let timer: number | null = null;
+        const next = (): void => {
+          if (noticeWait !== next) return;
+          if (timer !== null) window.clearTimeout(timer);
+          noticeWait = null;
+          resolve();
+        };
+        noticeWait = next;
+        render();
+        if (auto) {
+          timer = window.setTimeout(next, fastForward ? NOTICE_FAST_MILLISECONDS : CPU_ACTION_MILLISECONDS);
+        }
+      });
+      await alive();
+    };
+    /**
+     * いまの状態を描く。地図の中心が遠くへ移るときは、酔わないよう、すべらせずに、地図を暗くしている間に移す。
+     * 早送りの間と、動きを減らす設定では、暗くせずに移す。
+     */
+    const reveal = async (): Promise<void> => {
+      if (!centerJumps() || (fastForward && cpuTurn()) || prefersReducedMotion()) {
+        render();
+        return;
+      }
+      const curtain = document.createElement('div');
+      curtain.className = 'map-curtain';
+      mapArea.append(curtain);
+      await pause(CURTAIN_MILLISECONDS);
+      render();
+      curtain.classList.add('is-lifting');
+      await pause(CURTAIN_MILLISECONDS);
+      curtain.remove();
+    };
+    // 演出の途中で開いた窓を閉じたときに、続きを進める関数。
+    let dialogWait: (() => void) | null = null;
+    /** 窓を出し、閉じられるのを待つ。出す窓は、呼ぶ前に変数(settlement など)に入れておく。 */
+    const dialogClosed = async (): Promise<void> => {
+      const closed = new Promise<void>((resolve) => (dialogWait = resolve));
+      await reveal();
+      await closed;
+      await alive();
+    };
+    /** 窓を閉じたあとの処理。演出の途中なら続きを進め、そうでなければ描き直す。 */
+    const afterDialog = (): void => {
+      const next = dialogWait;
+      dialogWait = null;
+      render();
+      next?.();
+    };
+
+    /** 目的地をルーレットで決め、その駅を地図に出して、旗を立てて見せる。decide は、押した瞬間に目的地を決める。 */
+    const announceDestination = async (
+      heading: string,
+      excluded: SquareId,
+      auto: boolean,
+      decide: () => void,
+    ): Promise<void> => {
+      await spinRoulette(
+        { kind: 'destination', heading, candidates: candidateNames(excluded), result: 'に決定！', auto },
+        () => {
+          decide();
+          return squareName(state.destination);
+        },
+      );
+      spotlight = state.destination;
+      await reveal();
+      gameMap.overlay.querySelector('.destination-marker')?.classList.add('is-planting');
+      await hold(DESTINATION_SPOTLIGHT_MILLISECONDS);
+    };
 
     /**
-     * カードの効果で移動した社長の着いたマスまで地図を動かし、輪と札で場所を見せる。
-     * view は、この社長が移動したところまでの状態。エンジンが返した新しい状態をそのまま描くと、
-     * あとの演出で発表するもの(着いたマスで増減した所持金、次の目的地、まだ見せていない社長の移動先)が
-     * 先に見えてしまうので、この間だけ view を描く。
+     * カードの効果で移動した社長を、元の位置から着いたマスまで、ゆっくり追って見せ、輪と札で場所を示す。
+     * before はこの社長が移動する前の、after は移動したところまでの、描く状態。
      */
-    const showWarp = (
+    const showWarp = async (
       move: Extract<GameEvent, { type: 'presidentMoved' }>,
-      view: GameState,
-      done: () => void,
-    ): void => {
-      const president = state.presidents[move.president]!;
-      warpShown = move;
-      spotlight = move.to;
-      const latest = state;
-      state = view;
-      render();
-      state = latest;
+      before: GameState,
+      after: GameState,
+    ): Promise<void> => {
+      const president = after.presidents[move.president]!;
+      warping = true;
+      veil = before;
+      spotlight = move.from;
+      await reveal();
+      await hold(WARP_READY_MILLISECONDS);
+      const from = gameMap.pointOf(move.from);
       const at = gameMap.pointOf(move.to);
+      veil = after;
+      spotlight = move.to;
+      if (prefersReducedMotion()) render();
+      else {
+        const milliseconds = warpMilliseconds(Math.hypot(at.x - from.x, at.y - from.y));
+        centerMap(move.to, milliseconds);
+        render();
+        // 飛ばされた社長の印も、地図と同じ速さで動かす(画面のまん中に見え続ける)。
+        const token = gameMap.overlay.querySelector<SVGGElement>(`.president[data-color='${president.color}']`);
+        const landed = token?.style.transform ?? '';
+        const flight = token?.animate(
+          [{ transform: landed.replace(AT_SQUARE, markTransform(from)) }, { transform: landed }],
+          { duration: milliseconds, easing: 'ease-in-out' },
+        );
+        await hold(milliseconds);
+        // 途中で押されたら、着いたところまで進める。
+        flight?.finish();
+        gameMap.centerOn(move.to, 0);
+      }
       const marker = svgElement('g', { class: 'warp-marker' });
       marker.style.transform = markTransform(at);
       marker.style.setProperty('--president-color', colorCode(president.color));
@@ -391,12 +442,11 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       station.textContent = `「${squareName(move.to)}」`;
       caption.append(colorChip(president), `${president.name}社長は `, station, ' へ！');
       mapArea.append(caption);
-      holdSpotlight(mapArea, WARP_SPOTLIGHT_MILLISECONDS, () => {
-        caption.remove();
-        warpShown = null;
-        spotlight = null;
-        done();
-      });
+      await hold(WARP_SPOTLIGHT_MILLISECONDS);
+      caption.remove();
+      marker.remove();
+      warping = false;
+      spotlight = null;
     };
     // 決算の結果は、閉じるまで窓で出す。
     let settlement: Extract<GameEvent, { type: 'settlementHeld' }> | null = null;
@@ -515,7 +565,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       state = next;
       routedFrom = from;
       message = [
-        `「${squareName(currentSquare(state))}」まで進めます。止まるなら「ここに止まる」を、行先を変えるなら、ほかの光っているマスを押してください。`,
+        `「${squareName(currentSquare(state))}」まで進めます。止まるなら「ここに止まる」を、行先を変えるなら、ほかの止まれるマスを押してください。`,
       ];
       // 行先を見比べられるよう、地図の上のメッセージ欄は出さない(地図の札が「ここに止まる」を出す)。
       messageOnMap = false;
@@ -564,375 +614,527 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       if (!cpuTurn()) execute(command);
     };
 
-    /** コマンドをエンジンに渡し、起きた出来事をメッセージと演出にして、新しい状態を描く。 */
+    /** コマンドをエンジンに渡し、起きた出来事を、順に、メッセージと演出で見せる。 */
     const execute = (command: Command): void => {
       if (busy) return;
+      busy = true;
       // 手で操作したら、経路を任せた状態をやめる(止まれるマスは、いまいるマスから数え直す)。
       routedFrom = null;
+      // 1歩ずつ進む間だけ、止まれるマスの表示を続ける。
+      if (command.type !== 'step' || mapMode === 'inspect') mapMode = 'move';
+      present(command).catch((error: unknown) => {
+        // 演出が途中で止まっても、操作を続けられるようにする。
+        busy = false;
+        veil = {};
+        spotlight = null;
+        warping = false;
+        render();
+        throw error;
+      });
+    };
+
+    const present = async (command: Command): Promise<void> => {
       const before = state;
+      const byCpu = currentPresident(before).cpu !== null;
       // 早送りの間は、CPU の行動の演出を省いて、メッセージだけを出す。
-      const skipEffects = fastForward && currentPresident(before).cpu !== null;
-      const result = applyCommand(board, state, command, mulberry32);
-      state = result.state;
-      const reached = result.events.find((event) => event.type === 'destinationReached');
-      const bought = result.events.filter((event) => event.type === 'propertyBought');
-      const sold = result.events.filter((event) => event.type === 'propertySold');
-      const boughtCards = result.events.filter((event) => event.type === 'cardBought');
-      // メッセージは、つながりのある文章ごとに1枚にまとめ、メッセージ欄を押すと1枚ずつ進める。
-      const pages: Message[] = [];
-      /** 文章を足す。joined なら前の1枚に続け(ownLine なら行を改める)、そうでなければ新しい1枚にする。 */
-      const addPage = (text: Message, joined: boolean, ownLine = true): void => {
-        const last = pages.at(-1);
-        if (joined && last) last.push(ownLine ? '\n' : ' ', ...text);
-        else pages.push([...text]);
+      const quick = fastForward && byCpu;
+      // 操作した時刻で、抽選の結果が変わるようにする。
+      const base: GameState = { ...before, rngState: stirred(before.rngState, entropy()) };
+      let outcome = applyRecorded(board, base, command, mulberry32);
+      /** ルーレットやサイコロを止めた瞬間に、target の抽選だけを引き直す。 */
+      const redraw = (isTarget: (event: GameEvent) => boolean): void => {
+        outcome = redrawn(board, base, command, outcome, isTarget, mulberry32, stirred(base.rngState, entropy()));
+        state = outcome.result.state;
       };
-      // 番が移ったときの案内(月の変わり目・月の初めのランダムイベント・次の目的地・番の社長)は、
-      // ほかの文章と分けて、最後の1枚にする。
-      const notice: Message = [];
-      const turnPassed = result.events.some((event) => event.type === 'turnStarted');
-      const isNotice = (event: GameEvent): boolean =>
-        turnPassed &&
-        (event.type === 'turnStarted' ||
-          event.type === 'monthStarted' ||
-          event.type === 'randomEvent' ||
-          event.type === 'destinationChosen');
-      const moved = result.events.filter((event) => event.type === 'presidentMoved');
-      const rested = result.events.filter((event) => event.type === 'restStarted');
-      const skipped = result.events.filter((event) => event.type === 'turnSkipped');
+      const eventsNow = (): GameEvent[] => outcome.result.events;
+      const last = <T extends GameEvent['type']>(type: T): Extract<GameEvent, { type: T }> | undefined =>
+        eventsNow().findLast((event): event is Extract<GameEvent, { type: T }> => event.type === type);
+      const has = (type: GameEvent['type']): boolean => eventsNow().some((event) => event.type === type);
+      const moved = eventsNow().filter((event) => event.type === 'presidentMoved');
+
+      /** もう見せたこと。まだのものは、veil で隠して描く。 */
+      const seen = new Set<Hidden>();
+      const veilOf = (): Partial<GameState> => {
+        const hidden: Partial<GameState> = {};
+        if (koboldNews.hidden !== undefined) hidden.kobold = koboldNews.hidden;
+        if (has('destinationChosen') && !seen.has('destination')) hidden.destination = before.destination;
+        if (!seen.has('turn') && (has('turnStarted') || isOver(state))) {
+          hidden.currentIndex = before.currentIndex;
+          hidden.turn = { phase: 'awaitingRoll' };
+        }
+        if (has('monthStarted') && !seen.has('month')) {
+          hidden.elapsedMonths = before.elapsedMonths;
+          hidden.closedSections = before.closedSections;
+        } else if (has('randomEvent') && !seen.has('event')) hidden.closedSections = [];
+        if (!seen.has('landing') && (has('cardGained') || eventsNow().some(isSquareMoney))) {
+          // 止まったマスの金額とカードは、ルーレットが止まるまで見せない。
+          hidden.presidents = state.presidents.map((p, i) => ({ ...before.presidents[i]!, position: p.position }));
+          return hidden;
+        }
+        // まだ見せていない増減を、所持金から除く。
+        const unseen = state.presidents.map(() => 0);
+        for (const event of eventsNow()) {
+          if (event.type === 'settlementHeld' && !seen.has('settlement')) {
+            for (const { president, income } of event.results) unseen[president]! += income;
+          } else if (event.type === 'randomEvent' && !seen.has('event')) {
+            for (const { president, amount } of event.changes) unseen[president]! += amount;
+          } else if (event.type === 'koboldMischief' && !seen.has('mischief')) {
+            unseen[event.president]! += mischiefChange(event.outcome);
+          }
+        }
+        if (unseen.some((amount) => amount !== 0)) {
+          hidden.presidents = state.presidents.map((p, i) => ({ ...p, money: p.money - unseen[i]! }));
+        }
+        return hidden;
+      };
+
+      // 出している文章を、まだ読み終えていないか。次の文章や演出は、メッセージ欄が押されてから出す。
+      let unread = false;
+      const read = async (): Promise<void> => {
+        if (!unread) return;
+        // CPU の番から CPU の番へ続くときは、押さなくても、少し待って次へ進める。
+        await waitForClick(byCpu && cpuTurn());
+        unread = false;
+      };
+      /** いま組み立てている1枚と、それを出すときに見せること。 */
+      const draft: { page: { text: Message; reveals: Hidden[] } | null } = { page: null };
+      /**
+       * 文章を足す。joined なら前の1枚に続け(ownLine なら行を改める)、そうでなければ新しい1枚にする。
+       * reveals は、この文章を出すときに見せること。
+       */
+      const addPage = async (
+        text: Message,
+        { joined = false, ownLine = true, reveals = [] }: { joined?: boolean; ownLine?: boolean; reveals?: Hidden[] } = {},
+      ): Promise<void> => {
+        if (joined && draft.page) {
+          draft.page.text.push(ownLine ? '\n' : ' ', ...text);
+          draft.page.reveals.push(...reveals);
+          return;
+        }
+        await flush();
+        draft.page = { text: [...text], reveals: [...reveals] };
+      };
+      /** 組み立てた1枚を出す。 */
+      const flush = async (): Promise<void> => {
+        const { page } = draft;
+        if (!page) return;
+        draft.page = null;
+        await read();
+        for (const name of page.reveals) seen.add(name);
+        message = page.text;
+        messageOnMap = true;
+        veil = veilOf();
+        await reveal();
+        unread = true;
+      };
+      const flushKobold = async (): Promise<void> => {
+        const pages = koboldNews.pages.splice(0);
+        for (const text of pages) {
+          await flush();
+          koboldNews.hidden = undefined;
+          await addPage(text);
+        }
+        if (pages.length > 0) await flush();
+      };
+
       const presidentName = (index: number): string => `${state.presidents[index]!.name}社長`;
-      /** 何人かにまとめて起きた出来事は、最後の1件のところで、1つの文章にまとめて出す。 */
-      const summarized = (event: GameEvent): string | null | undefined => {
-        if (event.type === 'presidentMoved') {
-          if (event !== moved.at(-1)) return null;
-          const each = moved.map((m) => `${presidentName(m.president)}は「${squareName(m.to)}」へ`);
-          return `${each.join('、')}移動した。`;
+      // 番が次の社長に移っていても、文章は、この番の社長のこととして書く。
+      const describeNow = (event: GameEvent): Message | null =>
+        describe(event, { ...state, currentIndex: before.currentIndex }, names);
+
+      // サイコロ: 押されるまで転がし、止めた瞬間に出目を決める。
+      const rolled = last('diceRolled');
+      const tumbled = rolled !== undefined && !quick;
+      if (tumbled) {
+        const used = last('cardUsed');
+        if (used) message = describe(used, before, names) ?? message;
+        messageOnMap = used !== undefined;
+        render();
+        await new Promise<void>((resolve) => tumbleDice(hud, mapArea, rolled.faces.length, byCpu, resolve));
+        await alive();
+        redraw((event) => event.type === 'diceRolled');
+      }
+      // 受け付けられなかったコマンドでは、状態は変わらない。
+      state = has('commandRejected') ? before : outcome.result.state;
+
+      // 目的地に着いてコボルトが付いたことは、文章を出すまで、地図でも見せない。
+      if (eventsNow().some((event) => event.type === 'koboldMoved' && event.cause === 'farthest')) {
+        koboldNews.hidden = before.kobold;
+      }
+
+      // カードの効果で移動した社長を、1人ずつ、着いたマスまで追って見せる。
+      if (!quick && moved.length > 0) {
+        let view = before;
+        for (const move of moved) {
+          const next: GameState = {
+            ...view,
+            presidents: view.presidents.map((p, i) => (i === move.president ? { ...p, position: move.to } : p)),
+          };
+          await showWarp(move, view, next);
+          view = next;
         }
-        if (event.type === 'restStarted') {
-          if (event !== rested.at(-1)) return null;
-          // 休みの月数が人によって違う(すでに、もっと長く休みだった)ときは、1人ずつ書く。
-          return rested.every((r) => r.months === event.months)
-            ? `${rested.map((r) => presidentName(r.president)).join('・')}は ${event.months}か月休みになった。`
-            : rested.map((r) => `${presidentName(r.president)}は ${r.months}か月`).join('、') +
-                '休みになった。';
-        }
-        if (event.type === 'turnSkipped') {
-          if (event !== skipped.at(-1)) return null;
-          const each = skipped.map(
-            (s) =>
-              `${presidentName(s.president)}(${s.remaining > 0 ? `あと${s.remaining}か月` : '今月まで'})`,
-          );
-          return `${each.join('・')}は休みです。`;
-        }
-        return undefined;
-      };
-      // 同じ移動で目的地に着いたときは、すぐ目的地から最も遠い社長に付くので、移したことは出さない。
-      if (reached) passedKobold.length = 0;
-      const flushPassedKobold = (): void => {
-        for (const text of passedKobold.splice(0)) addPage(text, false);
-      };
-      for (const event of result.events) {
-        // 目的地に着いて、最も遠い社長にコボルトが付いたことも、番が終わるところで出す。
-        if (event.type === 'koboldMoved' && (event.cause === 'passed' || event.cause === 'farthest')) {
-          const text = event.cause === 'passed' && reached ? null : describe(event, state, names);
-          if (text) passedKobold.push(text);
-          continue;
-        }
-        if (event.type === 'koboldMischief') flushPassedKobold();
-        if (event.type === 'settlementHeld') settlement = event;
+      }
+
+      // プラスマス・マイナスマスの金額と、カードマスのカード: 止まるまで結果が分からないよう、止めてから新しい状態を描く。
+      veil = veilOf();
+      const landed = eventsNow().find(isSquareMoney);
+      if (!quick && moved.length > 0) await reveal();
+      if (landed && !quick) {
+        const kind = landed.cause === 'plusSquare' ? 'plus' : 'minus';
+        const label = (amount: number): string => `${kind === 'plus' ? '＋' : '－'}${formatMoney(amount)}`;
+        await spinRoulette(
+          {
+            kind,
+            heading: kind === 'plus' ? 'プラスマス！' : 'マイナスマス…',
+            // 候補は、止まる前(コマンドを渡す前)の月と年数の補正値で決まる。
+            candidates: [...new Set(squareAmountCandidates(board, before, kind).map(label))],
+            result: kind === 'plus' ? 'を手に入れた！' : 'を失った…',
+            auto: byCpu,
+          },
+          () => {
+            redraw((event) => event.type === 'squareAmountBoosted' || isSquareMoney(event));
+            // 当たりで何倍かになったときは、倍になる前の金額で止め、倍率はメッセージで知らせる。
+            return label(last('squareAmountBoosted')?.amount ?? Math.abs(eventsNow().find(isSquareMoney)!.amount));
+          },
+        );
+      }
+      if (has('cardGained') && !quick) {
+        await spinRoulette(
+          {
+            kind: 'card',
+            heading: 'カードマス！',
+            candidates: board.cards.filter((card) => card.weight > 0).map((card) => card.name),
+            result: 'を手に入れた！',
+            auto: byCpu,
+          },
+          () => {
+            redraw((event) => event.type === 'cardGained');
+            return names.card(last('cardGained')!.card);
+          },
+        );
+      }
+      seen.add('landing');
+
+      const reached = last('destinationReached');
+      // 出来事を、起きた順に見せる。目的地を引き直すと、その先の出来事が変わるので、毎回読み直す。
+      for (let i = 0; i < eventsNow().length; i++) {
+        const events = eventsNow();
+        const event = events[i]!;
+        const previous = events[i - 1];
         // CPU の番では、解説とクイズを窓で出さず、結果だけをメッセージで出す。
         const byHuman = (president: number): boolean => state.presidents[president]!.cpu === null;
-        if (event.type === 'stationIntroduced' && byHuman(event.president)) {
-          stationInfo = stationOf(event.station);
-        }
-        if (event.type === 'quizAnswered' && event.choice !== null && byHuman(event.president)) {
-          const paid = result.events.find(
-            (e) =>
-              e.type === 'moneyChanged' && (e.cause === 'quizPrize' || e.cause === 'destinationQuizBonus'),
-          );
-          quizResult = {
-            station: event.station,
-            quiz: event.quiz,
-            choice: event.choice,
-            reward: paid?.type === 'moneyChanged' ? paid.amount : null,
-          };
-        }
-        if (event.type === 'timetableRevised') revision = event;
-        if (event.type === 'randomEvent') randomEvent = event;
-        const summary = summarized(event);
-        if (summary === null) continue;
-        if (summary !== undefined) {
-          // カードの効果で移動した・休みになったことは、カードを使った文章に続ける。休みで飛ばされた番は別の1枚。
-          addPage([summary], event.type !== 'turnSkipped');
-          continue;
-        }
-        // まとめて買った・売ったときは、物件ごとの文章の代わりに、最後の1件のところで合計を出す。
-        const batch =
-          event.type === 'propertyBought' ? bought : event.type === 'propertySold' ? sold : [];
-        if ((event.type === 'propertyBought' || event.type === 'propertySold') && batch.length > 1) {
-          if (event !== batch.at(-1)) continue;
-          addPage(
-            [
-              `${state.presidents[event.president]!.name}社長は 物件${batch.length}件を 合計 ${formatMoney(
+        switch (event.type) {
+          case 'cardUsed':
+            // サイコロを転がしている間に、もう見せている。
+            if (tumbled) continue;
+            break;
+          case 'koboldMoved': {
+            if (event.cause === 'card') break;
+            // 同じ移動で目的地に着いたときは、すぐ目的地から最も遠い社長に付くので、移したことは出さない。
+            if (event.cause === 'passed' && reached) continue;
+            // 付いたのか、付いたままなのかは、この移動の前に付いていた社長で決める。
+            const text = describeNow(event.cause === 'farthest' ? { ...event, from: before.kobold } : event);
+            if (text) koboldNews.pages.push(text);
+            continue;
+          }
+          case 'stationIntroduced':
+            if (!byHuman(event.president)) continue;
+            await flush();
+            veil = veilOf();
+            stationInfo = stationOf(event.station);
+            await dialogClosed();
+            continue;
+          case 'destinationChosen': {
+            const draws = events.filter((e) => e.type === 'destinationChosen');
+            // カードの効果で何人かが続けて到着したときは、最後に決まった目的地だけを発表する。
+            if (event !== draws.at(-1)) continue;
+            if (quick) {
+              await addPage(describeNow(event)!, { reveals: ['destination'] });
+              await flushKobold();
+              continue;
+            }
+            await flush();
+            await read();
+            await announceDestination('次の目的地は…', draws.length > 1 ? '' : before.destination, byCpu, () => {
+              redraw((e) => e.type === 'destinationChosen');
+              seen.add('destination');
+              veil = veilOf();
+              message = [`次の目的地は「${squareName(state.destination)}」です。`];
+              messageOnMap = true;
+            });
+            // コボルトの文章を読む間は、次の目的地を映したままにする。
+            await flushKobold();
+            await read();
+            spotlight = null;
+            continue;
+          }
+          case 'settlementHeld':
+            await flushKobold();
+            await flush();
+            await read();
+            seen.add('settlement');
+            message = describeNow(event)!;
+            messageOnMap = true;
+            settlement = event;
+            veil = veilOf();
+            await dialogClosed();
+            continue;
+          case 'timetableRevised':
+            await flush();
+            revision = event;
+            await dialogClosed();
+            unread = false;
+            continue;
+          case 'randomEvent':
+            await flush();
+            seen.add('event');
+            randomEvent = event;
+            veil = veilOf();
+            await dialogClosed();
+            unread = false;
+            // ランダムイベントの結果は、番の案内と同じ1枚に残す。
+            await addPage(describeNow(event)!);
+            continue;
+          case 'monthStarted':
+          case 'gameEnded': {
+            await flushKobold();
+            // 毎月の終わり(次の月の初めの番になったところ)と、ゲームが終わったときに、自動保存する。
+            // 抽選は、ここまでにすべて済んでいる。
+            const saved = autosave() ? [] : [`\n${SAVE_FAILED_MESSAGE}`];
+            await addPage([...describeNow(event)!, ...saved], {
+              reveals: [event.type === 'monthStarted' ? 'month' : 'turn'],
+            });
+            continue;
+          }
+          case 'turnStarted':
+            await flushKobold();
+            // 月の変わり目とランダムイベントの文章には、番の案内を続ける。
+            await addPage(describeNow(event)!, {
+              joined: previous?.type === 'monthStarted' || previous?.type === 'randomEvent',
+              reveals: ['turn'],
+            });
+            continue;
+          case 'koboldMischief':
+            await flushKobold();
+            await addPage(describeNow(event)!, { reveals: ['mischief'] });
+            continue;
+          case 'turnBlocked':
+            await flushKobold();
+            break;
+          case 'turnSkipped': {
+            await flushKobold();
+            const remaining = event.remaining > 0 ? `あと${event.remaining}か月` : '今月まで';
+            await addPage([`${presidentName(event.president)}は休みです(${remaining})。`], {
+              joined: previous?.type === 'turnSkipped',
+            });
+            continue;
+          }
+          case 'presidentMoved': {
+            // 何人かにまとめて起きた出来事は、最後の1件のところで、1つの文章にまとめて出す。
+            if (event !== events.findLast((e) => e.type === 'presidentMoved')) continue;
+            const each = moved.map((m) => `${presidentName(m.president)}は「${squareName(m.to)}」へ`);
+            await addPage([`${each.join('、')}移動した。`], { joined: true });
+            continue;
+          }
+          case 'restStarted': {
+            const rested = events.filter((e) => e.type === 'restStarted');
+            if (event !== rested.at(-1)) continue;
+            // 休みの月数が人によって違う(すでに、もっと長く休みだった)ときは、1人ずつ書く。
+            const text = rested.every((r) => r.months === event.months)
+              ? `${rested.map((r) => presidentName(r.president)).join('・')}は ${event.months}か月休みになった。`
+              : `${rested.map((r) => `${presidentName(r.president)}は ${r.months}か月`).join('、')}休みになった。`;
+            await addPage([text], { joined: true });
+            continue;
+          }
+          case 'propertyBought':
+          case 'propertySold': {
+            // まとめて買った・売ったときは、物件ごとの文章の代わりに、最後の1件のところで合計を出す。
+            const batch = events.filter((e) => e.type === 'propertyBought' || e.type === 'propertySold');
+            if (batch.length < 2) break;
+            if (event !== batch.at(-1)) continue;
+            await addPage([
+              `${presidentName(event.president)}は 物件${batch.length}件を 合計 ${formatMoney(
                 batch.reduce((sum, b) => sum + b.price, 0),
               )} で${event.type === 'propertyBought' ? '買った' : '売った'}。\n所持金は `,
               balancePart(event.money),
-            ],
-            false,
-          );
-          continue;
-        }
-        // カードをまとめて買ったときは、カードごとの文章の代わりに、最後の1枚のところで合計を出す。
-        if (event.type === 'cardBought' && boughtCards.length > 1) {
-          if (event !== boughtCards.at(-1)) continue;
-          const cardNames = boughtCards.map((b) => `「${names.card(b.type === 'cardBought' ? b.card : '')}」`);
-          addPage(
-            [
-              `${state.presidents[event.president]!.name}社長は ${cardNames.join('')}の ${boughtCards.length}枚を 合計 ${formatMoney(
-                boughtCards.reduce((sum, b) => sum + (b.type === 'cardBought' ? b.price : 0), 0),
-              )} で買った。
-所持金は `,
+            ]);
+            // まとめて売ると、途中の物件で独占が崩れることがある。合計の文章に続けて出す。
+            for (const lost of events.slice(0, i).filter((e) => e.type === 'monopolyLost')) {
+              await addPage(describeNow(lost)!, { joined: true });
+            }
+            continue;
+          }
+          case 'monopolyLost':
+            // まとめて売った途中の分は、合計の文章に続けて出す。
+            if (events.slice(i + 1).some((e) => e.type === 'propertySold')) continue;
+            break;
+          case 'cardBought': {
+            // カードをまとめて買ったときは、カードごとの文章の代わりに、最後の1枚のところで合計を出す。
+            const batch = events.filter((e) => e.type === 'cardBought');
+            if (batch.length < 2) break;
+            if (event !== batch.at(-1)) continue;
+            await addPage([
+              `${presidentName(event.president)}は ${batch.map((b) => `「${names.card(b.card)}」`).join('')}の ${batch.length}枚を 合計 ${formatMoney(
+                batch.reduce((sum, b) => sum + b.price, 0),
+              )} で買った。\n所持金は `,
               balancePart(event.money),
-            ],
-            false,
-          );
-          continue;
+            ]);
+            continue;
+          }
+          case 'propertiesOffered':
+          case 'cardShopOpened':
+            // 到着の続きで開く物件や売り場の窓は、案内を出さずに開く。
+            if (has('destinationChosen')) continue;
+            break;
         }
-        // 到着したときは、お祝いと援助金の文章だけにする(物件や売り場の窓は、演出のあとに開く)。
-        if (reached && (event.type === 'propertiesOffered' || event.type === 'cardShopOpened')) continue;
-        const description = describe(event, state, names);
+        const description = describeNow(event);
         if (description === null) continue;
-        // 番の案内・援助金・次の目的地・月の変わり目は、前に文章があれば行を改めて出す。
-        const ownLine =
-          event.type === 'turnStarted' ||
-          (event.type === 'moneyChanged' && event.cause === 'destinationReward') ||
-          event.type === 'destinationChosen' ||
-          event.type === 'monopolyAchieved' ||
-          event.type === 'saleRequired' ||
-          event.type === 'monopolyLost' ||
-          event.type === 'debtCarried' ||
-          event.type === 'discardRequired' ||
-          event.type === 'cardShopOpened' ||
-          event.type === 'discountOffered' ||
-          event.type === 'timetableRevised' ||
-          event.type === 'randomEvent' ||
-          event.type === 'slowStarted' ||
-          event.type === 'koboldMoved' ||
-          event.type === 'koboldMischief' ||
-          event.type === 'destinationReached' ||
-          event.type === 'arrivalStreakContinued' ||
-          event.type === 'turnBlocked' ||
-          (event.type === 'moneyChanged' && event.cause === 'arrivalStreakBonus') ||
-          event.type === 'quizAsked' ||
-          event.type === 'quizAnswered' ||
-          (event.type === 'moneyChanged' && event.cause === 'debtCleared') ||
-          event.type === 'settlementHeld' ||
-          event.type === 'gameEnded' ||
-          event.type === 'monthStarted';
-        if (isNotice(event)) {
-          if (notice.length > 0) notice.push(ownLine ? '\n' : ' ');
-          notice.push(...description);
-        } else {
-          addPage(description, joinsPrevious(event), ownLine);
+        await addPage(description, { joined: joinsPrevious(event), ownLine: startsOwnLine(event) });
+
+        const next = events[i + 1];
+        if (next !== undefined && joinsPrevious(next)) continue;
+        // 到着したときは、お祝いと援助金の文章を出し、その上で花火を上げる。
+        if (reached && !quick && isArrivalNews(event) && event.president === reached.president) {
+          const reward = events.findLast((e) => e.type === 'moneyChanged' && e.cause === 'destinationReward');
+          await flush();
+          await new Promise<void>((resolve) =>
+            playCelebration(
+              mapArea,
+              {
+                president: presidentName(reached.president),
+                station: squareName(reached.destination),
+                reward: reward?.type === 'moneyChanged' ? reward.amount : 0,
+              },
+              resolve,
+            ),
+          );
+          await alive();
+          unread = false;
+        }
+        // 人間の社長がクイズに答えたら、答え合わせの窓を出す。
+        const answered = last('quizAnswered');
+        if (answered && answered.choice !== null && byHuman(answered.president) && isQuizNews(event)) {
+          await flush();
+          quizResult = {
+            station: answered.station,
+            quiz: answered.quiz,
+            choice: answered.choice,
+            reward: event.type === 'moneyChanged' ? event.amount : null,
+          };
+          await dialogClosed();
+          unread = false;
         }
       }
-      // 番が終わるところで(クイズ・物件の購入・売り場などが済んでから)、コボルトを移したことを出す。
-      if (turnPassed || isOver(state)) flushPassedKobold();
-      if (notice.length > 0) pages.push(notice);
-      // 番の案内の前に文章があるときは、その文章が押されるまで、前の番の社長の番として描く。
-      heldFocus =
-        notice.length > 0 && pages.length > 1 && state.currentIndex !== before.currentIndex
-          ? { president: before.currentIndex, elapsedMonths: before.elapsedMonths, until: notice }
-          : null;
-      // 毎月の終わり(次の月の初めの番になったところ)と、ゲームが終わったときに、自動保存する。
-      const monthEnded = result.events.some(
-        (event) => event.type === 'monthStarted' || event.type === 'gameEnded',
-      );
-      if (monthEnded && !autosave()) addPage([SAVE_FAILED_MESSAGE], true);
-      // 1枚目を演出の間に出し、残りは演出のあとで、メッセージ欄を押すたびに1枚ずつ出す。
-      if (pages.length > 0) message = pages[0]!;
-      const laterPages = pages.slice(1);
+      await flush();
+
       // 物件を買う窓・売る窓・売り場の窓が出ている間は、窓が地図の上を使うので、メッセージ欄は出さない
       // (CPU の番は窓を出さないので、メッセージ欄を出す)。
-      const windowOpen =
-        state.turn.phase === 'buying' || state.turn.phase === 'selling' || state.turn.phase === 'shopping';
-      messageOnMap = !result.events.every(isMidMoveStep) && (cpuTurn() || !windowOpen);
+      const { phase } = state.turn;
+      const windowOpen = !cpuTurn() && (phase === 'buying' || phase === 'selling' || phase === 'shopping');
+      // 独占したこと・独占が崩れたことは、窓を出す前に、地図の上で知らせる。
+      const monopolized = has('monopolyAchieved');
+      if (windowOpen && (monopolized || has('monopolyLost'))) await read();
+      messageOnMap = !eventsNow().every(isMidMoveStep) && !windowOpen;
       // 番の社長が駅に着いて物件を買える段階になったら、物件を買う窓の前に、買うかどうかを尋ねる。
       // 番が終わったら、尋ねない。
-      if (state.turn.phase === 'awaitingRoll' || isOver(state)) askBeforeBuying = false;
-      else if (
-        result.events.some((event) => event.type === 'propertiesOffered') ||
-        moved.some((m) => m.president === before.currentIndex)
-      ) {
+      if (phase === 'awaitingRoll' || phase === 'gameOver') askBeforeBuying = false;
+      else if (has('propertiesOffered') || moved.some((m) => m.president === before.currentIndex)) {
         askBeforeBuying = true;
       }
-      // CPU の番から CPU の番へ続くときは、メッセージ欄を押さなくても、少し待って次の1枚へ進める。
-      const cpuOnly = currentPresident(before).cpu !== null && cpuTurn();
-      const rolled = result.events.find((event) => event.type === 'diceRolled');
-      // 移動を始めるカードを使ったときは、使ったことの文章を押してから、サイコロを転がし(振るカードのとき)、
-      // 止まったらメッセージ欄を閉じて、止まれるマスを選べるようにする。
-      const startedByCard =
-        result.events[0]?.type === 'cardUsed' &&
-        state.turn.phase === 'moving' &&
-        state.currentIndex === before.currentIndex;
-      if (startedByCard && !skipEffects) {
-        busy = true;
-        const finish = (): void => {
-          busy = false;
-          render();
-        };
-        const auto = cpuTurn();
-        turnBeforeRoll = before.turn;
-        waitForClick(auto, () => {
-          const rest = pages.slice(1);
-          if (!rolled) {
-            turnBeforeRoll = null;
-            showPages(rest, auto, finish);
-            return;
-          }
-          // 転がっている間は、使ったことの文章を出したままにし、止まったら出目の文章に替える
-          // (止まれるマスを選べる間は、メッセージ欄は閉じ、右の欄に出る)。
-          const rolledPage = rest.shift();
-          tumbleDice(hud, rolled.faces.length, () => {
-            turnBeforeRoll = null;
-            if (rolledPage) message = rolledPage;
-            showPages(rest, auto, finish);
-          });
-        });
-        return;
-      }
-      if (rolled && !skipEffects) {
-        busy = true;
-        tumbleDice(hud, rolled.faces.length, () =>
-          showPages(laterPages, cpuOnly, () => {
-            busy = false;
-            render();
-          }),
-        );
-        return;
-      }
+      for (const name of ALL_HIDDEN) seen.add(name);
+      veil = veilOf();
+      spotlight = null;
+      await reveal();
+      busy = false;
+      // 独占した駅には、買える物件が残っていないので、購入を終える。
+      if (monopolized && windowOpen && phase === 'buying') execute({ type: 'finishBuying' });
+      else render();
+    };
 
-      // 演出を順に出してから、新しい状態を描く。
-      const effects: ((done: () => void) => void)[] = [];
-      // カードの効果で移動した社長を、1人ずつ、着いたマスまで地図を動かして見せる。
-      let view = before;
-      for (const move of moved) {
-        view = {
-          ...view,
-          presidents: view.presidents.map((p, i) =>
-            i === move.president ? { ...p, position: move.to } : p,
-          ),
-        };
-        const shown = view;
-        effects.push((done) => showWarp(move, shown, done));
-      }
-      const boosted = result.events.find((event) => event.type === 'squareAmountBoosted');
-      for (const event of result.events) {
-        if (event.type !== 'moneyChanged') continue;
-        if (event.cause !== 'plusSquare' && event.cause !== 'minusSquare') continue;
-        // 止まるまで金額が分からないよう、新しい状態はルーレットのあとで描く。
-        const kind = event.cause === 'plusSquare' ? 'plus' : 'minus';
-        const sign = kind === 'plus' ? '＋' : '－';
-        const label = (amount: number): string => `${sign}${formatMoney(amount)}`;
-        effects.push((done) =>
-          playRoulette(
-            mapArea,
-            {
-              kind,
-              heading: kind === 'plus' ? 'プラスマス！' : 'マイナスマス…',
-              // 候補は、止まる前(コマンドを渡す前)の月と年数の補正値で決まる。
-              candidates: [...new Set(squareAmountCandidates(board, before, kind).map(label))],
-              // 当たりで何倍かになったときは、倍になる前の金額で止め、倍率はメッセージで知らせる。
-              chosen: label(boosted?.type === 'squareAmountBoosted' ? boosted.amount : Math.abs(event.amount)),
-              result: kind === 'plus' ? 'を手に入れた！' : 'を失った…',
-            },
-            done,
-          ),
-        );
-      }
-      const gained = result.events.find((event) => event.type === 'cardGained');
-      if (gained) {
-        // 止まるまでカードが分からないよう、新しい状態はルーレットのあとで描く。
-        effects.push((done) =>
-          playRoulette(
-            mapArea,
-            {
-              kind: 'card',
-              heading: 'カードマス！',
-              candidates: board.cards.filter((card) => card.weight > 0).map((card) => card.name),
-              chosen: names.card(gained.card),
-              result: 'を手に入れた！',
-            },
-            done,
-          ),
-        );
-      }
-      if (reached) {
-        const reward = result.events.find(
-          (event) => event.type === 'moneyChanged' && event.cause === 'destinationReward',
-        );
-        effects.push((done) => {
-          // 到着した社長と増えた所持金を先に描き、その上で花火を上げる。
-          celebrating = true;
-          render();
-          playCelebration(
-            mapArea,
-            {
-              president: `${state.presidents[reached.president]!.name}社長`,
-              station: squareName(reached.destination),
-              reward: reward?.type === 'moneyChanged' ? reward.amount : 0,
-            },
-            () => {
-              celebrating = false;
-              done();
-            },
-          );
-        });
-      }
-      // カードの効果で何人かが続けて到着したときは、最後に決まった目的地を発表する。
-      const chosen = result.events.filter((event) => event.type === 'destinationChosen').at(-1);
-      if (chosen) {
-        effects.push((done) => {
-          // 止まるまで次の目的地が分からないよう、新しい状態はルーレットのあとで描く。
-          mapArea.querySelector('.buying')?.remove();
-          playRoulette(
-            mapArea,
-            {
-              kind: 'destination',
-              heading: '次の目的地は…',
-              candidates: candidateNames(chosen.destination === before.destination ? '' : before.destination),
-              chosen: squareName(chosen.destination),
-              result: 'に決定！',
-            },
-            () => showDestination(done),
-          );
-        });
-      }
-      if (skipEffects) effects.length = 0;
-      if (laterPages.length > 0) effects.push((done) => showPages(laterPages, cpuOnly, done));
-      busy = effects.length > 0;
-      const runNext = (): void => {
-        const effect = effects.shift();
-        if (effect) {
-          effect(runNext);
-          return;
-        }
-        busy = false;
-        render();
+    /** 地図のマスを押したときの働きを切り替える。駅を調べ終えたら、地図を元の位置に戻す。 */
+    const setMapMode = async (mode: MapMode): Promise<void> => {
+      if (busy) return;
+      if (mapMode === 'inspect') centered = null;
+      // 隣のマスへ1歩ずつ進む操作に戻したら、任せた経路を、手で進めたものとして扱う。
+      if (mode === 'move') routedFrom = null;
+      mapMode = mode;
+      busy = true;
+      await reveal();
+      busy = false;
+      render();
+    };
+
+    /** 地図の操作を切り替えるボタン。人間の番の、振る前と移動中だけ出す。 */
+    const mapTools = (): HTMLElement | null => {
+      const { phase } = state.turn;
+      if (phase !== 'awaitingRoll' && phase !== 'moving') return null;
+      const tools = document.createElement('div');
+      tools.className = 'map-tools';
+      tools.setAttribute('role', 'group');
+      tools.setAttribute('aria-label', '地図の操作');
+      const add = (label: string, onClick: () => void): HTMLButtonElement => {
+        const tool = button(label, true, onClick);
+        tool.className = 'map-tool';
+        tools.append(tool);
+        return tool;
       };
-      runNext();
+      const toggle = (label: string, mode: 'stops' | 'inspect'): void =>
+        add(label, () => void setMapMode(mapMode === mode ? 'move' : mode)).setAttribute(
+          'aria-pressed',
+          String(mapMode === mode),
+        );
+      // 任せた経路で着いたマスは、画面の外や窓の下にあることもあるので、地図の札のほかに、ここでも止まれるようにする。
+      if (routedFrom !== null && remainingSteps(state) === 0) {
+        add('✅ ここに止まる', () => dispatch({ type: 'confirmMove' }));
+      }
+      const here = stationOf(currentSquare(state));
+      if (routedFrom !== null && here) {
+        add('🔍 この駅を調べる', () => {
+          inspected = here;
+          render();
+        });
+      }
+      if (phase === 'moving' && (remainingSteps(state) > 0 || routedFrom !== null)) {
+        toggle('🎯 止まれるマス', 'stops');
+      }
+      toggle('🔍 駅を調べる', 'inspect');
+      return tools;
+    };
+
+    /** 調べている駅が、今回の歩数で止まれる駅なら、そこまで進む関数。 */
+    const goToInspected = (station: StationSquare): (() => void) | null => {
+      const stop = currentPlan().stops.find((s) => s.square === station.id);
+      if (!stop || station.id === currentSquare(state)) return null;
+      return () => {
+        inspected = null;
+        if (mapMode === 'inspect') centered = null;
+        mapMode = 'stops';
+        takeRoute(stop.routes[0]!);
+      };
     };
 
     // 地図の中心にしているマスと、そのときの番の社長。
     let centered: { square: SquareId; president: number } | null = null;
+    /** いま地図の中心にするマス。経路を任せている間は、行先を見比べられるよう、手で進めたところから動かさない。 */
+    const centerSquare = (): SquareId =>
+      spotlight ?? (veil.currentIndex === undefined ? planningSquare() : currentSquare({ ...state, ...veil }));
+    /** 次に描くと、地図の中心が遠くへ移るか(番の社長が替わるときと、隣のマスへ進むのでないとき)。 */
+    const centerJumps = (): boolean => {
+      const square = centerSquare();
+      if (centered === null || centered.president !== (veil.currentIndex ?? state.currentIndex)) return true;
+      return centered.square !== square && !neighborsOf(board, centered.square).includes(square);
+    };
     /**
      * マスを地図の中心にする。中心にするマスか番の社長が変わったときだけ動かし、
      * 指やマウスで地図を動かして見ている間に、描き直しで元の位置へ戻らないようにする。
+     * milliseconds を省くと、隣のマスへはすべらせ、遠くへは一瞬で移す。
      */
-    const centerMap = (square: SquareId): void => {
-      const president = state.currentIndex;
+    const centerMap = (square: SquareId, milliseconds?: number): void => {
+      const president = veil.currentIndex ?? state.currentIndex;
       if (centered?.square === square && centered.president === president) return;
+      const speed = milliseconds ?? (centerJumps() ? 0 : undefined);
       centered = { square, president };
-      gameMap.centerOn(square);
+      gameMap.centerOn(square, speed);
     };
 
     /** 解説・クイズ・答え合わせのうち、いま出す窓。 */
@@ -940,14 +1142,14 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       if (stationInfo) {
         return createStationInfoDialog(stationInfo, () => {
           stationInfo = null;
-          render();
+          afterDialog();
         });
       }
       if (quizResult) {
         const { station, quiz, choice, reward } = quizResult;
         return createQuizResultDialog(stationOf(station)!.quizzes![quiz]!, choice, reward, () => {
           quizResult = null;
-          render();
+          afterDialog();
         });
       }
       const { turn } = state;
@@ -972,35 +1174,26 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     const render = (): void => {
       // 演出の途中で開始画面へ戻ったあとは、何も描かない。
       if (!mapArea.isConnected) return;
-      // CPU の番と、カードの効果で移動した社長を見せている間は、操作する札や窓を出さない。
-      const cpu = cpuTurn();
-      // 番の案内の前の文章を出して待っている間も、操作する札や窓を出さない。
-      const locked = cpu || warpShown !== null || noticeWait !== null;
-      // 移動した社長を見せている間は、あとの演出で発表する内容がメッセージで先に見えないよう、移動のことだけを出す。
-      const shownMessage: Message = warpShown
-        ? [
-            `${state.presidents[warpShown.president]!.name}社長は「${squareName(warpShown.to)}」へ移動した。`,
-          ]
-        : message;
-      const plan: RoutePlan = locked ? { kobold: state.kobold, stops: [] } : currentPlan();
-      // 番が移ったあとも、前の番の文章を出している間は、前の番の社長の番として描く。
-      // カードで転がすサイコロが止まるまでは、カードを使う前の段階として描く。
-      const shown: GameState = heldFocus
-        ? { ...state, currentIndex: heldFocus.president, elapsedMonths: heldFocus.elapsedMonths }
-        : turnBeforeRoll
-          ? { ...state, turn: turnBeforeRoll }
-          : state;
+      // CPU の番と、演出や案内の途中は、操作する札や窓を出さない。
+      const locked = cpuTurn() || busy;
+      const plan: RoutePlan = locked || mapMode === 'move' ? { kobold: state.kobold, stops: [] } : currentPlan();
+      // まだ見せていない出来事(次の目的地、次の社長の番など)は、隠して描く。
+      const shown: GameState = { ...state, ...veil };
       // 番の社長がいるマスが、いつも地図の中心に来るようにする。
-      // 経路を任せている間は、行先を見比べられるよう、手で進めたところを中心にしたまま動かさない。
-      const center = heldFocus ? currentSquare(shown) : planningSquare();
+      const center = centerSquare();
       renderOverlay(gameMap, shown, board, dispatch, {
         plan,
+        mode: mapMode,
         routed: routedFrom !== null,
         center,
         takeRoute,
+        inspect: (station) => {
+          inspected = station;
+          render();
+        },
         locked,
       });
-      centerMap(spotlight ?? center);
+      centerMap(center);
       const destination = {
         name: squareName(shown.destination),
         distance: distanceToDestination(board, shown, currentSquare(shown)),
@@ -1009,9 +1202,10 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         hud,
         shown,
         destination,
-        // 止まれるマスを選べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
+        // 進むマスを選ぶ間と、駅を調べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
         // 移動した社長を見せている間は、地図の上の札が知らせるので、出さない。
-        noticeWait !== null || (!warpShown && ((messageOnMap && plan.stops.length === 0) || celebrating))
+        noticeWait !== null ||
+          (messageOnMap && !warping && mapMode === 'move' && (locked || remainingSteps(state) === 0))
           ? message
           : null,
         dispatch,
@@ -1019,12 +1213,13 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         routeChoices(),
         locked,
         noticeWait,
+        locked ? null : mapTools(),
       );
       renderPanel(
         panelBody,
         shown,
         board,
-        shownMessage,
+        warping ? [] : message,
         squareName,
         gameMap,
         dispatch,
@@ -1037,7 +1232,6 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           howToOpen = true;
           render();
         },
-        plan.stops.length > 0,
         locked,
         locked ? null : infoStation(),
         (station) => {
@@ -1054,9 +1248,9 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       // 解説と答え合わせの窓は人間の社長にだけ出すので、番が CPU に移っていても、閉じるまで出す。
       const learning =
         stationInfo !== null || quizResult !== null || (!locked && state.turn.phase === 'quiz');
-      if (locked || celebrating || spotlight !== null || learning) {
+      if (locked || learning) {
         // CPU は窓を使わずに買う・売るので、結果のメッセージだけを出す。
-        // 到着のお祝いや、地図の上で場所を見せている間も、窓を出さない。
+        // 演出や案内の途中も、窓を出さない。
       } else if (state.turn.phase === 'buying' && askBeforeBuying) {
         mapArea.append(
           createBuyingPrompt(
@@ -1092,9 +1286,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       }
       for (const layer of root.querySelectorAll('.ending, .dialog')) layer.remove();
       // 最後の決算の窓を閉じてから、最終結果を出す。
-      if (spotlight) {
-        // 決まった目的地を見せ終わってから、窓を出す。
-      } else if (howToOpen) {
+      if (howToOpen) {
         // 遊び方は、ほかの窓より前に出す(押したのに出ないように見えないよう)。閉じると、元の窓に戻る。
         root.append(
           createHowToDialog(() => {
@@ -1102,22 +1294,21 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
             render();
           }),
         );
-      } else if (learning && !celebrating) {
-        // 到着のお祝いのあとで、解説、クイズ、答え合わせの順に出す。
+      } else if (learning) {
         root.append(learningDialog());
       } else if (settlement) {
         const { year, results } = settlement;
         root.append(
           createSettlementDialog(state, year, results, () => {
             settlement = null;
-            render();
+            afterDialog();
           }),
         );
       } else if (revision) {
         root.append(
           createTimetableDialog(revision.year, revision.factor, () => {
             revision = null;
-            render();
+            afterDialog();
           }),
         );
       } else if (randomEvent) {
@@ -1126,18 +1317,34 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           root.append(
             createRandomEventDialog(definition, state, randomEvent.changes, () => {
               randomEvent = null;
-              render();
+              afterDialog();
             }),
           );
         } else {
           randomEvent = null;
+          queueMicrotask(afterDialog);
         }
-      } else if (isOver(state)) {
+      } else if (isOver(state) && !busy) {
         root.append(createEnding(state, board, showStart));
       } else if (state.turn.phase === 'discarding' && !locked) {
         // 捨てる1枚を選ぶまで、ほかの窓は出さない。
         root.append(
           createDiscardDialog(board, state, (index) => dispatch({ type: 'discardCard', index })),
+        );
+      } else if (inspected && !locked) {
+        const station = inspected;
+        root.append(
+          createInspectDialog(board, state, station, {
+            openInfo: () => {
+              stationInfo = station;
+              render();
+            },
+            goHere: goToInspected(station),
+            close: () => {
+              inspected = null;
+              render();
+            },
+          }),
         );
       } else if (assetsOpen) {
         root.append(
@@ -1170,36 +1377,89 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       scheduleCpu();
     };
 
-    /** 始めたとき・再開したときのメッセージの残りを出してから、番を始める。 */
-    const showOpeningPages = (): void => {
+    /** 始めたとき・再開したときの案内を出してから、番を始める。新しいゲームでは、先に最初の目的地を決める。 */
+    const open = async (): Promise<void> => {
       busy = true;
-      showPages(openingPages, cpuTurn(), () => {
-        busy = false;
-        render();
-      });
+      const pages: Message[] = [];
+      if ('saved' in from) {
+        if (isOver(state)) pages.push([endingMessage(state)]);
+        else pages.push([`${calendarLabel(calendar(state))}から再開します。`], [turnMessage(currentPresident(state))]);
+        centerMap(currentSquare(state));
+      } else {
+        centerMap(board.startStationId);
+        const { setup } = from;
+        await announceDestination('最初の目的地は…', board.startStationId, false, () => {
+          // 行動順はまだ見せていないので、押した瞬間に、ゲームの初めの抽選をすべてやり直す。
+          state = startGame(board, setup, mulberry32, entropy());
+          message = [`最初の目的地は「${squareName(state.destination)}」です。`];
+        });
+        spotlight = null;
+        // 新しいゲームは、始めたときにも保存して、選んだ枠をこのゲームのものにする。
+        const saved = autosave() ? [] : [`\n${SAVE_FAILED_MESSAGE}`];
+        pages.push(['行動順が決まりました。'], [turnMessage(currentPresident(state)), ...saved]);
+      }
+      for (const [index, page] of pages.entries()) {
+        message = page;
+        await reveal();
+        if (index < pages.length - 1) await waitForClick(cpuTurn());
+      }
+      busy = false;
+      render();
     };
-    // 続きから再開するときは、すぐに番を始める。
-    if ('saved' in from) {
-      showOpeningPages();
-      return;
-    }
-    // 最初の目的地もルーレットで発表してから、最初の番を始める。
-    busy = true;
-    centerMap(board.startStationId);
-    playRoulette(
-      mapArea,
-      {
-        kind: 'destination',
-        heading: '最初の目的地は…',
-        candidates: candidateNames(board.startStationId),
-        chosen: squareName(state.destination),
-        result: 'に決定！',
-      },
-      () => showDestination(showOpeningPages),
-    );
+    void open();
   };
 
   showStart();
+}
+
+/** 地図のマスを押したときの働き。 */
+type MapMode = 'move' | 'stops' | 'inspect';
+
+/** 起きたがまだ見せていないので、隠して描くもの。 */
+const ALL_HIDDEN = ['landing', 'mischief', 'settlement', 'month', 'event', 'turn', 'destination'] as const;
+type Hidden = (typeof ALL_HIDDEN)[number];
+
+/** 抽選に混ぜる、操作した時刻。 */
+const entropy = (): number => (Date.now() ^ Math.round(performance.now() * 1000)) >>> 0;
+
+/** プラスマス・マイナスマスに止まって、所持金が増減した出来事か。 */
+function isSquareMoney(event: GameEvent): event is Extract<GameEvent, { type: 'moneyChanged' }> {
+  return event.type === 'moneyChanged' && (event.cause === 'plusSquare' || event.cause === 'minusSquare');
+}
+
+/** 目的地に着いたことと、その援助金の出来事か。 */
+function isArrivalNews(
+  event: GameEvent,
+): event is Extract<GameEvent, { type: 'destinationReached' | 'arrivalStreakContinued' | 'moneyChanged' }> {
+  if (event.type === 'destinationReached' || event.type === 'arrivalStreakContinued') return true;
+  return (
+    event.type === 'moneyChanged' && (event.cause === 'destinationReward' || event.cause === 'arrivalStreakBonus')
+  );
+}
+
+/** クイズに答えたことと、その賞金の出来事か。 */
+function isQuizNews(event: GameEvent): boolean {
+  if (event.type === 'quizAnswered') return true;
+  return event.type === 'moneyChanged' && (event.cause === 'quizPrize' || event.cause === 'destinationQuizBonus');
+}
+
+/** コボルトの悪さで増減した所持金。 */
+function mischiefChange(outcome: Extract<GameEvent, { type: 'koboldMischief' }>['outcome']): number {
+  switch (outcome.kind) {
+    case 'propertySold':
+      return outcome.price;
+    case 'moneyTaken':
+      return -outcome.amount;
+    case 'moneyFound':
+      return outcome.amount;
+    default:
+      return 0;
+  }
+}
+
+/** 前の文章に続けて出すときに、行を改める出来事か。 */
+function startsOwnLine(event: GameEvent): boolean {
+  return event.type !== 'moneyChanged' || (event.cause !== 'quizPrize' && event.cause !== 'destinationQuizBonus');
 }
 
 /** 移動の途中の1歩(まだ歩数が残っている)。地図の札が残り歩数を出すので、メッセージ欄は出さない。 */
@@ -1217,7 +1477,7 @@ function joinsPrevious(event: GameEvent): boolean {
     case 'discountOffered': // 割引のカードを使った。
     case 'slowStarted': // カードを使って徐行になった。
     case 'monopolyAchieved': // 物件を買って独占した。
-    case 'monopolyLost': // 物件を売って(売られて)独占が解けた。
+    case 'monopolyLost': // 物件を売って(売られて)独占が崩れた。
     case 'arrivalStreakContinued': // 目的地に続けて到着した。
       return true;
     case 'moneyChanged':
@@ -1271,7 +1531,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
         event.faces.length > 1
           ? `${event.faces.join('・')} で、合計 ${event.value} が出ました。`
           : `${event.value} が出ました。`;
-      return [byCpu ? rolled : `${rolled}光っているマスか、進む方向を選んでください。`];
+      return [byCpu ? rolled : `${rolled}進む方向を選んでください。矢印は、目的地への最短の方向です。`];
     }
     case 'cardGained': {
       const name = `${state.presidents[event.president]!.name}社長`;
@@ -1394,7 +1654,7 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
     }
     case 'monopolyAchieved': {
       const name = `${state.presidents[event.president]!.name}社長`;
-      return [`${name}が「${squareName(event.station)}」を独占！ 決算の収益が2倍になります。`];
+      return [`${name}は「${squareName(event.station)}」を独占した！ 決算の収益が2倍になります。`];
     }
     case 'saleRequired': {
       const name = `${state.presidents[event.president]!.name}社長`;
@@ -1407,10 +1667,8 @@ function describe(event: GameEvent, state: GameState, names: Names): Message | n
         balancePart(event.money),
       ];
     }
-    case 'monopolyLost': {
-      const name = `${state.presidents[event.president]!.name}社長`;
-      return [`${name}の「${squareName(event.station)}」の独占が解けた。`];
-    }
+    case 'monopolyLost':
+      return [`「${squareName(event.station)}」の独占が崩れた。`];
     case 'debtCarried': {
       const name = `${state.presidents[event.president]!.name}社長`;
       return [`${name}は売る物件がなく、借金 `, changePart(event.money), ' を持ち越します。'];
@@ -1518,15 +1776,18 @@ function compass(from: Point, to: Point): string {
 }
 
 /**
- * 止まれるマスの描き方。plan は、いま選べる止まれるマスと経路。routed は、経路を任せて進んだところか。
- * center は、地図の中心にしているマス。takeRoute は、止まれるマスを押したときに、その経路で進む。
- * locked は、CPU の番で操作を受け付けないか。進める先の輪と、押せる札を出さない。
+ * 地図の操作の描き方。mode は、マスを押したときの働き。plan は、いま選べる止まれるマスと経路(出さないときは空)。
+ * routed は、経路を任せて進んだところか。center は、地図の中心にしているマス。takeRoute は、止まれるマスを押したときに、
+ * その経路で進む。inspect は、調べる駅を押したときに呼ぶ。
+ * locked は、CPU の番や演出の途中で、操作を受け付けないか。進める先の輪と、押せる札を出さない。
  */
 type StopChoice = {
   plan: RoutePlan;
+  mode: MapMode;
   routed: boolean;
   center: SquareId;
   takeRoute: (route: Route) => void;
+  inspect: (station: StationSquare) => void;
   locked: boolean;
 };
 
@@ -1593,8 +1854,12 @@ function renderOverlay(
     overlay.append(monopolyMarker(pointOf(square.id), state.presidents[monopolist]!));
   }
 
-  const steps = choice.locked ? [] : availableSteps(board, state);
-  for (const { to, effect } of steps) {
+  const { mode } = choice;
+  const steps = choice.locked || mode === 'inspect' ? [] : availableSteps(board, state);
+  // 隣のマスは、止まれるマスと重なって押し分けられないので、どちらか片方だけを押せるようにする。
+  // 行き止まりなどで止まれるマスが1つもないときは、戻れるように、隣のマスを押せるままにする。
+  const stepping = mode === 'move' || choice.plan.stops.length === 0;
+  for (const { to, effect } of stepping ? steps : []) {
     const target = svgElement('circle', { class: `target target-${effect}`, r: 15 });
     target.style.transform = markTransform(pointOf(to));
     target.addEventListener('click', () => dispatch({ type: 'step', to }));
@@ -1606,14 +1871,22 @@ function renderOverlay(
   for (const stop of choice.plan.stops) {
     if (choice.routed && stop.square === currentSquare(state)) continue;
     overlay.append(
-      stopMarker(pointOf(stop.square), stop, state, choice.plan.kobold, () =>
-        choice.takeRoute(stop.routes[0]!),
+      stopMarker(
+        pointOf(stop.square),
+        stop,
+        state,
+        choice.plan.kobold,
+        mode === 'stops' ? () => choice.takeRoute(stop.routes[0]!) : null,
       ),
     );
   }
 
   const over = isOver(state);
   const here = pointOf(currentSquare(state));
+
+  // 目的地への最短の方向を、次に進むマスへの矢印で示す。
+  const shortest = steps.length > 0 ? shortestSteps(board, state) : [];
+  for (const to of shortest) overlay.append(shortestArrow(here, pointOf(to)));
 
   // 番でない社長は小さく描く。止まっているマスが見えるように上へずらし、同じマスにいる社長は横に並べる。
   // コボルトが付いている社長の印には、コボルトを添える。移動中は、いまの経路で確定したら付く社長に添える
@@ -1642,11 +1915,26 @@ function renderOverlay(
     presidentToken(currentPresident(state), here, 'current', kobold === state.currentIndex),
   );
 
+  // 駅を調べる間は、どの駅も押せるようにする。社長の印の下の駅も押せるよう、印より上に描く。
+  if (mode === 'inspect' && !choice.locked) {
+    for (const square of board.squares) {
+      if (square.kind !== 'station') continue;
+      const target = svgElement('circle', { class: 'inspect-target', r: 15 });
+      target.style.transform = markTransform(pointOf(square.id));
+      const label = svgElement('title');
+      label.textContent = `${square.nameKana}を調べる`;
+      target.append(label);
+      target.addEventListener('click', () => choice.inspect(square));
+      overlay.append(target);
+    }
+  }
+
   // 社長のいるマスに札を出す。振る前は「サイコロを振る」、移動中は残り歩数、
   // 使い切ったら「ここに止まる」。振ると止まるは、札か輪を押して実行できる。
   // 物件を買う段階では、札を出さない。
-  const avoid = steps.map((s) => pointOf(s.to));
-  if (choice.locked) {
+  // 最短の方向の矢印にも重ねない。
+  const avoid = [...steps.map((s) => pointOf(s.to)), ...shortest.map((to) => arrowTip(here, pointOf(to)))];
+  if (choice.locked || mode === 'inspect') {
     if (remainingSteps(state) > 0) {
       overlay.append(mapTag('remaining', `あと ${remainingSteps(state)}`, here, avoid));
     }
@@ -1665,6 +1953,23 @@ function renderOverlay(
   }
 }
 
+/** 最短の方向の矢印の先のあたり。 */
+function arrowTip(from: Point, to: Point): Point {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  return { x: from.x + ((to.x - from.x) / length) * 50, y: from.y + ((to.y - from.y) / length) * 50 };
+}
+
+/** 目的地への最短の方向の矢印。いまいるマス from と、次に進むマス to の間に置く。 */
+function shortestArrow(from: Point, to: Point): SVGGElement {
+  const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+  const arrow = svgElement('g', { class: 'shortest-arrow' });
+  arrow.style.transform = `${markTransform(from)} rotate(${angle}deg)`;
+  const label = svgElement('title');
+  label.textContent = '目的地への最短の方向';
+  arrow.append(label, svgElement('path', { d: 'M24,-5H36V-13L54,0L36,13V5H24Z' }));
+  return arrow;
+}
+
 /**
  * 止まれるマスの目印。目的地は、目的地の色で見分けられるようにする。
  * コボルトの印は、押したときに選ぶ経路(番の社長に付かない経路が優先)での見込み:
@@ -1676,14 +1981,12 @@ function stopMarker(
   stop: Stop,
   state: GameState,
   holder: number | null,
-  onClick: () => void,
+  /** 押したときの処理。駅を調べる間は、印を見せるだけなので null。 */
+  onClick: (() => void) | null,
 ): SVGGElement {
   const mover = state.currentIndex;
   const after = stop.routes[0]!.kobold;
-  const marker = svgElement('g', {
-    class: 'stop',
-    role: 'button',
-  });
+  const marker = svgElement('g', { class: onClick ? 'stop' : 'stop is-passive' });
   marker.style.transform = markTransform(at);
   const isDestination = stop.square === state.destination;
   if (isDestination) marker.classList.add('stop-destination');
@@ -1716,8 +2019,11 @@ function stopMarker(
     );
   }
   label.textContent = description;
-  marker.setAttribute('aria-label', `${description}。押すと、ここまで進む`);
-  marker.addEventListener('click', onClick);
+  if (onClick) {
+    marker.setAttribute('role', 'button');
+    marker.setAttribute('aria-label', `${description}。押すと、ここまで進む`);
+    marker.addEventListener('click', onClick);
+  }
   return marker;
 }
 
@@ -1797,11 +2103,20 @@ const CPU_FAST_MILLISECONDS = 40;
 /** 早送りの間に、番の案内の前の文章を出しておく時間。 */
 const NOTICE_FAST_MILLISECONDS = 300;
 
-/** 決まった目的地を見せておく時間(地図が動いて、旗が立つまでを含む)。 */
+/** 決まった目的地を見せておく時間(旗が立つまでを含む)。 */
 const DESTINATION_SPOTLIGHT_MILLISECONDS = 2600;
 
-/** カードの効果で移動した社長1人を見せておく時間(地図が動くまでを含む)。押すと先へ進める。 */
-const WARP_SPOTLIGHT_MILLISECONDS = 2200;
+/** カードの効果で移動した社長1人の、着いたマスを見せておく時間。押すと先へ進める。 */
+const WARP_SPOTLIGHT_MILLISECONDS = 1800;
+/** 飛ばされる前の社長を見せておく時間。 */
+const WARP_READY_MILLISECONDS = 600;
+/** 飛ばされた社長を追って地図を動かす時間。飛ばされたことが伝わり、目で追える速さにする。 */
+const warpMilliseconds = (distance: number): number => Math.min(5000, Math.max(2000, 1600 + distance * 0.35));
+/** markTransform の、マスの位置の部分。印のずらしや大きさは含まない。 */
+const AT_SQUARE = /^translate\([^)]*\) scale\(var\([^)]*\)\)/;
+
+/** 遠くへ移るときに、地図を暗くする時間(明るくするのも同じ)。style.css の .map-curtain と合わせる。 */
+const CURTAIN_MILLISECONDS = 250;
 
 const WAITING_TOKEN_SPACING = 22;
 const WAITING_TOKEN_LIFT = 24;
@@ -1818,6 +2133,7 @@ function presidentToken(
   const scale = role === 'current' ? 1 : 0.6;
   const token = svgElement('g', {
     class: `president president-${role}`,
+    'data-color': president.color,
   });
   token.style.transform = `${markTransform(at)} translate(${offset.x}px, ${offset.y}px) scale(${scale})`;
   token.style.setProperty('--president-color', colorCode(president.color));
@@ -1921,7 +2237,6 @@ function renderPanel(
   openAssets: () => void,
   openHand: () => void,
   openHowTo: () => void,
-  canChooseStop: boolean,
   locked: boolean,
   infoStation: StationSquare | null,
   openInfo: (station: StationSquare) => void,
@@ -2011,12 +2326,7 @@ function renderPanel(
     const heading = document.createElement('h2');
     heading.textContent = '進む方向(地図のマスも押せます)';
     directions.append(heading);
-    if (canChooseStop) {
-      const hint = document.createElement('p');
-      hint.className = 'directions-hint';
-      hint.textContent = '地図で光っているマスを押すと、そこまでまとめて進めます。';
-      directions.append(hint);
-    }
+    const shortest = shortestSteps(board, state);
     const from = map.pointOf(here);
     for (const { to, effect } of steps) {
       const direction = compass(from, map.pointOf(to));
@@ -2024,7 +2334,7 @@ function renderPanel(
         effect === 'advance'
           ? `${direction}へ進む: ${squareName(to)}`
           : `${direction}へ戻る(やり直し): ${squareName(to)}`;
-      const element = button(label, true, () => dispatch({ type: 'step', to }));
+      const element = button(shortest.includes(to) ? `${label} 【最短】` : label, true, () => dispatch({ type: 'step', to }));
       element.classList.add(`step-${effect}`);
       directions.append(element);
     }

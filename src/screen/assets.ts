@@ -47,7 +47,7 @@ export function presidentLabel(president: President): HTMLSpanElement {
 }
 
 /** 独占の印。色だけでなく、記号と文字でも分かるようにする。 */
-function monopolyBadge(president: President): HTMLSpanElement {
+export function monopolyBadge(president: President): HTMLSpanElement {
   const badge = element('span', 'monopoly-badge', `★ ${president.name}社長が独占`);
   badge.style.setProperty('--president-color', colorCode(president.color));
   return badge;

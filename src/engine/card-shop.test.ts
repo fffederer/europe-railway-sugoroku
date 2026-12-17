@@ -6,6 +6,8 @@ import {
   cardSalePriceOf,
   hasCardShop,
   shopCards,
+  drawShopLineups,
+  shopLineup,
   shopPriceOf,
   SHOP_LINEUP_SIZE,
   type Command,
@@ -131,7 +133,7 @@ const held = (card: CardDefinition, remainingUses = 1): HeldCard => ({ card: car
 
 /** 最初の番の社長が hand を手札に持っている、新しいゲーム。 */
 const holding = (...hand: HeldCard[]): GameState => {
-  const state = newGame(twoPresidents, 0, board);
+  const state = { ...newGame(twoPresidents, 0, board), shopLineups: { M: FIRST_LINEUP, P: FIRST_LINEUP } };
   return { ...state, presidents: state.presidents.map((p, i) => (i === 0 ? { ...p, hand } : p)) };
 };
 
@@ -146,34 +148,38 @@ const sellCard = (index: number): Command => ({ type: 'sellCard', index });
 const finishShopping: Command = { type: 'finishShopping' };
 
 describe('カード売り場', () => {
-  it('売り場のある駅に止まると、品ぞろえを抽選して売り場が開く', () => {
+  it('売り場のある駅に止まると、今月の品ぞろえの売り場が開く', () => {
     const { state, events } = run(stopAt('M'));
-    expect(state.turn).toEqual({ phase: 'shopping', lineup: FIRST_LINEUP });
+    expect(state.turn).toEqual({ phase: 'shopping' });
+    expect(shopLineup(board, state).map((card) => card.id)).toEqual(FIRST_LINEUP);
     expect(events.at(-1)).toEqual({ type: 'cardShopOpened', president: 0, station: 'M', lineup: FIRST_LINEUP });
     // 売り場を出るまで、番は進まない。
     expect(state.currentIndex).toBe(0);
   });
 
-  it('品ぞろえは4種で、価格のあるカードから重ならずに選ぶ。止まるたびに抽選し直す', () => {
+  it('品ぞろえは4種で、価格のあるカードから重ならずに、売り場ごとに選ぶ', () => {
     expect(SHOP_LINEUP_SIZE).toBe(4);
-    // P で物件の購入を終えると、売り場が開き、品ぞろえを抽選する。
     // 出目1(乱数の値 1/12)ならいつも候補の先頭を、出目6(乱数の値 11/12)ならいつも候補の最後を選ぶ。
-    const atP = holding();
-    const buying: GameState = {
-      ...atP,
-      turn: { phase: 'buying' },
-      presidents: atP.presidents.map((p, i) => (i === 0 ? { ...p, position: 'P' } : p)),
-    };
-    const afterBuying = (face: number) =>
-      play(diceSequence(face), [{ type: 'finishBuying' }], buying, board).state.turn;
-    expect(afterBuying(1)).toEqual({ phase: 'shopping', lineup: FIRST_LINEUP });
-    expect(afterBuying(6)).toEqual({ phase: 'shopping', lineup: ['rapidPass', 'express', 'step', 'blow'] });
+    const last = ['rapidPass', 'express', 'step', 'blow'];
+    expect(drawShopLineups(board, diceSequence(1), 0).lineups).toEqual({ M: FIRST_LINEUP, P: FIRST_LINEUP });
+    expect(drawShopLineups(board, diceSequence(1, 1, 1, 1, 6, 6, 6, 6), 0).lineups).toEqual({ M: FIRST_LINEUP, P: last });
+  });
+
+  it('品ぞろえは月の間は変わらず、買われても売り切れず、次の月の初めに抽選し直す', () => {
+    // 出目1で進め、2人とも M に止まる。1人目が買ったカードを、2人目も買える。
+    const first = run([...stopAt('M'), buyCard(STEP), finishShopping]);
+    expect(first.state.shopLineups.M).toEqual(FIRST_LINEUP);
+    const second = run([...stopAt('M'), buyCard(STEP)], first.state);
+    expect(second.state.presidents[1]!.hand).toEqual([held(STEP)]);
+    const next = play(diceSequence(6), [finishShopping], second.state, board).state;
+    expect(next.elapsedMonths).toBe(1);
+    expect(next.shopLineups.M).toEqual(['rapidPass', 'express', 'step', 'blow']);
   });
 
   it('売り場に置けるカードが4種より少なければ、全部を並べる', () => {
     const small: Board = { ...board, cards: [RAPID, NIGHT_TRAIN, STEP] };
     const { state } = play(dice, stopAt('M'), newGame(twoPresidents, 0, small), small);
-    expect(state.turn).toEqual({ phase: 'shopping', lineup: ['rapid', 'step'] });
+    expect(shopLineup(small, state).map((card) => card.id)).toEqual(['rapid', 'step']);
   });
 
   it('売り場のない駅では、売り場は開かない', () => {
@@ -289,7 +295,7 @@ describe('カード売り場', () => {
     const stopped = run(stopAt('P'));
     expect(stopped.state.turn).toEqual({ phase: 'buying' });
     const { state, events } = run([{ type: 'finishBuying' }], stopped.state);
-    expect(state.turn).toEqual({ phase: 'shopping', lineup: FIRST_LINEUP });
+    expect(state.turn).toEqual({ phase: 'shopping' });
     expect(events).toEqual([{ type: 'cardShopOpened', president: 0, station: 'P', lineup: FIRST_LINEUP }]);
   });
 

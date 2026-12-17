@@ -128,10 +128,11 @@ describe('目的地の駅での購入', () => {
 
   it('止まった時点で到着になり、援助金を受け取ってから物件を買う段階になる', () => {
     const { state, events } = run(stopAt('T'), heading());
-    expect(events.slice(-4).map((e) => e.type)).toEqual([
+    expect(events.slice(-5).map((e) => e.type)).toEqual([
       'destinationReached',
       'moneyChanged',
       'koboldMoved',
+      'destinationChosen',
       'propertiesOffered',
     ]);
     expect(state.presidents[0]!.money).toBe(15620 * MAN);
@@ -145,14 +146,13 @@ describe('目的地の駅での購入', () => {
     expect(state.presidents[0]!.money).toBe(14120 * MAN);
   });
 
-  it('次の目的地は、購入を終えたときに抽選される', () => {
+  it('次の目的地は、物件を買う前に抽選される', () => {
     const offered = run(stopAt('T'), heading());
-    expect(offered.events.some((e) => e.type === 'destinationChosen')).toBe(false);
-    expect(offered.state.destination).toBe('T');
+    expect(offered.state.destination).not.toBe('T');
 
     const finished = run([finish], offered.state);
-    expect(finished.events.map((e) => e.type)).toEqual(['destinationChosen', 'turnStarted']);
-    expect(finished.state.destination).not.toBe('T');
+    expect(finished.events.map((e) => e.type)).toEqual(['turnStarted']);
+    expect(finished.state.destination).toBe(offered.state.destination);
     // 援助金を受け取るのは1回だけ。
     expect(finished.state.presidents[0]!.money).toBe(15620 * MAN);
   });

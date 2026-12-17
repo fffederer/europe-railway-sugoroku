@@ -170,7 +170,12 @@ export type GameState = {
    * ほかの社長が到着すると、その社長の1回目になる。まだだれも到着していなければ null。
    */
   arrivalStreak: { president: number; count: number } | null;
+  /** カード売り場の、今月の品ぞろえ(駅ごと)。毎月の初めに抽選し、その月の間は変わらない。 */
+  shopLineups: ShopLineups;
 };
+
+/** 駅ごとの、カード売り場の品ぞろえ。売り場のない駅は載らない。 */
+export type ShopLineups = Record<SquareId, CardId[]>;
 
 /**
  * 番の社長が止まった駅で、クイズに答える段階。quiz は、その駅のクイズの中の番号(0始まり)。
@@ -214,8 +219,8 @@ export type Turn =
   | ShoppingTurn
   | { phase: 'gameOver' };
 
-/** カード売り場で買う段階。lineup は、止まったときに抽選した品ぞろえ(カードの ID)。 */
-export type ShoppingTurn = { phase: 'shopping'; lineup: CardId[] };
+/** カード売り場で買う段階。品ぞろえは GameState.shopLineups にある。 */
+export type ShoppingTurn = { phase: 'shopping' };
 
 export type Command =
   | { type: 'rollDice' }
@@ -316,7 +321,7 @@ export type GameEvent =
   | { type: 'discardRequired'; president: number }
   /** 社長がカードを捨てた。 */
   | { type: 'cardDiscarded'; president: number; card: CardId }
-  /** 社長がカード売り場のある駅に止まり、売り場でカードを買える段階になった。lineup は抽選した品ぞろえ。 */
+  /** 社長がカード売り場のある駅に止まり、売り場でカードを買える段階になった。lineup は今月の品ぞろえ。 */
   | { type: 'cardShopOpened'; president: number; station: SquareId; lineup: CardId[] }
   /** 社長が売り場でカードを買った。price は払った金額、money は払ったあとの所持金。 */
   | { type: 'cardBought'; president: number; card: CardId; price: number; money: number }
@@ -486,8 +491,9 @@ export function startGame(
     quizzesCorrect: 0,
   }));
   const destination = drawDestination(board, board.startStationId, random, order.rngState);
+  const stocked = drawShopLineups(board, random, destination.rngState);
   return {
-    rngState: destination.rngState,
+    rngState: stocked.rngState,
     years: setup.years,
     presidents,
     elapsedMonths: 0,
@@ -499,6 +505,7 @@ export function startGame(
     quiz: setup.quiz ?? true,
     closedSections: [],
     arrivalStreak: null,
+    shopLineups: stocked.lineups,
   };
 }
 
@@ -592,12 +599,17 @@ export function hasCardShop(board: Board, station: SquareId): boolean {
 }
 
 /** いま開いている売り場の品ぞろえ。売り場にいないときは空。 */
-export function shopLineup(board: Board, state: GameState): CardDefinition[] {
-  if (state.turn.phase !== 'shopping') return [];
-  return state.turn.lineup.flatMap((id) => {
+export function shopLineupAt(board: Board, state: GameState, station: SquareId): CardDefinition[] {
+  return (state.shopLineups[station] ?? []).flatMap((id) => {
     const card = cardDefinition(board, id);
     return card && card.price !== undefined ? [card] : [];
   });
+}
+
+/** いまの番の社長がいるカード売り場に並ぶカード。売り場の段階でなければ空。 */
+export function shopLineup(board: Board, state: GameState): CardDefinition[] {
+  if (state.turn.phase !== 'shopping') return [];
+  return shopLineupAt(board, state, currentPresident(state).position);
 }
 
 /** いま、カード売り場でこのカードを売るときに受け取る金額。売り場に置けないカードは売れないので null。 */
@@ -624,6 +636,22 @@ function drawLineup(
     chosen.add(card!.id);
   }
   return { lineup: shopCards(board).filter((card) => chosen.has(card.id)).map((card) => card.id), rngState };
+}
+
+/** すべてのカード売り場の、ひと月分の品ぞろえを抽選する。 */
+export function drawShopLineups(
+  board: Board,
+  random: RandomSource,
+  rngState: number,
+): { lineups: ShopLineups; rngState: number } {
+  const lineups: ShopLineups = {};
+  for (const square of board.squares) {
+    if (!hasCardShop(board, square.id)) continue;
+    const drawn = drawLineup(board, random, rngState);
+    rngState = drawn.rngState;
+    lineups[square.id] = drawn.lineup;
+  }
+  return { lineups, rngState };
 }
 
 /** 設定した年数が終わり、ゲームが終わっているか。 */
@@ -662,6 +690,23 @@ export function distanceToDestination(
   if (closures === 'ignore') return shortestDistance(board, state, from, false);
   const passable = shortestDistance(board, state, from, true);
   return passable === Infinity ? shortestDistance(board, state, from, false) : passable;
+}
+
+/**
+ * 移動中の社長が次に進める(または戻れる)マスのうち、目的地への最短の経路にあるもの。同じ長さの経路が
+ * いくつもあれば、すべて返す。移動中でないとき、歩数を使い切ったとき、目的地にいるときは空。
+ */
+export function shortestSteps(board: Board, state: GameState): SquareId[] {
+  if (remainingSteps(state) === 0) return [];
+  const here = distanceToDestination(board, state, currentSquare(state));
+  if (here === 0) return [];
+  const steps = availableSteps(board, state).map(({ to }) => ({
+    to,
+    distance: distanceToDestination(board, state, to),
+  }));
+  const nearest = Math.min(...steps.map(({ distance }) => distance));
+  if (nearest >= here) return [];
+  return steps.filter(({ distance }) => distance === nearest).map(({ to }) => to);
 }
 
 /** マス from から目的地までの最短のマス数。avoidClosed なら、通れない区間を避ける。 */
@@ -1153,23 +1198,26 @@ function afterStop(
 
 /**
  * 番の社長が止まった駅で、解説の表示とクイズが済んだあとの処理。
+ * 目的地に着いていたら、物件を買う前に、次の目的地を抽選する。
  * 物件のある駅では、購入を終えてから番を終える。debtIsNew は afterBuying と同じ。
  */
 function offerProperties(
   board: Board,
-  state: GameState,
+  stopped: GameState,
   random: RandomSource,
   debtIsNew: boolean,
 ): Result {
+  const { state, events } = chooseNextDestination(board, stopped, random);
   const president = state.currentIndex;
   const station = currentPresident(state).position;
   if (stationAt(board, station)?.properties.length) {
     return {
       state: { ...state, turn: { phase: 'buying' } },
-      events: [{ type: 'propertiesOffered', president, station }],
+      events: [...events, { type: 'propertiesOffered', president, station }],
     };
   }
-  return afterBuying(board, state, random, debtIsNew);
+  const bought = afterBuying(board, state, random, debtIsNew);
+  return { state: bought.state, events: [...events, ...bought.events] };
 }
 
 /** いまの番の社長を書き換える。 */
@@ -1310,9 +1358,9 @@ function afterBuying(
   const president = state.currentIndex;
   const station = currentPresident(state).position;
   if (!hasCardShop(board, station)) return finishStop(board, state, random, debtIsNew);
-  const { lineup, rngState } = drawLineup(board, random, state.rngState);
+  const lineup = state.shopLineups[station] ?? [];
   return {
-    state: { ...state, rngState, turn: { phase: 'shopping', lineup } },
+    state: { ...state, turn: { phase: 'shopping' } },
     events: [{ type: 'cardShopOpened', president, station, lineup }],
   };
 }
@@ -1431,9 +1479,8 @@ function finishStop(
     }
     if (debtIsNew) events.push({ type: 'debtCarried', president, money });
   }
-  const chosen = chooseNextDestination(board, state, random);
-  const next = endTurn(board, chosen.state, random);
-  return { state: next.state, events: [...events, ...chosen.events, ...next.events] };
+  const next = endTurn(board, state, random);
+  return { state: next.state, events: [...events, ...next.events] };
 }
 
 /**
@@ -1824,7 +1871,12 @@ function advanceTurn(board: Board, state: GameState, random: RandomSource): Resu
     month === FIRST_MONTH && TIMETABLE_REVISION_YEARS.includes(year)
       ? [{ type: 'timetableRevised', year, factor: shopPriceFactor(next) }]
       : [];
-  const happened = drawMonthlyEvent(board, next, random);
+  const stocked = drawShopLineups(board, random, next.rngState);
+  const happened = drawMonthlyEvent(
+    board,
+    { ...next, shopLineups: stocked.lineups, rngState: stocked.rngState },
+    random,
+  );
   return {
     state: happened.state,
     events: [
