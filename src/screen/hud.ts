@@ -27,7 +27,6 @@ export type HudDestination = { name: string; distance: number };
 
 /**
  * message が null のときは、メッセージ欄を出さない。openHand は、手札の窓を開く。
- * routeChoices は、移動中に経路の結果を選ぶ選択肢(なければ null)。メッセージ欄と同じ中央の列に出す。
  * locked は、CPU の番で操作を受け付けないか。行動を選ぶ窓を出さない。
  * mapTools は、地図の操作を切り替えるボタン(出さないときは null)。左下の窓の上に出す。
  * onMessageNext は、メッセージ欄を押して次の文章へ進めるときに呼ぶ(進めないときは null)。
@@ -39,7 +38,6 @@ export function renderHud(
   message: Message | null,
   dispatch: (command: Command) => void,
   openHand: () => void,
-  routeChoices: HTMLElement | null = null,
   locked = false,
   onMessageNext: (() => void) | null = null,
   mapTools: HTMLElement | null = null,
@@ -62,7 +60,6 @@ export function renderHud(
   else if (state.turn.phase === 'awaitingRoll' && !locked) {
     left.append(actionWindow(currentPresident(state).hand.length > 0, dispatch, openHand));
   }
-  if (routeChoices !== null) bottom.append(routeChoices);
   if (message !== null) {
     const bar = document.createElement('p');
     bar.className = 'hud-message';

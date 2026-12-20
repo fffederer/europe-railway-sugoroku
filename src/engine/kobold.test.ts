@@ -397,6 +397,48 @@ describe('コボルトの移り方', () => {
     expect(events.filter((e) => e.type === 'koboldMoved')).toHaveLength(1);
   });
 
+  it('同じマスに複数の社長がいてすれ違うと、次に番が来る社長に移す', () => {
+    // 経路は S → A → B。A に社長1と社長2がいる。
+    const { state, events } = play(
+      diceSequence(2),
+      [roll, step('A'), step('B'), confirm],
+      game(['S', 'A', 'A'], { kobold: 0 }),
+      board,
+    );
+    expect(state.kobold).toBe(1);
+    expect(events.filter((e) => e.type === 'koboldMoved')).toHaveLength(1);
+  });
+
+  it('同じマスに複数の社長がいて、そこに止まると、次に番が来る社長に移す', () => {
+    const { state } = play(
+      diceSequence(2),
+      [roll, step('A'), step('B'), confirm],
+      game(['S', 'B', 'B'], { kobold: 0 }),
+      board,
+    );
+    expect(state.kobold).toBe(1);
+  });
+
+  it('次に番が来る社長は、月をまたいで数える(2番目の社長からは、1番目より3番目が先)', () => {
+    const { state } = play(
+      diceSequence(2),
+      [roll, step('A'), step('B'), confirm],
+      game(['B', 'S', 'B'], { kobold: 1, currentIndex: 1 }),
+      board,
+    );
+    expect(state.kobold).toBe(2);
+  });
+
+  it('3番目の社長からは、月をまたいで1番目の社長が先', () => {
+    const { state } = play(
+      diceSequence(2),
+      [roll, step('A'), step('B'), confirm],
+      game(['B', 'B', 'S'], { kobold: 2, currentIndex: 2 }),
+      board,
+    );
+    expect(state.kobold).toBe(0);
+  });
+
   it('やり直して通らなかったマスの社長には移らない', () => {
     // C から B へ進んで戻り、D へ進む。B にいる社長1とは、すれ違っていない。
     const { state } = play(

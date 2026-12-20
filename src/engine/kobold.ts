@@ -214,7 +214,7 @@ export function doMischief(board: Board, state: GameState, random: RandomSource)
 
 /**
  * いまの番の社長が、マス entered(入った順。移動を始めたマスは含まない)に入ったとき、コボルトが移っていく相手の列。
- * 入ったマスごとに、動いた社長に付いていれば、そこにいるほかの社長に移り(何人もいるときは、行動順の早い社長)、
+ * 入ったマスごとに、動いた社長に付いていれば、そこにいるほかの社長に移り(何人もいるときは、動いた社長の次に番が来る社長)、
  * そこにいる社長に付いていれば、動いた社長に移る。受け取ったコボルトを、その先のマスで移すこともある。
  * 一度も移らなければ空。
  */
@@ -242,8 +242,13 @@ export function koboldAfterEntering(
   if (holder === null) return null;
   const mover = state.currentIndex;
   if (holder === mover) {
-    const met = state.presidents.findIndex((p, i) => i !== mover && p.position === square);
-    return met >= 0 ? met : holder;
+    // 何人もいるときは、月をまたいでも、動いた社長の次に番が来る社長(行動順で、動いた社長のすぐあと)。
+    const count = state.presidents.length;
+    for (let offset = 1; offset < count; offset++) {
+      const index = (mover + offset) % count;
+      if (state.presidents[index]!.position === square) return index;
+    }
+    return holder;
   }
   return state.presidents[holder]!.position === square ? mover : holder;
 }

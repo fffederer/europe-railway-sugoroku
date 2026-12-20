@@ -12,8 +12,8 @@ export type Route = { steps: SquareId[]; kobold: number | null };
 
 /**
  * 残りの歩数ちょうどで止まれるマス。
- * routes は、確定後にコボルトが付く社長ごとに1つずつで、番の社長に付かない経路が先に並ぶ。
- * 先頭が、行先を押したときに選ぶ経路。
+ * routes は、確定後にコボルトが付く社長ごとに1つずつ。先頭が、行先を押したときに進む経路で、
+ * 番の社長にコボルトが付かない経路を先にし、その中では、コボルトが付く社長の番が早く来る(番の社長のすぐあとの)順に並ぶ。
  */
 export type Stop = { square: SquareId; routes: Route[] };
 
@@ -88,8 +88,9 @@ export function planRoutes(board: Board, state: GameState, from?: number): Route
     if (!outcomes.has(node.kobold)) outcomes.set(node.kobold, node);
     found.set(node.head, outcomes);
   }
+  const count = state.presidents.length;
   const rank = (route: Route): number =>
-    (route.kobold === mover ? holderCount : 0) + (route.kobold ?? -1);
+    route.kobold === null ? 0 : route.kobold === mover ? count : (route.kobold - mover + count) % count;
   const stops: Stop[] = [];
   for (const square of board.squares) {
     const outcomes = found.get(square.id);

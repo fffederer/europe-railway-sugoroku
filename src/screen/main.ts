@@ -576,42 +576,6 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       render();
     };
 
-    /** 同じマスに着く経路で、コボルトの付く社長が違うものがあるときに出す、結果の選択肢。 */
-    const routeChoices = (): HTMLElement | null => {
-      if (routedFrom === null || state.turn.phase !== 'moving') return null;
-      const plan = currentPlan();
-      const stop = plan.stops.find((s) => s.square === currentSquare(state));
-      if (!stop || stop.routes.length < 2) return null;
-      const mover = state.currentIndex;
-      const chosen = koboldOnTheWay(state);
-      const box = document.createElement('div');
-      box.className = 'hud-route-choices';
-      box.setAttribute('role', 'group');
-      box.setAttribute('aria-label', 'コボルトをどうするか');
-      const caption = document.createElement('span');
-      caption.className = 'hud-route-caption';
-      caption.textContent = `${KOBOLD_ICON} コボルト`;
-      box.append(caption);
-      for (const route of stop.routes) {
-        const name = route.kobold === null ? '' : `${state.presidents[route.kobold]!.name}社長`;
-        const label =
-          route.kobold === mover
-            ? plan.kobold === mover
-              ? '自分に残す'
-              : '自分が受け取る'
-            : route.kobold === plan.kobold
-              ? `${name}に付けたまま`
-              : `${name}に移す`;
-        const element = button(label, true, () => takeRoute(route));
-        element.classList.add('hud-route-choice');
-        if (route.kobold === chosen) {
-          element.classList.add('is-selected');
-          element.setAttribute('aria-pressed', 'true');
-        }
-        box.append(element);
-      }
-      return box;
-    };
 
     /** 画面からの操作。CPU の番は受け付けない。 */
     const dispatch = (command: Command): void => {
@@ -801,6 +765,8 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       veil = veilOf();
       const landed = eventsNow().find(isSquareMoney);
       if (!quick && moved.length > 0) await reveal();
+      // 確定する前の表示(行先の「ここに止まる」、コボルトの移し先の選択など)を、ルーレットの裏に残さない。
+      else if (!quick && (landed || has('cardGained'))) render();
       if (landed && !quick) {
         const kind = landed.cause === 'plusSquare' ? 'plus' : 'minus';
         const label = (amount: number): string => `${kind === 'plus' ? '＋' : '－'}${formatMoney(amount)}`;
@@ -1232,7 +1198,6 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           : null,
         dispatch,
         openHand,
-        routeChoices(),
         locked,
         noticeWait,
         locked ? null : mapTools(),
@@ -2018,7 +1983,7 @@ function stopMarker(
 
   const kobold =
     holder === mover && after !== null && after !== mover
-      ? { kind: 'pass', sign: '↗', note: `コボルトを${state.presidents[after]!.name}社長に移せる` }
+      ? { kind: 'pass', sign: '↗', note: `コボルトが${state.presidents[after]!.name}社長に移る` }
       : holder !== null && holder !== mover && after === mover
         ? { kind: 'catch', sign: '!', note: 'コボルトが付いてしまう' }
         : null;

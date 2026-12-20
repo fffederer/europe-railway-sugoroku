@@ -177,11 +177,20 @@ describe('経路の選び方', () => {
     ]);
   });
 
-  it('ほかの社長に移せる相手が2人いれば、相手ごとの経路を、行動順に並べる', () => {
+  it('ほかの社長に移せる相手が2人いれば、相手ごとの経路を、次に番が来る順に並べる', () => {
     const { state } = play(diceSequence(2), [roll], game(['S', 'R', 'L'], 0), diamond);
     expect(routesTo(state, 'T')).toEqual([
       { steps: ['R', 'T'], kobold: 1 },
       { steps: ['L', 'T'], kobold: 2 },
+    ]);
+  });
+
+  it('次に番が来る順は、月をまたいで数える(2番目の社長からは、1番目より3番目が先)', () => {
+    const start = { ...game(['L', 'S', 'R'], 1), currentIndex: 1 };
+    const { state } = play(diceSequence(2), [roll], start, diamond);
+    expect(routesTo(state, 'T')).toEqual([
+      { steps: ['R', 'T'], kobold: 2 },
+      { steps: ['L', 'T'], kobold: 0 },
     ]);
   });
 
