@@ -659,6 +659,22 @@ export function isOver(state: GameState): boolean {
   return state.turn.phase === 'gameOver';
 }
 
+/**
+ * 途中のゲームで選べる遊ぶ年数の範囲。いちばん短くていまいる年、いちばん長くて MAX_YEARS。
+ * 終わったゲームでは変えられないので null。
+ */
+export function yearsRange(state: GameState): { min: number; max: number } | null {
+  if (isOver(state)) return null;
+  return { min: calendar(state).year, max: MAX_YEARS };
+}
+
+/** 遊ぶ年数を years に変えたゲーム。範囲の外か、終わったゲームなら null。 */
+export function withYears(state: GameState, years: number): GameState | null {
+  const range = yearsRange(state);
+  if (!range || !Number.isInteger(years) || years < range.min || years > range.max) return null;
+  return { ...state, years };
+}
+
 /** いまの番の社長。 */
 export function currentPresident(state: GameState): President {
   return state.presidents[state.currentIndex]!;

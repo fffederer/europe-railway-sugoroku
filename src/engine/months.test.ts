@@ -7,6 +7,8 @@ import {
   currentPresident,
   isOver,
   startGame,
+  withYears,
+  yearsRange,
   type GameEvent,
   type GameSetup,
   type GameState,
@@ -225,5 +227,38 @@ describe('ゲームの終了', () => {
       expect(result.events).toEqual([{ type: 'commandRejected', reason: 'gameOver' }]);
       expect(result.state).toEqual(over);
     }
+  });
+});
+
+describe('遊ぶ年数の変更', () => {
+  const twoYears: GameSetup = { ...twoPresidents, years: 2 };
+
+  it('いまいる年から99年までの範囲で変えられる', () => {
+    const secondYear = takeTurns(newGame(twoYears), 2 * 12).state;
+    expect(calendar(secondYear).year).toBe(2);
+    expect(yearsRange(secondYear)).toEqual({ min: 2, max: 99 });
+    expect(withYears(secondYear, 10)?.years).toBe(10);
+    expect(withYears(secondYear, 2)?.years).toBe(2);
+    expect(withYears(secondYear, 1)).toBeNull();
+    expect(withYears(secondYear, 100)).toBeNull();
+    expect(withYears(secondYear, 2.5)).toBeNull();
+  });
+
+  it('延ばすと、もとの最後の3月が終わってもゲームが続く', () => {
+    const extended = withYears(newGame({ ...twoPresidents, years: 1 }), 2)!;
+    expect(isOver(takeTurns(extended, 2 * 12).state)).toBe(false);
+  });
+
+  it('いまいる年まで短くすると、その年の3月の終わりにゲームが終わる', () => {
+    const secondYear = takeTurns(newGame({ ...twoPresidents, years: 5 }), 2 * 12).state;
+    const shortened = withYears(secondYear, 2)!;
+    expect(isOver(takeTurns(shortened, 2 * 12 - 1).state)).toBe(false);
+    expect(isOver(takeTurns(shortened, 2 * 12).state)).toBe(true);
+  });
+
+  it('終わったゲームでは変えられない', () => {
+    const over = takeTurns(newGame({ ...twoPresidents, years: 1 }), 2 * 12).state;
+    expect(yearsRange(over)).toBeNull();
+    expect(withYears(over, 5)).toBeNull();
   });
 });

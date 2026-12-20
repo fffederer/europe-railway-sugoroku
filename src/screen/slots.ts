@@ -1,4 +1,4 @@
-import { calendar, isOver, type GameState } from '../engine/engine';
+import { calendar, isOver, withYears, yearsRange, type GameState } from '../engine/engine';
 import type { SaveProblem, SlotContent } from '../save/save';
 import { colorCode } from './colors';
 
@@ -12,6 +12,8 @@ export type SlotActions = {
   startNew(slot: number): void;
   /** 保存枠 slot に保存してあるゲーム state を、続きから再開する。 */
   resume(slot: number, state: GameState): void;
+  /** 保存枠 slot に保存してあるゲーム state の遊ぶ年数を変えて、保存し直す。 */
+  changeYears(slot: number, state: GameState): void;
   /** 読めない保存データを消して、保存枠 slot を空にする。 */
   clear(slot: number): void;
   /** 遊び方の説明を開く。 */
@@ -69,7 +71,12 @@ function slotItem(slot: number, content: SlotContent, actions: SlotActions): HTM
           () => actions.startNew(slot),
         ),
       );
-      buttons.replaceChildren(resume, startNew);
+      const range = yearsRange(state);
+      if (range) {
+        buttons.replaceChildren(resume, button('📅 年数を変える', () => editYears(state, range)), startNew);
+      } else {
+        buttons.replaceChildren(resume, startNew);
+      }
     } else if (content.kind === 'empty' || content.kind === 'discarded') {
       const startNew = button('新しく始める', () => actions.startNew(slot));
       startNew.classList.add('primary');
@@ -83,6 +90,40 @@ function slotItem(slot: number, content: SlotContent, actions: SlotActions): HTM
         ),
       );
     }
+  };
+  /** 遊ぶ年数を、その場で入れて決める。いちばん短くていまいる年まで。 */
+  const editYears = (state: GameState, range: { min: number; max: number }): void => {
+    const label = document.createElement('label');
+    label.className = 'slot-years';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = String(range.min);
+    input.max = String(range.max);
+    input.step = '1';
+    input.value = String(state.years);
+    input.setAttribute('aria-label', '遊ぶ年数');
+    label.append('遊ぶ年数: 全', input, '年');
+    const note = document.createElement('span');
+    note.className = 'slot-confirm';
+    note.textContent = `${range.min}〜${range.max}年の間で選べます(いまは${calendar(state).year}年目)。`;
+    const decide = (): void => {
+      const changed = withYears(state, Number(input.value));
+      if (!changed) {
+        note.textContent = `年数は${range.min}〜${range.max}の整数にしてください。`;
+        note.setAttribute('role', 'alert');
+        input.focus();
+        return;
+      }
+      actions.changeYears(slot, changed);
+    };
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') decide();
+    });
+    const ok = button('決める', decide);
+    ok.classList.add('primary');
+    buttons.replaceChildren(note, label, ok, button('やめる', showActions));
+    input.focus();
+    input.select();
   };
   /** 保存してあるものを消す操作は、その場で確かめてから行う。 */
   const askFirst = (question: string, onYes: () => void): void => {

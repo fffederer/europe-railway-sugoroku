@@ -209,6 +209,10 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       createStartScreen(loadSlots(storage, board), {
         startNew: showSetup,
         resume: (slot, saved) => showGame(slot, { saved }),
+        changeYears: (slot, changed) => {
+          saveGame(storage, slot, changed, Date.now());
+          showStart();
+        },
         clear: (slot) => {
           clearSlot(storage, slot);
           showStart();
@@ -746,12 +750,30 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       const rolled = last('diceRolled');
       const tumbled = rolled !== undefined && !quick;
       if (tumbled) {
+        const shown = { message, messageOnMap };
         const used = last('cardUsed');
         if (used) message = describe(used, before, names) ?? message;
         messageOnMap = used !== undefined;
         render();
-        await new Promise<void>((resolve) => tumbleDice(hud, mapArea, rolled.faces.length, byCpu, resolve));
+        // 人間の番は、止める前なら、やめて振る前に戻れる(カードで振ったときは、カードも手札に戻る)。
+        const stopped = await new Promise<boolean>((resolve) =>
+          tumbleDice(
+            hud,
+            mapArea,
+            rolled.faces.length,
+            byCpu,
+            () => resolve(true),
+            byCpu ? undefined : () => resolve(false),
+          ),
+        );
         await alive();
+        if (!stopped) {
+          // コマンドを渡す前の状態のまま。何も起きなかったことにする。
+          ({ message, messageOnMap } = shown);
+          busy = false;
+          render();
+          return;
+        }
         redraw((event) => event.type === 'diceRolled');
       }
       // 受け付けられなかったコマンドでは、状態は変わらない。

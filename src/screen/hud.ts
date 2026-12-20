@@ -102,6 +102,7 @@ const TUMBLE_FACE_MILLISECONDS = 90;
 /**
  * サイコロを振る演出。左下の窓で count 個のサイコロを同時に転がし続け、host のどこかを押すと、同時に止めて onStop を呼ぶ。
  * auto なら、押さなくても少し待って止まる(CPU の番)。
+ * onCancel を渡すと「やめる」ボタン(と Esc キー)を出し、押されたら、止めずに onCancel を呼ぶ。
  * 転がっている間の目は見た目だけのもので、出目は止めた瞬間にエンジンが決める。
  */
 export function tumbleDice(
@@ -110,6 +111,7 @@ export function tumbleDice(
   count: number,
   auto: boolean,
   onStop: () => void,
+  onCancel?: () => void,
 ): void {
   // 動きを減らす設定の利用者には、転がさずに、押すのを待つ。
   const still = prefersReducedMotion();
@@ -126,6 +128,8 @@ export function tumbleDice(
   const layer = document.createElement('div');
   layer.className = 'spotlight';
   host.append(layer);
+  // 「止める」「やめる」を押せるよう、転がしている間は、窓を、押すと止まる覆いより上に出す。
+  hud.classList.add('is-rolling');
 
   const timer = still
     ? 0
@@ -135,21 +139,40 @@ export function tumbleDice(
         dice.replaceChildren(...faces.map(drawDie));
       }, TUMBLE_FACE_MILLISECONDS);
   let stopped = false;
-  const stop = (): void => {
+  const end = (then: () => void): void => {
     if (stopped) return;
     stopped = true;
     window.clearInterval(timer);
     window.clearTimeout(autoTimer);
+    document.removeEventListener('keydown', onKey);
+    hud.classList.remove('is-rolling');
     layer.remove();
     box.remove();
-    onStop();
+    then();
+  };
+  const stop = (): void => end(onStop);
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && onCancel) end(onCancel);
   };
   const autoTimer = auto ? window.setTimeout(stop, TUMBLE_AUTO_MILLISECONDS) : 0;
   layer.addEventListener('click', stop);
   if (auto) return;
   const button = createStopButton();
   button.addEventListener('click', stop);
-  box.append(button);
+  const buttons = document.createElement('div');
+  buttons.className = 'hud-die-buttons';
+  buttons.append(button);
+  if (onCancel) {
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'cancel-roll-button';
+    cancel.textContent = 'やめる';
+    cancel.title = '振るのをやめて、振る前に戻ります';
+    cancel.addEventListener('click', () => end(onCancel));
+    buttons.append(cancel);
+    document.addEventListener('keydown', onKey);
+  }
+  box.append(buttons);
   button.focus();
 }
 

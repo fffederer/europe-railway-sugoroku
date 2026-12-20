@@ -174,17 +174,66 @@ export function createHandDialog(
   );
 }
 
-/** 手札が上限を超えた番の社長が、捨てる1枚を選ぶ窓。選ぶまで閉じられない。 */
+/**
+ * 手札が上限を超えた番の社長が、捨てる1枚を選ぶ窓。選ぶまで閉じられない。
+ * 押し間違いを防ぐため、カードを選んだら、捨ててよいかを確かめてから捨てる。
+ */
 export function createDiscardDialog(
   board: Board,
   state: GameState,
   discard: (index: number) => void,
 ): HTMLElement {
   const president = currentPresident(state);
-  const { list, rows } = cardList(board, president.hand, '捨てる', discard);
+  let selected: number | null = null;
+  const summary = element('p', '');
+  const discardButton = actionButton('捨てる', 'primary', () => {
+    if (selected !== null) discard(selected);
+  });
+  const confirm = element(
+    'div',
+    'buying-confirm',
+    summary,
+    element(
+      'div',
+      'buying-confirm-actions',
+      actionButton('やめる', 'cancel', () => {
+        selected = null;
+        update();
+      }),
+      discardButton,
+    ),
+  );
+  confirm.setAttribute('role', 'group');
+  confirm.setAttribute('aria-label', '選んだカード');
+  confirm.setAttribute('aria-live', 'polite');
+
+  const { list, rows } = cardList(board, president.hand, '捨てる', (index) => {
+    selected = selected === index ? null : index;
+    update();
+  });
   // 手に入れたばかりのカード(手札の最後)に、印を付ける。
   const newest = rows.at(-1);
   newest?.button.before(element('span', 'hand-new-badge', '新しいカード'));
+
+  /** 選択に合わせて、行の印と確認の表示を直す。 */
+  const update = (): void => {
+    for (const { index, item, button } of rows) {
+      const chosen = selected === index;
+      item.classList.toggle('is-selected', chosen);
+      button.textContent = chosen ? '✓ 選択中' : '捨てる';
+      button.setAttribute('aria-pressed', String(chosen));
+    }
+    const row = rows.find((r) => r.index === selected);
+    confirm.hidden = !row;
+    if (!row) return;
+    summary.replaceChildren(
+      `「${cardName(board, row.held)}」を捨てますか？`,
+      element('span', 'buying-confirm-rest', '捨てたカードは戻りません。'),
+    );
+    discardButton.focus();
+  };
+  update();
+
   return dialog(
     '捨てるカードを選ぶ',
     element('h2', '', '手札がいっぱいです'),
@@ -194,5 +243,6 @@ export function createDiscardDialog(
       `${president.name}社長の手札が${HAND_LIMIT}枚を超えました。捨てるカードを1枚選んでください。`,
     ),
     list,
+    confirm,
   );
 }

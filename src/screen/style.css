@@ -1227,6 +1227,18 @@ button.restart {
   font-weight: 700;
 }
 
+.slot-years {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.slot-years input {
+  width: 4.5em;
+  font-size: 16px;
+}
+
 .ending {
   position: fixed;
   inset: 0;
@@ -1487,6 +1499,25 @@ button.stop-button.is-pressed {
 
 button.stop-button[hidden] {
   display: none;
+}
+
+/* サイコロの窓の「止める」と「やめる」。 */
+.hud-die-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+button.cancel-roll-button {
+  padding: 8px 14px;
+  border: 2px solid #14213d;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #14213d;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .hud-tumbling-dice {
@@ -2227,6 +2258,12 @@ button.buy:disabled {
 /* 上部の窓とメッセージ欄は、演出の暗い幕の上に出す(到着のお祝いの文章を読めるようにする)。 */
 .hud {
   z-index: 6;
+}
+
+/* サイコロを転がしている間は、押すと止まる覆い(.spotlight)より上に出し、窓のボタンを押せるようにする。
+   窓のない所は押しても下へ通るので、地図を押せば今までどおり止まる。 */
+.hud.is-rolling {
+  z-index: 8;
 }
 
 /* ルーレットの色。目的地は目的地の色、プラスマスは青、マイナスマスは赤。 */
