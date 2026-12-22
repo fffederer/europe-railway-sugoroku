@@ -110,8 +110,7 @@ export function createHandDialog(
     const problem = definition ? cardUseProblem(board, state, definition) : null;
     if (problem === 'noDebt') return '借金がないときは使えません';
     if (problem === 'noKobold') return 'コボルトが付いていないときは使えません';
-    if (problem === 'notAtStation') return '駅にいるときだけ使えます';
-    if (problem === 'nothingToBuy') return 'この駅には、持ち主のいない物件がありません';
+    if (problem === 'onlyWhileBuying') return '駅に止まって、物件を買う窓で使えます';
     return '';
   };
 

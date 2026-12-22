@@ -65,6 +65,8 @@ export type CpuSettings = {
   shopHandSize: number;
   /** 止まるマスを選ぶときに、カード売り場の今月の品ぞろえを見るか。 */
   readsShops: boolean;
+  /** 止まった駅で物件を買うときに、手札の割引のカードを使うか。 */
+  usesDiscountCards: boolean;
 };
 
 /**
@@ -82,6 +84,7 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
     attackDistance: 2,
     shopHandSize: 2,
     readsShops: false,
+    usesDiscountCards: false,
   },
   normal: {
     reserve: 5000 * MAN,
@@ -90,6 +93,7 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
     attackDistance: 4,
     shopHandSize: 4,
     readsShops: true,
+    usesDiscountCards: true,
   },
   strong: {
     reserve: 500 * MAN,
@@ -98,6 +102,7 @@ export const CPU_SETTINGS: Record<CpuLevel, CpuSettings> = {
     attackDistance: 6,
     shopHandSize: 6,
     readsShops: true,
+    usesDiscountCards: true,
   },
 };
 
@@ -117,6 +122,8 @@ export function chooseCommand(
     case 'moving':
       return nextMove(board, state, turn, settings);
     case 'buying': {
+      const discount = discountCardToUse(board, state, settings);
+      if (discount !== null) return { type: 'useCard', index: discount };
       const properties = propertiesToBuy(board, state, settings);
       return properties.length > 0 ? { type: 'buyProperties', properties } : { type: 'finishBuying' };
     }
@@ -148,7 +155,7 @@ type CardPlan = { rank: number; fit?: number; target?: number };
 /**
  * サイコロを振る代わりに使うカード。使うカードがなければ null。
  * 使う順は、目的地にちょうど届くマスきっぷ、債務免除、妖精おまかせ、休みにするカード、ふっとばし、徐行、
- * 物件を割引で買うカード、チャーター機、きっぷ・定期券、夜行列車、一斉夜行。きっぷ・定期券どうしは、進む数の見込みが
+ * チャーター機、きっぷ・定期券、夜行列車、一斉夜行(物件を割引で買うカードは、止まった駅で使う)。きっぷ・定期券どうしは、進む数の見込みが
  * 目的地までの距離にいちばん近いものを使い、ほかの同じ順のカードは、手札の先のものを使う。
  */
 function cardToUse(board: Board, state: GameState, settings: CpuSettings): Command | null {
@@ -198,8 +205,6 @@ type Situation = {
   unslowedThreats: number[];
   /** ほかの社長のうち、総資産のいちばん多い社長。 */
   richest: number | undefined;
-  /** いまいる駅に、percentOff(%)引きなら、手元に残す金額を割らずに買える物件があるか。 */
-  canBuyHere(percentOff: number): boolean;
 };
 
 function situationOf(board: Board, state: GameState, settings: CpuSettings): Situation {
@@ -246,14 +251,6 @@ function situationOf(board: Board, state: GameState, settings: CpuSettings): Sit
       .filter((rival) => rival.president.slow === null)
       .map((rival) => rival.index),
     richest: byAssets[0]?.index,
-    canBuyHere(percentOff) {
-      // 割引で買う段階になったものとして、買う物件を選んでみる。1件でも買えるかを見るだけなので、買える件数は決めない。
-      const buying: GameState = {
-        ...state,
-        turn: { phase: 'buying', discount: { percentOff, remaining: null } },
-      };
-      return propertiesToBuy(board, buying, settings).length > 0;
-    },
   };
 }
 
@@ -288,8 +285,8 @@ function planCard(definition: CardDefinition, situation: Situation): CardPlan | 
       return missBy(effect.dice) < missBy(1) ? { rank: 8, fit: -missBy(effect.dice) } : null;
     }
     case 'discount':
-      // 移動をやめて買うので、妨害のあと、遠くへ進むカードの前に使う。割引の大きいカードを先に使う。
-      return situation.canBuyHere(effect.percentOff) ? { rank: 6, fit: effect.percentOff } : null;
+      // 割引のカードは、止まった駅で物件を買うときに使う(discountCardToUse)。
+      return null;
   }
 }
 
@@ -440,6 +437,30 @@ function propertiesToBuy(board: Board, state: GameState, settings: CpuSettings):
     chosen.push(property.id);
   }
   return chosen;
+}
+
+/**
+ * 止まった駅で物件を買うときに使う、手札の割引のカード(手札の中の番号)。使わないなら null。
+ * 使ったら買う物件を見積もり、割引で浮く金額がいちばん大きいカードを使う。浮く金額がなければ使わない。
+ */
+function discountCardToUse(board: Board, state: GameState, settings: CpuSettings): number | null {
+  if (!settings.usesDiscountCards || discountOf(state)) return null;
+  const here = board.squares.find((s) => s.id === currentPresident(state).position);
+  let best: { index: number; saving: number } | null = null;
+  for (const [index, held] of currentPresident(state).hand.entries()) {
+    const definition = cardDefinition(board, held.card);
+    if (definition?.effect.kind !== 'discount') continue;
+    if (cardUseProblem(board, state, definition) !== null) continue;
+    const { percentOff } = definition.effect;
+    const remaining = definition.effect.limit ?? null;
+    const discounted: GameState = { ...state, turn: { phase: 'buying', discount: { percentOff, remaining } } };
+    const chosen = new Set(propertiesToBuy(board, discounted, settings));
+    const saving = unownedAt(state, here)
+      .filter((property) => chosen.has(property.id))
+      .reduce((sum, property) => sum + property.price - buyingPriceOf(discounted, property), 0);
+    if (saving > 0 && (!best || saving > best.saving)) best = { index, saving };
+  }
+  return best?.index ?? null;
 }
 
 /** カード売り場で次に買うカード。買わずに出るなら null。 */

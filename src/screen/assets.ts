@@ -1,5 +1,6 @@
 import { countryOf } from '../board/countries';
 import { INDUSTRY_NAMES, type Board, type Property, type StationSquare } from '../board/types';
+import { cardDefinition, cardUseProblem } from '../engine/cards';
 import {
   buyingPriceOf,
   currentPresident,
@@ -143,7 +144,7 @@ export function createBuyingPrompt(
 /**
  * 番の社長が止まった駅で、物件を買う窓。地図の上に重ねて出す。
  * 物件をいくつでも選び、合計を確かめてから、まとめて買う。買う前なら、選択を外してやめられる。
- * 割引のカードを使って開いたときは、割引の価格で買い、買える件数までしか選べない。
+ * 手札に割引のカードがあれば、確かめてから使える。使ったあとは割引の価格で買い、割引で買える件数までしか選べない。
  */
 export function createBuyingWindow(
   board: Board,
@@ -174,9 +175,48 @@ export function createBuyingWindow(
     ' の所持金 ',
     moneyElement('buying-money', president.money),
   );
-  const finish = actionButton(discount ? '買わずに終える' : '購入を終える', 'primary', () =>
-    dispatch({ type: 'finishBuying' }),
+  const finish = actionButton('購入を終える', 'primary', () => dispatch({ type: 'finishBuying' }));
+
+  // 手札の割引のカード。同じカードを何枚持っていても1つにまとめる。
+  const usable = new Map<string, { index: number; name: string; description: string }>();
+  for (const [index, held] of president.hand.entries()) {
+    const definition = cardDefinition(board, held.card);
+    if (!definition || usable.has(definition.id)) continue;
+    if (cardUseProblem(board, state, definition) !== null) continue;
+    usable.set(definition.id, { index, name: definition.name, description: definition.description });
+  }
+  let chosenCard: { index: number; name: string; description: string } | null = null;
+  const cardQuestion = element('p', '');
+  const cardConfirm = element(
+    'div',
+    'buying-confirm',
+    cardQuestion,
+    element(
+      'div',
+      'buying-confirm-actions',
+      actionButton('やめる', 'cancel', () => {
+        chosenCard = null;
+        update();
+      }),
+      actionButton('使う', 'primary', () => {
+        if (chosenCard) dispatch({ type: 'useCard', index: chosenCard.index });
+      }),
+    ),
   );
+  cardConfirm.setAttribute('role', 'group');
+  cardConfirm.setAttribute('aria-label', '使う割引のカード');
+  cardConfirm.setAttribute('aria-live', 'polite');
+  const cardButtons = [...usable.values()].map((card) => {
+    const button = actionButton(`🃏 ${card.name}を使う`, 'buy', () => {
+      chosenCard = card;
+      selected = [];
+      update();
+    });
+    button.title = card.description;
+    return button;
+  });
+  const cards =
+    cardButtons.length > 0 ? element('div', 'buying-cards', ...cardButtons) : null;
 
   // 選んだ物件(選んだ順)。窓を作り直すと、選択は空に戻る。
   let selected: Property[] = [];
@@ -207,6 +247,15 @@ export function createBuyingWindow(
 
   /** 選択に合わせて、行の印・押せるボタン・合計の表示を直す。 */
   const update = (): void => {
+    if (selected.length > 0) chosenCard = null;
+    cardConfirm.hidden = chosenCard === null;
+    if (cards) cards.hidden = chosenCard !== null;
+    if (chosenCard) {
+      cardQuestion.replaceChildren(
+        `「${chosenCard.name}」を使いますか？`,
+        element('span', 'buying-confirm-rest', chosenCard.description),
+      );
+    }
     const total = selected.reduce((sum, p) => sum + buyingPriceOf(state, p), 0);
     const rest = president.money - total;
     const limitReached = limit !== null && selected.length >= limit;
@@ -228,8 +277,8 @@ export function createBuyingWindow(
     }
     const some = selected.length > 0;
     cart.hidden = !some;
-    // 物件を選んでいる間は、購入を終えるボタンを隠す(押し間違いを防ぐ)。
-    finish.hidden = some;
+    // 物件やカードを選んでいる間は、購入を終えるボタンを隠す(押し間違いを防ぐ)。
+    finish.hidden = some || chosenCard !== null;
     if (!some) return;
     const what = selected.length === 1 ? `「${selected[0]!.name}」` : `選んだ ${selected.length}件`;
     const price = selected.length === 1 ? formatMoney(total) : `合計 ${formatMoney(total)}`;
@@ -250,9 +299,11 @@ export function createBuyingWindow(
         ? '買う物件を選んでください。いくつでも選んで、まとめて買えます。'
         : limit === null
           ? `カードの効果で、持ち主のいない物件を${discount.percentOff}%引きで、何件でも買えます。総資産には定価で数えます。`
-          : `カードの効果で、物件を${limit}件だけ、${discount.percentOff}%引きで買えます。総資産には定価で数えます。`,
+          : `カードの効果で、物件を${limit}件だけ、${discount.percentOff}%引きで買えます。そのあとは定価で買えます。総資産には定価で数えます。`,
     ),
     element('div', 'buying-list', table),
+    ...(cards ? [cards] : []),
+    cardConfirm,
     cart,
     finish,
   );

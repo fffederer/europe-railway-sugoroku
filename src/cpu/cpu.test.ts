@@ -89,6 +89,7 @@ const plain: CpuSettings = {
   attackDistance: 4,
   shopHandSize: 2,
   readsShops: false,
+  usesDiscountCards: true,
 };
 
 /** 番の社長(行動順の最初)を、決めた状態にしたゲーム。 */
@@ -614,15 +615,16 @@ describe('CPU の、品ぞろえを見た行先の選び方', () => {
 });
 
 describe('CPU の物件割引のカード', () => {
-  /** 番の社長が T にいる。T の物件は t1(400万円)と t2(800万円)。 */
-  const atT = (first: Partial<President>): GameState => game({ position: 'T', ...first });
+  /** 番の社長が T に止まって、物件を買う途中。T の物件は t1(400万円)と t2(800万円)。 */
+  const atT = (first: Partial<President>): GameState =>
+    game({ position: 'T', ...first }, { turn: { phase: 'buying' } });
   const use = (first: Partial<President>, settings: CpuSettings = plain) =>
     playTurn(shopBoard, atT(first), diceSequence(1), settings);
 
-  it('割引カードで、いちばん高い物件を半額で買う', () => {
+  it('止まった駅で、割引カードを使い、いちばん高い物件を半額で買う', () => {
     // 500万円では、定価 800万円の t2 を買えないが、半額の 400万円なら買える。
     const { state, commands } = use({ money: 500 * MAN, hand: [held('discount')] });
-    expect(commands).toEqual([
+    expect(commands.slice(0, 2)).toEqual([
       { type: 'useCard', index: 0 },
       { type: 'buyProperties', properties: ['t2'] },
     ]);
@@ -638,9 +640,20 @@ describe('CPU の物件割引のカード', () => {
     expect(state.presidents[0]!.money).toBe(40 * MAN);
   });
 
-  it('割引カードと見本市カードの両方があれば、割引の大きいほうを先に使う', () => {
+  it('割引カードと見本市カードの両方があれば、浮く金額の大きいほうを先に使う', () => {
+    // 割引カードは t2 で 400万円、見本市カードは t1・t2 で 240万円浮く。
     const state = atT({ hand: [held('fair'), held('discount')] });
     expect(chooseCommand(shopBoard, state, plain)).toEqual({ type: 'useCard', index: 1 });
+  });
+
+  it('割引で1件買ったあとは、残りを定価で買う', () => {
+    const { commands } = use({ money: 1000 * MAN, hand: [held('discount')] });
+    expect(commands).toEqual([
+      { type: 'useCard', index: 0 },
+      { type: 'buyProperties', properties: ['t2'] },
+      { type: 'buyProperties', properties: ['t1'] },
+      { type: 'finishBuying' },
+    ]);
   });
 
   it('割引の価格でも、手元に残す金額を守る', () => {
@@ -651,12 +664,24 @@ describe('CPU の物件割引のカード', () => {
 
   it('割引しても買える物件がなければ、使わない', () => {
     const state = atT({ money: 100 * MAN, hand: [held('discount'), held('fair')] });
+    expect(chooseCommand(shopBoard, state, plain)).toEqual({ type: 'finishBuying' });
+  });
+
+  it('サイコロを振る前には、使わない', () => {
+    const state = game({ position: 'T', hand: [held('discount'), held('fair')] });
     expect(chooseCommand(shopBoard, state, plain)).toEqual(rollDice);
   });
 
-  it('持ち主のいない物件のない駅では、使わない', () => {
-    const state = game({ hand: [held('discount'), held('fair')] });
-    expect(chooseCommand(shopBoard, state, plain)).toEqual(rollDice);
+  it('よわい CPU は、割引のカードを使わない', () => {
+    expect(CPU_SETTINGS.weak.usesDiscountCards).toBe(false);
+    expect(CPU_SETTINGS.normal.usesDiscountCards).toBe(true);
+    expect(CPU_SETTINGS.strong.usesDiscountCards).toBe(true);
+    const state = atT({ money: 500 * MAN, hand: [held('discount')] });
+    // 割引せず、定価で買える t1 だけを買う。
+    expect(chooseCommand(shopBoard, state, { ...plain, usesDiscountCards: false })).toEqual({
+      type: 'buyProperties',
+      properties: ['t1'],
+    });
   });
 });
 

@@ -150,7 +150,7 @@ const CARD_EFFECTS: { [K in CardEffect['kind']]: CardEffectHandler<Extract<CardE
     }
     return moveKobold(state, president, 'card');
   },
-  /** 使った社長が、今いる駅の物件を、割引の価格で買う段階になる。 */
+  /** 止まった駅で物件を買っている社長が、この駅の物件を、割引の価格で買えるようになる。 */
   discount(state, effect) {
     const president = state.currentIndex;
     const { percentOff } = effect;
@@ -210,10 +210,15 @@ export function cardUseProblem(
   if (effect.kind === 'clearDebt' && president.money >= 0) return 'noDebt';
   if (effect.kind === 'passKobold' && state.kobold !== state.currentIndex) return 'noKobold';
   if (effect.kind === 'discount') {
-    // 物件を割引で買うカードは、持ち主のいない物件のある駅にいるときだけ使える。
+    // 物件を割引で買うカードは、止まった駅で物件を買う途中で、持ち主のいない物件が残っているときだけ使える。
+    if (state.turn.phase !== 'buying') return 'onlyWhileBuying';
+    if (state.turn.discount) return 'discountActive';
     const here = board.squares.find((s) => s.id === president.position);
     if (here?.kind !== 'station') return 'notAtStation';
     if (here.properties.every((p) => state.owners[p.id] !== undefined)) return 'nothingToBuy';
+  } else if (state.turn.phase === 'buying') {
+    // 物件を買う途中で使えるのは、割引のカードだけ。
+    return 'notDiscountCard';
   }
   if (target === undefined || !needsTarget(effect)) return null;
   if (target === null) return 'targetRequired';

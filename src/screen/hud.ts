@@ -113,15 +113,17 @@ export function tumbleDice(
   // 動きを減らす設定の利用者には、転がさずに、押すのを待つ。
   const still = prefersReducedMotion();
   let faces = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * 6));
-  const dice = document.createElement('div');
-  dice.className = 'hud-tumbling-dice';
-  if (count > 1) dice.classList.add('is-multi');
-  if (!still) dice.classList.add('is-tumbling');
-  dice.append(...faces.map(drawDie));
+  // 止めたあとの出目の窓(movingWindow)と同じ形・同じ位置に転がし、止めたら、その場所に出目が残るようにする。
+  // ボタンは、サイコロの窓の上に並べる。
   const box = document.createElement('div');
   box.className = 'hud-die-window';
-  box.append(dice);
-  hud.querySelector('.hud-left')?.replaceChildren(box);
+  if (count > 1) box.classList.add('is-multi');
+  if (!still) box.classList.add('is-tumbling');
+  box.append(...faces.map(drawDie));
+  const column = document.createElement('div');
+  column.className = 'hud-moving';
+  column.append(box);
+  hud.querySelector('.hud-left')?.replaceChildren(column);
   const layer = document.createElement('div');
   layer.className = 'spotlight';
   host.append(layer);
@@ -133,7 +135,7 @@ export function tumbleDice(
     : window.setInterval(() => {
         // 同じ目が続くと止まって見えるので、必ず別の目に変える。
         faces = faces.map((face) => ((face - 1 + 1 + Math.floor(Math.random() * 5)) % 6) + 1);
-        dice.replaceChildren(...faces.map(drawDie));
+        box.replaceChildren(...faces.map(drawDie));
       }, TUMBLE_FACE_MILLISECONDS);
   let stopped = false;
   const end = (then: () => void): void => {
@@ -144,7 +146,7 @@ export function tumbleDice(
     document.removeEventListener('keydown', onKey);
     hud.classList.remove('is-rolling');
     layer.remove();
-    box.remove();
+    column.remove();
     then();
   };
   const stop = (): void => end(onStop);
@@ -169,7 +171,7 @@ export function tumbleDice(
     buttons.append(cancel);
     document.addEventListener('keydown', onKey);
   }
-  box.append(buttons);
+  column.prepend(buttons);
   button.focus();
 }
 

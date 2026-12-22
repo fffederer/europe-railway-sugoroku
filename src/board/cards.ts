@@ -160,7 +160,7 @@ const specials: CardDefinition[] = [
   {
     id: 'discount',
     name: '割引カード',
-    description: `今いる駅の持ち主のいない物件を、${DISCOUNT.limit}件だけ半額で買える。駅にいるときだけ使える。`,
+    description: `止まった駅の持ち主のいない物件を、${DISCOUNT.limit}件だけ半額で買える。駅に止まって物件を買うときに使う。`,
     effect: { kind: 'discount', ...DISCOUNT },
     weight: 3,
     price: 10_000 * MAN,
@@ -168,7 +168,7 @@ const specials: CardDefinition[] = [
   {
     id: 'fair',
     name: '見本市カード',
-    description: `今いる駅の持ち主のいない物件を、何件でも${FAIR_PERCENT_OFF / 10}割引で買える。駅にいるときだけ使える。`,
+    description: `止まった駅の持ち主のいない物件を、何件でも${FAIR_PERCENT_OFF / 10}割引で買える。駅に止まって物件を買うときに使う。`,
     effect: { kind: 'discount', percentOff: FAIR_PERCENT_OFF },
     weight: 2,
     price: 5000 * MAN,

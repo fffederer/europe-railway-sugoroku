@@ -1381,7 +1381,7 @@ button.restart {
 .hud-moving {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -1404,14 +1404,16 @@ button.restart {
   grid-column: 2;
 }
 
-/* 左下の列: 地図の操作の切り替えと、行動の窓(移動中はサイコロ)。 */
+/* 左下の列: 地図の操作の切り替えと、行動の窓(移動中はサイコロ)。
+   中身の幅(目的地までの札の長さなど)で位置が変わらないよう、左端にそろえる
+   (サイコロは、転がしている間も止めたあとも、同じ場所に出る)。 */
 .hud-left {
   grid-column: 1;
   grid-row: 1 / span 2;
-  justify-self: end;
+  justify-self: start;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -1465,12 +1467,13 @@ button.stop-button[hidden] {
   display: none;
 }
 
-/* サイコロの窓の「止める」と「やめる」。 */
+/* サイコロの窓の上に並べる「止める」と「やめる」。 */
 .hud-die-buttons {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
+  pointer-events: auto;
 }
 
 button.cancel-roll-button {
@@ -1482,16 +1485,6 @@ button.cancel-roll-button {
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.hud-tumbling-dice {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-
-.hud-tumbling-dice.is-multi {
-  grid-template-columns: repeat(2, 44px);
 }
 
 /* 遠くへ移るときに、地図を暗くしてから位置を変え、明るくする。 */
@@ -2395,6 +2388,18 @@ button.buy:disabled {
 }
 
 /* 物件を選んでまとめて買う。 */
+/* 物件を買う窓の、手札の割引のカードを使うボタン。 */
+.buying-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.buying-cards[hidden] {
+  display: none;
+}
+
 .buying-hint {
   margin: 0;
   font-size: 13px;

@@ -203,7 +203,7 @@ export type MovingTurn = {
 export type Discount = { percentOff: number; remaining: number | null };
 
 /**
- * buying は、番の社長が止まった駅で物件を買う段階。discount があれば、カードを使って今いる駅で割引で買う段階。
+ * buying は、番の社長が止まった駅で物件を買う段階。discount があれば、その途中で割引のカードを使い、割引で買える間。
  * selling は、所持金がマイナスになった番の社長が、売る物件を選ぶ段階。
  * discarding は、手札が上限を超えた番の社長が、捨てる1枚を選ぶ段階。
  * shopping は、番の社長が止まった駅のカード売り場で、カードを買ったり、手札を売ったりする段階。物件を買う段階のあとに来る。
@@ -306,6 +306,9 @@ export type RejectionReason =
   | 'handFull'
   | 'notAtStation'
   | 'nothingToBuy'
+  | 'onlyWhileBuying'
+  | 'discountActive'
+  | 'notDiscountCard'
   | 'discountLimit'
   | 'quizPending'
   | 'notQuiz'
@@ -385,7 +388,7 @@ export type GameEvent =
       atDestination: boolean;
     }
   /**
-   * 社長が物件を割引で買うカードを使い、今いる駅の物件を買える段階になった。
+   * 社長が、止まった駅で物件を買う途中で割引のカードを使い、この駅の物件を割引で買えるようになった。
    * percentOff は割引の割合(%)、limit は買える件数の上限(何件でも買えるなら null)。
    */
   | {
@@ -884,10 +887,11 @@ export function applyCommand(
   if (state.turn.phase === 'buying') {
     switch (command.type) {
       case 'buyProperties':
-        return buyProperties(board, state, command.properties, random);
+        return buyProperties(board, state, command.properties);
+      case 'useCard':
+        return useDiscountCard(board, state, command.index, random);
       case 'finishBuying':
-        // 割引のカードで買う段階は、駅に止まったのではないので、売り場も到着の処理もなく、番を終える。
-        if (discountOf(state)) return endTurn(board, state, random);
+        // 割引のカードを使っていても、止まった駅での購入なので、続きは同じ(売り場があれば開く)。
         // 購入の段階で所持金がマイナスになることはないので、借金があっても前の番からのもの。
         return afterBuying(board, state, random, false);
       case 'sellProperties':
@@ -1557,15 +1561,10 @@ function sellProperty(board: Board, state: GameState, id: PropertyId): Result {
 /**
  * いまの番の社長が、いまいる駅の物件を、渡された順にまとめて買う。
  * 1件でも買えないもの(合計が所持金を超える、持ち主がいる、この駅のものでない)があれば、どれも買わない。
- * 割引のカードで買う段階では、割引の価格で買い、買える件数を超える分は買えない。
- * 買える件数を使い切ったら、番が終わる。
+ * 割引のカードを使っている間は、割引の価格で買い、割引で買える件数を超える分は買えない。
+ * 割引で買える件数を使い切ったら、割引をやめ、続けて定価で買える。
  */
-function buyProperties(
-  board: Board,
-  state: GameState,
-  ids: PropertyId[],
-  random: RandomSource,
-): Result {
+function buyProperties(board: Board, state: GameState, ids: PropertyId[]): Result {
   if (ids.length === 0) return rejected(state, 'nothingSelected');
   const discount = discountOf(state);
   const remaining = discount?.remaining ?? null;
@@ -1580,12 +1579,38 @@ function buyProperties(
     events.push(...result.events);
   }
   if (!discount || remaining === null) return { state: bought, events };
-  if (ids.length < remaining) {
-    const left: Discount = { ...discount, remaining: remaining - ids.length };
-    return { state: { ...bought, turn: { phase: 'buying', discount: left } }, events };
-  }
-  const ended = endTurn(board, bought, random);
-  return { state: ended.state, events: [...events, ...ended.events] };
+  // 割引で買える件数を使い切ったら、割引をやめて、残りは定価で買える。
+  const turn: Turn =
+    ids.length < remaining
+      ? { phase: 'buying', discount: { ...discount, remaining: remaining - ids.length } }
+      : { phase: 'buying' };
+  return { state: { ...bought, turn }, events };
+}
+
+/**
+ * 止まった駅で物件を買う途中で、手札の割引のカードを使う。この駅の持ち主のいない物件を、割引で買えるようになる。
+ * 割引で買える間は、ほかの割引のカードを重ねて使えない(使い切ったら、また使える)。
+ */
+function useDiscountCard(board: Board, state: GameState, index: number, random: RandomSource): Result {
+  const president = state.currentIndex;
+  const { hand } = currentPresident(state);
+  const held = hand[index];
+  const definition = held && cardDefinition(board, held.card);
+  if (!held || !definition) return rejected(state, 'noSuchCard');
+  const problem = cardUseProblem(board, state, definition);
+  if (problem) return rejected(state, problem);
+  const usedUp = held.remainingUses <= 1;
+  const used = withHand(
+    state,
+    usedUp
+      ? hand.filter((_, i) => i !== index)
+      : hand.map((h, i) => (i === index ? { ...h, remainingUses: h.remainingUses - 1 } : h)),
+  );
+  const effect = applyCardEffect(used, definition, { board, target: null, random });
+  return {
+    state: effect.state,
+    events: [{ type: 'cardUsed', president, card: held.card, usedUp }, ...effect.events],
+  };
 }
 
 /** いまの番の社長が、いまいる駅の持ち主のいない物件を、所持金の範囲で買う。割引の段階なら、割引の価格で買う。 */
