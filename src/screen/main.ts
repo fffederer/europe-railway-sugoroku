@@ -319,8 +319,14 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       await new Promise<void>((resolve) => holdSpotlight(mapArea, milliseconds, resolve));
       await alive();
     };
+    /** 地図の上のメッセージ欄を閉じる。次の窓や演出と重ならないよう、それを出す前に呼ぶ(右の欄の文章は残る)。 */
+    const closeMessage = (): void => {
+      messageOnMap = false;
+    };
     /** 押されるまで回るルーレット。押した瞬間に decide で結果を決める。 */
     const spinRoulette = async (roulette: Roulette, decide: () => string): Promise<void> => {
+      closeMessage();
+      render();
       await new Promise<void>((resolve) => playRoulette(mapArea, roulette, decide, resolve));
       await alive();
     };
@@ -365,6 +371,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
     /** 窓を出し、閉じられるのを待つ。出す窓は、呼ぶ前に変数(settlement など)に入れておく。 */
     const dialogClosed = async (): Promise<void> => {
       const closed = new Promise<void>((resolve) => (dialogWait = resolve));
+      closeMessage();
       await reveal();
       await closed;
       await alive();
@@ -831,6 +838,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
           case 'stationIntroduced':
             if (!byHuman(event.president)) continue;
             await flush();
+            await read();
             veil = veilOf();
             stationInfo = stationOf(event.station);
             await dialogClosed();
@@ -865,24 +873,23 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
             await read();
             seen.add('settlement');
             message = describeNow(event)!;
-            messageOnMap = true;
             settlement = event;
             veil = veilOf();
             await dialogClosed();
             continue;
           case 'timetableRevised':
             await flush();
+            await read();
             revision = event;
             await dialogClosed();
-            unread = false;
             continue;
           case 'randomEvent':
             await flush();
+            await read();
             seen.add('event');
             randomEvent = event;
             veil = veilOf();
             await dialogClosed();
-            unread = false;
             // ランダムイベントの結果は、番の案内と同じ1枚に残す。
             await addPage(describeNow(event)!);
             continue;
@@ -984,10 +991,13 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
 
         const next = events[i + 1];
         if (next !== undefined && joinsPrevious(next)) continue;
-        // 到着したときは、お祝いと援助金の文章を出し、その上で花火を上げる。
+        // 到着したときは、お祝いの花火を上げ、それが閉じてから、援助金の文章を出す。
         if (reached && !quick && isArrivalNews(event) && event.president === reached.president) {
           const reward = events.findLast((e) => e.type === 'moneyChanged' && e.cause === 'destinationReward');
-          await flush();
+          await read();
+          closeMessage();
+          veil = veilOf();
+          await reveal();
           await new Promise<void>((resolve) =>
             playCelebration(
               mapArea,
@@ -1000,7 +1010,7 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
             ),
           );
           await alive();
-          unread = false;
+          await flush();
         }
         // 人間の社長がクイズに答えたら、答え合わせの窓を出す。
         const answered = last('quizAnswered');
@@ -1185,6 +1195,19 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         locked,
       });
       centerMap(center);
+      // 解説と答え合わせの窓は人間の社長にだけ出すので、番が CPU に移っていても、閉じるまで出す。
+      const learning =
+        stationInfo !== null || quizResult !== null || (!locked && state.turn.phase === 'quiz');
+      // 画面の全体に重ねる窓(下で root に足すもの)を出すか。出している間は、メッセージ欄を閉じておく。
+      const dialogOpen =
+        howToOpen ||
+        learning ||
+        settlement !== null ||
+        revision !== null ||
+        randomEvent !== null ||
+        assetsOpen ||
+        (isOver(state) && !busy) ||
+        (!locked && (state.turn.phase === 'discarding' || inspected !== null || handOpen));
       const destination = {
         name: squareName(shown.destination),
         distance: distanceToDestination(board, shown, currentSquare(shown)),
@@ -1195,8 +1218,9 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
         destination,
         // 進むマスを選ぶ間と、駅を調べる間は、メッセージ欄が地図のマスを隠さないよう、出さない(右の欄には出る)。
         // 移動した社長を見せている間は、地図の上の札が知らせるので、出さない。
-        noticeWait !== null ||
-          (messageOnMap && !warping && mapMode === 'move' && (locked || remainingSteps(state) === 0))
+        !dialogOpen &&
+          (noticeWait !== null ||
+            (messageOnMap && !warping && mapMode === 'move' && (locked || remainingSteps(state) === 0)))
           ? message
           : null,
         dispatch,
@@ -1235,9 +1259,6 @@ function start(root: HTMLElement, updater: Updater, storage: SaveStorage): void 
       const scrolled = mapArea.querySelector('.buying-list')?.scrollTop ?? 0;
       mapArea.querySelector('.buying')?.remove();
       // 解説・クイズの窓を出している間も、物件や売り場の窓を出さない。
-      // 解説と答え合わせの窓は人間の社長にだけ出すので、番が CPU に移っていても、閉じるまで出す。
-      const learning =
-        stationInfo !== null || quizResult !== null || (!locked && state.turn.phase === 'quiz');
       if (locked || learning) {
         // CPU は窓を使わずに買う・売るので、結果のメッセージだけを出す。
         // 演出や案内の途中も、窓を出さない。
